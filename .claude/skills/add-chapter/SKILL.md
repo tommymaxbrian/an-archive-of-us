@@ -5,6 +5,8 @@ description: Создать новую главу архива или полно
 
 # Новая / оформляемая глава
 
+Сначала: `docs/DECISIONS.md` — структура повествования (Q-001) не закреплена; новая глава, удаление или перестановка — только с согласия автора. Глава может иметь собственный стиль (`docs/DESIGN-SYSTEM.md`, раздел «Как главе иметь свой стиль»).
+
 1. `content/chapters/chapters.json`: slug (латиница-через-дефис), number, title, subtitle, description, theme {bg,text,accent}, hidden.
 2. `src/routes/<slug>/+page.svelte`. Минимум — `<ChapterShell slug="<slug>" />`. Для уникальной главы можно свою разметку, но:
    - `<svelte:head><title>` с названием главы;

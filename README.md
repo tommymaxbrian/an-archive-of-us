@@ -77,7 +77,7 @@ docs/           ← подробная документация
 tests/          ← автоматические проверки
 ```
 
-Подробно: [docs/PROJECT-STRUCTURE.md](docs/PROJECT-STRUCTURE.md).
+Подробно: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -158,7 +158,7 @@ tests/          ← автоматические проверки
 
 ## Как опубликовать обновление
 
-После первой настройки GitHub (см. [docs/DEVELOPMENT-GUIDE.md](docs/DEVELOPMENT-GUIDE.md)) достаточно попросить Claude «опубликуй изменения» или выполнить:
+После первой настройки GitHub (см. [docs/DEVELOPMENT-GUIDE.md](docs/DEVELOPMENT-GUIDE.md)) достаточно попросить Claude «опубликуй изменения» (без вашей команды Claude не публикует) или выполнить:
 ```
 git add -A
 git commit -m "Описание изменений"
@@ -181,7 +181,12 @@ GitHub сам соберёт и выложит сайт примерно за 1�
 
 ## Документация
 
-- [PROJECT-STRUCTURE.md](docs/PROJECT-STRUCTURE.md) — где что лежит
+- [USER-GUIDE.md](docs/USER-GUIDE.md) — **начните отсюда**: как работать с Claude над архивом
+- [PROJECT-BRIEF.md](docs/PROJECT-BRIEF.md) — суть и настроение проекта
+- [DECISIONS.md](docs/DECISIONS.md) — что решено и какие вопросы ждут вашего ответа
+- [TASKS.md](docs/TASKS.md) — что сделано и что дальше
+- [DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) — цвета, шрифты, движение и как главы от них отходят
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — как устроен проект, где что лежит
 - [TECH-STACK.md](docs/TECH-STACK.md) — технологии и почему именно они
 - [DEVELOPMENT-GUIDE.md](docs/DEVELOPMENT-GUIDE.md) — разработка, GitHub, публикация
 - [EASTER-EGGS.md](docs/EASTER-EGGS.md) — система секретов

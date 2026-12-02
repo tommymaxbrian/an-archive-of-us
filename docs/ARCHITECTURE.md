@@ -1,11 +1,42 @@
-# Структура проекта
+# Архитектура
+
+Как устроен проект: где что лежит и как части связаны. Почему так — `DECISIONS.md` и `TECH-STACK.md`.
+
+## Главная идея
+
+Сайт — набор **статических страниц** (без сервера), собранных из трёх слоёв:
+
+1. **Данные** (`content/*.json`, `static/media/`) — тексты, воспоминания, пасхалки, плейлист, медиа. Меняются без программирования.
+2. **Механизмы** (`src/lib/`) — общие системы: звук, секреты, анимации, переходы, хранение прогресса, игры, общие компоненты. Каждая — в одном месте.
+3. **Страницы** (`src/routes/`) — обложка, карта архива, главы. Глава берёт данные и механизмы и складывает свою композицию.
+
+Страница может выглядеть как угодно, но звук, секреты, переходы и ссылки — всегда через механизмы. Поэтому главы можно добавлять, убирать, переставлять и перестраивать (вплоть до другой формы повествования), не трогая механизмы.
+
+## Центральные системы
+
+| Система | Файл | Как пользоваться |
+|---|---|---|
+| Звук | `#lib/audio/audio.svelte.ts`, реестр `sounds.ts` | `audio.sfx('click')`, `audio.playMusic(...)`, `audio.playVoice(...)`. Свои `new Audio()` / `new Howl()` запрещены |
+| Секреты | `#lib/easter-eggs/engine.svelte.ts` + `content/easter-eggs/eggs.json` | В разметке только `<Secret id>`, `<CodeLock target>`, `eggs.click/trigger`; условия — только в JSON |
+| Анимации | `#lib/animations/gsap.ts`, `actions.ts` | `scene(root, () => …)` внутри `$effect`; `use:reveal`, `use:parallax`; проверять `motionOK()` |
+| Переходы | `#lib/animations/page-transition.ts` | Подключены в `+layout.svelte` (View Transitions API) |
+| Настройки | `#lib/storage/settings.svelte.ts` | Звук, громкость, анимации — localStorage |
+| Прогресс | `#lib/storage/db.ts` | IndexedDB (найденные секреты, предметы) |
+| Офлайн | `src/service-worker/index.ts`, `#lib/storage/offline-cache.ts` | Оболочка кэшируется автоматически; медиа — по запросу |
+| Игры | `#lib/games/registry.ts`, `GameHost.svelte` | Игра грузится лениво; props `onComplete`, `onExit` |
+| Ссылки и пути | `#lib/utils/links.ts`, `media.ts` | `link('/chaos/')`, `media('media/photos/a.webp')` |
+| Главы | `content/chapters/chapters.json`, `#lib/config/chapters.ts` | Порядок, названия, тема, скрытые главы |
+
+## Дерево файлов
 
 ```
 F:\archive\
-├── .claude/                 правила и навыки для Claude Code (ИИ-разработчика)
-│   ├── CLAUDE.md            главная памятка: принципы, архитектура, запреты
-│   ├── rules/               подробные правила по темам
-│   └── skills/              готовые сценарии: «добавить воспоминание», «добавить главу»…
+├── CLAUDE.md                конституция проекта для всех сессий Claude Code
+├── .claude/                 правила, сценарии и агенты для Claude Code
+│   ├── rules/               подробные правила по темам (код, дизайн, медиа, доступность, тесты, порядок работы)
+│   ├── skills/              готовые сценарии: «добавить воспоминание», «добавить главу»…
+│   ├── agents/              агенты-специалисты (frontend, звук/медиа, QA, доступность, производительность)
+│   └── settings.json        «предохранители»: запрещённые опасные команды
 ├── .github/workflows/
 │   └── deploy.yml           автоматическая сборка и публикация на GitHub Pages
 ├── content/                 ДАННЫЕ (без кода) — сюда добавляются воспоминания
@@ -14,7 +45,7 @@ F:\archive\
 │   ├── easter-eggs/eggs.json      все пасхалки
 │   ├── games/games.json           описания мини-игр
 │   └── playlist/playlist.json     треки музыкального плеера
-├── docs/                    документация
+├── docs/                    документация (BRIEF, DESIGN-SYSTEM, ARCHITECTURE, DECISIONS, TASKS, USER-GUIDE, справочники)
 ├── src/
 │   ├── app.html             «скелет» HTML-страницы
 │   ├── service-worker/      офлайн-режим (свой tsconfig — так требует SvelteKit 3)
@@ -75,6 +106,8 @@ F:\archive\
 | `src/service-worker.ts` | `src/service-worker/index.ts` + свой `tsconfig.json` | Требование SvelteKit 3 к типам Service Worker. |
 | `vendor/` | не создана | Все библиотеки лежат в `node_modules` с зафиксированными версиями, шрифты — в `static/fonts`. Папка появится, если понадобится файл не из npm. |
 | `components/gallery/` | не создана | Пока нечего класть; появится вместе с первой галереей. |
+| `.claude/CLAUDE.md` | `CLAUDE.md` в корне | Перенесён 2026-12-03 по просьбе автора: корень — стандартное место, которое читает каждая сессия. |
+| `docs/PROJECT-STRUCTURE.md` | `docs/ARCHITECTURE.md` | Переименован и дополнен описанием систем (2026-12-03). |
 | `LICENSE` | не создан | Это личный проект; лицензия на ваши материалы — ваше решение (см. ASSETS-LICENSES.md). |
 
 ## Как страницы связаны с адресами
