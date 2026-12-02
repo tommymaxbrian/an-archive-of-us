@@ -1,0 +1,51 @@
+/*
+ * АДАПТИВНОСТЬ.
+ * Точки перелома (используйте эти значения в компонентах):
+ *   телефон      — до 640px
+ *   планшет      — 641–1024px
+ *   компьютер    — от 1025px
+ * Подход «сначала телефон»: базовые стили для маленького экрана,
+ * @media (min-width: …) добавляет раскладку для больших.
+ */
+
+.container {
+	width: 100%;
+	max-width: var(--content-width);
+	margin-inline: auto;
+	padding-inline: var(--page-gutter);
+}
+
+.reading {
+	max-width: var(--reading-width);
+}
+
+/* Устройства без мыши: hover-эффекты не должны быть единственным способом что-то увидеть */
+@media (hover: none) {
+	:root {
+		--hover-lift: 0;
+	}
+}
+
+/* Учитываем вырез экрана на телефонах */
+@supports (padding: max(0px)) {
+	.safe-area {
+		padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+		padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+		padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+	}
+}
+
+@media (max-width: 640px) {
+	:root {
+		--shadow-window: 3px 3px 0 rgb(37 55 47 / 0.85);
+	}
+	.hide-mobile {
+		display: none !important;
+	}
+}
+
+@media (min-width: 641px) {
+	.only-mobile {
+		display: none !important;
+	}
+}

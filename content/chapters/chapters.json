@@ -1,0 +1,59 @@
+{
+	"$comment": "Список глав архива. Порядок здесь = порядок в навигации. 'slug' должен совпадать с именем папки в src/routes/. 'hidden: true' — глава скрыта, пока её не откроет пасхалка с unlocks.chapter = slug.",
+	"chapters": [
+		{
+			"slug": "beginning",
+			"number": "01",
+			"title": "The Beginning",
+			"subtitle": "How it started.",
+			"description": "История знакомства: первые фотографии, сообщения и впечатления.",
+			"theme": { "bg": "#E9E3D4", "text": "#1D2A24", "accent": "#A65F51" },
+			"hidden": false
+		},
+		{
+			"slug": "chaos",
+			"number": "02",
+			"title": "The Chaos",
+			"subtitle": "Evidence of nonsense.",
+			"description": "Смешные моменты, мемы, видео и RANDOM MEMORY.",
+			"theme": { "bg": "#C5BDAA", "text": "#25372F", "accent": "#A65F51" },
+			"hidden": false
+		},
+		{
+			"slug": "little-things",
+			"number": "03",
+			"title": "Little Things",
+			"subtitle": "Everything small that mattered.",
+			"description": "Привычки, предметы, внутренние шутки — комната, которую можно исследовать.",
+			"theme": { "bg": "#596C59", "text": "#E9E3D4", "accent": "#E9E3D4" },
+			"hidden": false
+		},
+		{
+			"slug": "soundtrack",
+			"number": "04",
+			"title": "The Soundtrack",
+			"subtitle": "What it sounded like.",
+			"description": "Песни, голосовые сообщения, смех и звуки.",
+			"theme": { "bg": "#414A5B", "text": "#E9E3D4", "accent": "#C5BDAA" },
+			"hidden": false
+		},
+		{
+			"slug": "collection",
+			"number": "05",
+			"title": "The Collection",
+			"subtitle": "A museum of shared artifacts.",
+			"description": "Билеты, скриншоты, записки и цифровые артефакты.",
+			"theme": { "bg": "#E9E3D4", "text": "#25372F", "accent": "#596C59" },
+			"hidden": false
+		},
+		{
+			"slug": "to-be-continued",
+			"number": "06",
+			"title": "To Be Continued",
+			"subtitle": "This is not the last page.",
+			"description": "Письмо, видео и символ будущего.",
+			"theme": { "bg": "#25372F", "text": "#E9E3D4", "accent": "#A65F51" },
+			"hidden": false
+		}
+	]
+}

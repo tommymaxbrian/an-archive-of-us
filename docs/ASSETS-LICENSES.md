@@ -1,0 +1,47 @@
+# Лицензии материалов и библиотек
+
+Правило проекта: **любой сторонний файл (шрифт, звук, текстура, библиотека) добавляется в эту таблицу сразу же**, с источником и лицензией.
+
+## Библиотеки, которые попадают в готовый сайт
+
+| Библиотека | Версия | Лицензия | Источник |
+|---|---|---|---|
+| Svelte / SvelteKit (runtime) | 5.59.2 / 3.4.1 | MIT | https://github.com/sveltejs |
+| GSAP | 3.15.1 | GreenSock Standard «no charge» license — бесплатно, в т.ч. все плагины и коммерческое использование | https://gsap.com/standard-license |
+| Howler.js | 2.2.4 | MIT | https://github.com/goldfire/howler.js |
+
+## Инструменты разработки (в сайт не попадают)
+
+Vite (MIT), TypeScript (Apache-2.0), Playwright (Apache-2.0), svelte-check (MIT), adapter-static (MIT), @types/* (MIT).
+
+## Шрифты — `static/fonts/`
+
+| Шрифт | Начертания | Лицензия | Текст лицензии | Источник файлов |
+|---|---|---|---|---|
+| Cormorant Garamond | 400, 400 italic, 600, 600 italic (латиница + кириллица) | SIL Open Font License 1.1 | `static/fonts/licenses/cormorant-garamond-OFL.txt` | Fontsource (npm `@fontsource/cormorant-garamond@5.3.0`), оригинал — Christian Thalmann / Google Fonts |
+| IBM Plex Mono | 400, 500 (латиница + кириллица) | SIL OFL 1.1 | `static/fonts/licenses/ibm-plex-mono-OFL.txt` | Fontsource `@fontsource/ibm-plex-mono@5.3.0`, оригинал — IBM |
+| Caveat | 400, 600 (латиница + кириллица) | SIL OFL 1.1 | `static/fonts/licenses/caveat-OFL.txt` | Fontsource `@fontsource/caveat@5.3.0`, оригинал — Impallari Type |
+
+OFL разрешает свободно использовать и встраивать шрифты в сайты; запрещено только продавать сами файлы шрифтов отдельно.
+Файлы были скопированы один раз, npm-пакеты затем удалены — сайт от них не зависит.
+
+## Текстуры, иконки, звуки, созданные для проекта
+
+| Файл | Происхождение |
+|---|---|
+| `static/textures/paper.svg` | Создан для проекта (процедурный SVG-шум). Без сторонних прав. |
+| `static/textures/grain.svg` | Создан для проекта (процедурный SVG-шум). |
+| `static/icons/icon.svg` | Создан для проекта. |
+| Звуки интерфейса | Синтезируются кодом в `src/lib/audio/sounds.ts`. Файлов нет. |
+
+## Личные материалы (фото, видео, голос, переписки)
+
+Принадлежат авторам архива. Не публикуйте в открытом репозитории то, что не предназначено для чужих глаз (см. DEVELOPMENT-GUIDE.md, раздел «Приватность»).
+
+Если используете чужую музыку в плеере — это для личного архива; при публичной публикации учитывайте авторские права исполнителей.
+
+## Шаблон новой записи
+
+| Файл | Автор | Лицензия | Ссылка на источник | Дата добавления |
+|---|---|---|---|---|
+| `static/sounds/…` | … | CC0 / CC-BY / … | … | ГГГГ-ММ-ДД |

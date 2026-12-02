@@ -1,0 +1,27 @@
+# Зависимости (восстанавливаются командой npm ci)
+node_modules/
+
+# Служебные и собранные файлы (пересоздаются командой npm run build)
+.svelte-kit/
+build/
+.vite/
+
+# Результаты тестов
+test-results/
+playwright-report/
+blob-report/
+
+# Оригиналы медиа в полном качестве — храните их в резервной копии, не в репозитории
+originals/
+
+# Системный мусор
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Секреты и личные настройки
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

@@ -1,0 +1,52 @@
+{
+	"$comment": "ШАБЛОН воспоминания. Скопируйте нужный объект в файл главы (например, content/memories/chaos.json) внутрь списка 'memories'. Поля с пометкой (необяз.) можно удалить. Пути к медиа пишутся БЕЗ начального слэша, от папки static/: 'media/photos/beginning/first-day.webp'.",
+	"examples": [
+		{
+			"id": "уникальный-идентификатор-001",
+			"type": "photo",
+			"date": "2025-03-14",
+			"title": "Короткий заголовок",
+			"text": "(необяз.) Текст воспоминания.",
+			"caption": "(необяз.) Подпись мелким архивным шрифтом.",
+			"src": "media/photos/beginning/first-day.webp",
+			"alt": "Описание фотографии для тех, кто не видит изображение",
+			"width": 1600,
+			"height": 1200,
+			"tags": ["(необяз.) метки"]
+		},
+		{
+			"id": "video-001",
+			"type": "video",
+			"date": "2025-04-01",
+			"title": "Видео",
+			"src": "media/videos/chaos/laugh.mp4",
+			"poster": "media/videos/chaos/laugh-poster.webp",
+			"caption": "(необяз.)"
+		},
+		{
+			"id": "voice-001",
+			"type": "voice",
+			"date": "2025-05-20",
+			"title": "Голосовое",
+			"src": "media/voice/hello.mp3",
+			"duration": "0:12"
+		},
+		{
+			"id": "note-001",
+			"type": "note",
+			"date": "2025-06-01",
+			"title": "Записка",
+			"text": "Текст рукописной записки — покажется шрифтом Caveat.",
+			"handwritten": true
+		},
+		{
+			"id": "screenshot-001",
+			"type": "screenshot",
+			"date": "2025-07-07",
+			"title": "Переписка",
+			"src": "media/screenshots/first-chat.webp",
+			"alt": "Скриншот переписки"
+		}
+	],
+	"types": "photo | video | voice | audio | note | screenshot | scan | artifact"
+}

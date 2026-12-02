@@ -1,0 +1,40 @@
+{
+	"name": "an-archive-of-us",
+	"version": "0.1.0",
+	"private": true,
+	"description": "AN ARCHIVE OF US — a digital collection of shared memories.",
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"imports": {
+		"#lib": "./src/lib",
+		"#lib/*": "./src/lib/*",
+		"#content/*": "./content/*",
+		"#styles/*": "./src/styles/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "playwright test",
+		"test:install": "playwright install chromium"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.65.1",
+		"@sveltejs/adapter-static": "4.0.1",
+		"@sveltejs/kit": "3.4.1",
+		"@sveltejs/vite-plugin-svelte": "7.3.2",
+		"@types/howler": "2.2.13",
+		"@types/node": "24.19.4",
+		"svelte": "5.59.2",
+		"svelte-check": "4.7.9",
+		"typescript": "6.0.3",
+		"vite": "8.4.0"
+	},
+	"dependencies": {
+		"gsap": "3.15.1",
+		"howler": "2.2.4"
+	}
+}

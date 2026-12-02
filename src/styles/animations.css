@@ -1,0 +1,93 @@
+/*
+ * CSS-АНИМАЦИИ: простые повторяющиеся эффекты.
+ * Сложные сцены и переходы — через GSAP (src/lib/animations/).
+ * Все декоративные анимации выключаются при data-motion="reduced".
+ */
+
+@keyframes float {
+	0%,
+	100% {
+		transform: translate3d(0, 0, 0) rotate(var(--float-rotate, 0deg));
+	}
+	50% {
+		transform: translate3d(0, -6px, 0) rotate(calc(var(--float-rotate, 0deg) + 0.6deg));
+	}
+}
+
+@keyframes flicker {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	45% {
+		opacity: 0.92;
+	}
+	50% {
+		opacity: 0.78;
+	}
+	55% {
+		opacity: 0.95;
+	}
+}
+
+@keyframes grain-shift {
+	0% {
+		transform: translate(0, 0);
+	}
+	25% {
+		transform: translate(-3%, 2%);
+	}
+	50% {
+		transform: translate(2%, -3%);
+	}
+	75% {
+		transform: translate(-2%, -1%);
+	}
+	100% {
+		transform: translate(0, 0);
+	}
+}
+
+@keyframes blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.anim-float {
+	animation: float 6s var(--ease-in-out) infinite;
+}
+
+.anim-flicker {
+	animation: flicker 4s steps(1) infinite;
+}
+
+.cursor-blink::after {
+	content: '▍';
+	margin-left: 0.1em;
+	animation: blink 1s steps(1) infinite;
+}
+
+/* Отключение декоративных анимаций */
+:root[data-motion='reduced'] .anim-float,
+:root[data-motion='reduced'] .anim-flicker,
+:root[data-motion='reduced'] .cursor-blink::after {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+	}
+}

@@ -1,0 +1,44 @@
+import { test as base, expect } from '@playwright/test';
+
+/**
+ * Общая проверка для всех тестов:
+ *  - в консоли браузера нет ошибок JavaScript;
+ *  - сайт не обращается ни к одному внешнему серверу (только localhost).
+ */
+export const test = base.extend<{ guard: { errors: string[]; external: string[] } }>({
+	guard: [
+		async ({ page }, use) => {
+			const errors: string[] = [];
+			const external: string[] = [];
+			page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+			page.on('console', (m) => {
+				// ошибки загрузки файлов фиксируем ниже вместе с адресом — так понятнее, что именно не нашлось
+				if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`console: ${m.text()}`);
+			});
+			page.on('response', (r) => {
+				if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`);
+			});
+			page.on('request', (r) => {
+				const u = new URL(r.url());
+				if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob')) {
+					external.push(r.url());
+				}
+			});
+			// После каждого перехода ждём, пока страница «оживёт» (JavaScript подключится)
+			const goto = page.goto.bind(page);
+			page.goto = async (url, opts) => {
+				const res = await goto(url, opts);
+				await page.locator('html[data-ready="true"]').waitFor({ state: 'attached', timeout: 10_000 });
+				return res;
+			};
+			await use({ errors, external });
+			expect(errors, 'JavaScript errors in the browser console').toEqual([]);
+			expect(external, 'Requests to external servers').toEqual([]);
+		},
+		{ auto: true }
+	]
+});
+
+export { expect };
+
+export const chapterSlugs = ['beginning', 'chaos', 'little-things', 'soundtrack', 'collection', 'to-be-continued'];

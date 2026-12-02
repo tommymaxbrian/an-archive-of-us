@@ -1,0 +1,59 @@
+{
+	"$comment": "Пасхалки. Каждая пасхалка = условие (trigger) + награда (reward). Описание всех типов: docs/EASTER-EGGS.md. Прогресс сохраняется в браузере.",
+	"eggs": [
+		{
+			"id": "secret-word-archive",
+			"title": "The password was always us",
+			"trigger": { "type": "word", "word": "us" },
+			"reward": {
+				"type": "message",
+				"text": "You found the first secret. The archive remembers you.",
+				"sound": "discover"
+			}
+		},
+		{
+			"id": "logo-triple-click",
+			"title": "Persistence",
+			"trigger": { "type": "click-sequence", "target": "home-logo", "count": 5, "withinMs": 2500 },
+			"reward": {
+				"type": "message",
+				"text": "Five times. Of course it was you.",
+				"sound": "discover"
+			}
+		},
+		{
+			"id": "konami",
+			"title": "Old internet",
+			"trigger": {
+				"type": "key-combo",
+				"keys": ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]
+			},
+			"reward": {
+				"type": "message",
+				"text": "C:\\ARCHIVE> access granted.",
+				"sound": "discover"
+			}
+		},
+		{
+			"id": "future-drawer",
+			"title": "The drawer opens",
+			"trigger": { "type": "code", "target": "future-drawer", "code": "always" },
+			"reward": {
+				"type": "achievement",
+				"text": "Some things don't need a key. But this one did.",
+				"sound": "discover"
+			}
+		},
+		{
+			"id": "hidden-dot",
+			"title": "A very small thing",
+			"trigger": { "type": "hidden-object", "target": "archive-dust" },
+			"reward": {
+				"type": "collectible",
+				"item": "dust",
+				"text": "You picked up a speck of dust. Every archive has some.",
+				"sound": "collect"
+			}
+		}
+	]
+}

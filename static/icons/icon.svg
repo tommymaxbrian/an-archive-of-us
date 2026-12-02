@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Иконка архива: папка-конверт. Создана для проекта. -->
+  <rect width="64" height="64" rx="12" fill="#25372F"/>
+  <path d="M14 22h14l4 4h18v22a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="#E9E3D4"/>
+  <path d="M14 30h36" stroke="#A65F51" stroke-width="2"/>
+  <circle cx="32" cy="39" r="3.2" fill="#A65F51"/>
+</svg>
