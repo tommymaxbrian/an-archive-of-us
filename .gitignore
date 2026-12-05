@@ -25,3 +25,6 @@ desktop.ini
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Личные видео автора — только на этом компьютере (решение D-016)
+content/panorama/
