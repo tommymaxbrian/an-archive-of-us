@@ -1,16 +1,13 @@
 <!--
 	ОБЩИЙ КАРКАС САЙТА — оборачивает каждую страницу.
-	Здесь один раз подключаются: стили, навигация, звук, пасхалки, переходы, зерно.
+	Здесь один раз подключаются: стили, звук, пасхалки, уведомления.
+	Навигация, зерно и кнопки звука старого каркаса убраны: архив по макету v0.4 — одна страница (D-013).
 -->
 <script lang="ts">
 	import '../styles/global.css';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
-	import { page } from '$app/state';
-	import ChapterNav from '#lib/components/navigation/ChapterNav.svelte';
-	import Controls from '#lib/components/ui/Controls.svelte';
 	import Toasts from '#lib/components/ui/Toasts.svelte';
-	import Grain from '#lib/components/archive/Grain.svelte';
 	import { audio, audioState } from '#lib/audio/audio.svelte.ts';
 	import { eggs } from '#lib/easter-eggs/engine.svelte.ts';
 	import { hydrateSettings, prefersReducedMotion, settings } from '#lib/storage/settings.svelte.ts';
@@ -19,8 +16,6 @@
 	let { children }: { children: Snippet } = $props();
 
 	setupPageTransitions();
-
-	const isCover = $derived(page.route.id === '/');
 
 	onMount(() => {
 		hydrateSettings();
@@ -61,31 +56,26 @@
 
 <a class="skip-link" href="#content">Skip to content</a>
 
-{#if !isCover}
-	<ChapterNav />
-{/if}
-
 <div id="content">
 	{@render children()}
 </div>
 
-<Controls />
 <Toasts />
-<Grain />
 
 <style>
 	.skip-link {
 		position: fixed;
 		top: -100px;
-		left: var(--space-3);
-		z-index: var(--z-toast);
-		padding: var(--space-2) var(--space-4);
-		background: var(--paper);
+		left: 12px;
+		z-index: 1000;
+		padding: 6px 14px;
+		background: var(--acid);
 		color: var(--ink);
-		font-family: var(--font-mono);
+		font-family: var(--font-px);
+		font-size: 18px;
 	}
 	.skip-link:focus {
-		top: var(--space-3);
+		top: 12px;
 	}
 
 	/* Переход между страницами (View Transitions): мягкое растворение со сдвигом */

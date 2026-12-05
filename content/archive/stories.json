@@ -1,0 +1,188 @@
+{
+	"$comment": "Полноэкранные истории. slides: img (ключ картинки) или kind: pano / drive; tc — таймкод; text — текст окна NARRATIVE; note — рукописная пометка; choices — варианты. reward: art (артефакт) и/или folder (папка). Тексты в [квадратных скобках] — места для текста автора.",
+	"stories": {
+		"port": {
+			"title": "PORT INTRO",
+			"slides": [
+				{
+					"img": "sunset",
+					"tc": "00:00:04",
+					"text": "[Вступление: где мы, что это за вечер. Здесь пойдёт оригинальное видео из порта.]",
+					"note": "звук: вода, яхты, канаты"
+				},
+				{
+					"img": "seaperson",
+					"tc": "00:00:31",
+					"text": "Funny how some places start feeling like home without you noticing."
+				},
+				{
+					"img": "beach",
+					"tc": "00:01:02",
+					"text": "[Переход: кадр сворачивается в плёнку и становится архивом.]",
+					"note": "дальше — рабочий стол"
+				}
+			],
+			"reward": {
+				"art": "shell",
+				"folder": "port"
+			},
+			"after": "path"
+		},
+		"quiet": {
+			"title": "QUIET PLACES",
+			"slides": [
+				{
+					"kind": "pano",
+					"tc": "00:00:10",
+					"text": "[Три тихих места. Балкон, пруд, пирс. Осмотрись.]",
+					"note": "места — кнопками сверху"
+				},
+				{
+					"img": "chime",
+					"tc": "00:00:42",
+					"text": "Maybe we should just stay here for a little longer."
+				},
+				{
+					"img": "rain",
+					"tc": "00:01:15",
+					"text": "[Тихий момент — ваш текст.]"
+				}
+			],
+			"reward": {
+				"art": "bracelet",
+				"folder": "quiet"
+			}
+		},
+		"ride": {
+			"title": "THE PASSENGER SEAT",
+			"slides": [
+				{
+					"kind": "drive",
+					"tc": "LIVE"
+				},
+				{
+					"img": "train",
+					"tc": "00:00:57",
+					"text": "[У собора. Ваше воспоминание об этой поездке.]",
+					"choices": [
+						{
+							"label": "TURN THE RADIO UP",
+							"say": "[мысль, если радио громче]",
+							"play": true
+						},
+						{
+							"label": "KEEP IT QUIET",
+							"say": "[мысль, если тишина]"
+						}
+					]
+				},
+				{
+					"img": "street",
+					"tc": "00:01:40",
+					"text": "[Бардачок: билеты, чеки, мелочи.]",
+					"note": "а тут ключ"
+				}
+			],
+			"reward": {
+				"art": "key",
+				"folder": "ride"
+			}
+		},
+		"bday": {
+			"title": "THE BIRTHDAY",
+			"slides": [
+				{
+					"img": "trees",
+					"tc": "00:00:05",
+					"text": "[День рождения. Утро. Ваш текст.]"
+				},
+				{
+					"img": "bed",
+					"tc": "00:00:40",
+					"text": "[Подарок — картина. Её история.]",
+					"note": "картина уедет на полку"
+				}
+			],
+			"reward": {
+				"art": "painting",
+				"folder": "bday"
+			}
+		},
+		"v_station": {
+			"title": "VALENCIA · STATION",
+			"slides": [
+				{
+					"img": "train",
+					"tc": "00:00:03",
+					"text": "[Приезд. Июль. Жара. Ваш текст.]",
+					"note": "билет сохранился"
+				}
+			],
+			"reward": {
+				"art": "ticket"
+			}
+		},
+		"v_bar": {
+			"title": "VALENCIA · THE BAR",
+			"slides": [
+				{
+					"img": "blur",
+					"tc": "00:00:12",
+					"text": "[Бар. Кто был, что заказали — ваш текст.]",
+					"choices": [
+						{
+							"label": "ONE MORE",
+							"drink": true
+						},
+						{
+							"label": "GO DANCE"
+						}
+					]
+				},
+				{
+					"img": "street",
+					"tc": "00:01:30",
+					"text": "Remember how we thought that was a good idea?"
+				}
+			],
+			"reward": {
+				"art": "cassette",
+				"folder": "nights"
+			}
+		},
+		"v_beach": {
+			"title": "VALENCIA · BEACH",
+			"slides": [
+				{
+					"img": "beach",
+					"tc": "00:00:20",
+					"text": "[Пляж. Вечер. Ваш текст.]"
+				},
+				{
+					"img": "sunset",
+					"tc": "00:00:58",
+					"text": "Some memories are probably better left undocumented."
+				}
+			],
+			"reward": {
+				"folder": "beach"
+			}
+		},
+		"v_flat": {
+			"title": "VALENCIA · THE FLAT",
+			"slides": [
+				{
+					"img": "bed",
+					"tc": "00:00:09",
+					"text": "[Квартира. Утро после. Ваш текст.]"
+				},
+				{
+					"img": "wires",
+					"tc": "00:00:44",
+					"text": "[Вид из окна.]"
+				}
+			],
+			"reward": {}
+		}
+	}
+}

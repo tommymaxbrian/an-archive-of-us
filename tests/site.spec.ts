@@ -1,150 +1,196 @@
-import { test, expect, chapterSlugs } from './fixtures';
-import chaptersData from '../content/chapters/chapters.json' with { type: 'json' };
+import { test, expect } from './fixtures';
+import type { Page } from '@playwright/test';
 
-test.describe('Обложка и навигация', () => {
-	test('главная страница открывается', async ({ page }) => {
+/*
+ * Архив по макету v0.4: одна страница, экраны переключаются внутри неё.
+ * Каждый тест начинает с чистого прогресса (новый браузерный контекст = пустой localStorage).
+ */
+
+/** Пройти заставку и первую кассету (порт) и вернуться на рабочий стол */
+async function passIntro(page: Page) {
+	await page.goto('./');
+	await page.getByTestId('enter').click();
+	await expect(page.getByText('PORT INTRO').first()).toBeVisible();
+	for (let i = 0; i < 3; i++) await page.getByTestId('next').click();
+	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toContainText('SEASHELL');
+	await page.getByTestId('back').click();
+}
+
+/** Ответить на вопрос «куда дальше» вариантом, содержащим текст */
+async function choosePath(page: Page, label: RegExp) {
+	const popup = page.getByTestId('popup');
+	await expect(popup.getByRole('button', { name: label })).toBeVisible({ timeout: 5000 });
+	await popup.getByRole('button', { name: label }).click();
+}
+
+test.describe('Заставка и первая история', () => {
+	test('заставка открывается', async ({ page }) => {
 		await page.goto('./');
 		await expect(page).toHaveTitle(/AN ARCHIVE OF US/);
 		await expect(page.getByRole('heading', { level: 1 })).toContainText('AN ARCHIVE');
-		await expect(page.getByText('A digital collection of shared memories.')).toBeVisible();
 		await expect(page.getByTestId('enter')).toBeVisible();
 	});
 
-	test('ENTER THE ARCHIVE ведёт на карту архива со всеми главами', async ({ page }) => {
+	test('кассета порта даёт ракушку и папку, затем вопрос «куда дальше»', async ({ page }) => {
+		await passIntro(page);
+		await expect(page.locator('[data-art="shell"]')).toBeVisible();
+		await expect(page.locator('[data-folder="port"]')).toContainText('00_PORT');
+		await expect(page.getByTestId('popup')).toContainText('Where do we go first?');
+		// закрыли вопрос — он остаётся наверху
+		await page.getByRole('button', { name: 'close message' }).click();
+		await page.getByTestId('unread').click();
+		await expect(page.getByTestId('popup')).toContainText('Where do we go first?');
+	});
+
+	test('тропинка GO OUT открывает карту и клуб', async ({ page }) => {
+		await passIntro(page);
+		await choosePath(page, /GO OUT/i);
+		await expect(page.locator('[data-icon="map"]')).toBeVisible();
+		await expect(page.locator('[data-icon="club"]')).toBeVisible();
+	});
+});
+
+test.describe('Экраны', () => {
+	test('карта: история станции даёт билет и возвращает на карту', async ({ page }) => {
+		await passIntro(page);
+		await choosePath(page, /GO OUT/i);
+		await page.locator('[data-icon="map"]').click();
+		await expect(page.getByRole('heading', { name: 'JULY IN VALENCIA' })).toBeVisible();
+		await page.locator('[data-pin="v_station"]').click();
+		await page.getByTestId('next').click();
+		await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toContainText('VLC TICKET');
+		await page.getByTestId('back').click();
+		await expect(page.locator('[data-pin="v_station"]')).toContainText('SEEN');
+	});
+
+	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
+		await passIntro(page);
+		await page.getByRole('button', { name: 'close message' }).click();
+		await page.locator('[data-folder="port"]').click();
+		const win = page.getByRole('dialog', { name: 'ARCHIVE.exe' });
+		await expect(win).toContainText('THE PORT');
+		await win.getByRole('button', { name: 'open file' }).first().click();
+		await expect(page.getByText('VIDEO_0001.MOV')).toBeVisible();
+		await page.getByRole('button', { name: 'next' }).last().click();
+		await expect(page.getByText('IMG_0001.JPG')).toBeVisible();
+		await page.getByRole('button', { name: 'close', exact: true }).click();
+		// закрытая папка
+		await win.getByRole('button', { name: /01_PASSENGER_SEAT/ }).click();
+		await expect(win).toContainText('ACCESS DENIED');
+	});
+
+	test('приставка: две игры на canvas и файтинг', async ({ page }) => {
 		await page.goto('./');
 		await page.getByTestId('enter').click();
-		await expect(page).toHaveURL(/\/an-archive-of-us\/archive\/$/);
-		await expect(page.getByTestId('chapter-link')).toHaveCount(chaptersData.chapters.filter((c) => !c.hidden).length);
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await page.locator('[data-icon="console"]').click();
+		await expect(page.locator('canvas[data-scene="console3d"]')).toBeVisible();
+
+		await page.locator('[data-game="heist"]').click();
+		await expect(page.locator('canvas[data-scene="heist"]')).toBeVisible();
+		await page.waitForTimeout(500);
+		await page.getByRole('button', { name: '← GAMES' }).click();
+
+		await page.locator('[data-game="neon"]').click();
+		await expect(page.locator('canvas[data-scene="neon"]')).toBeVisible();
+		await page.locator('canvas[data-scene="neon"]').click();
+		await page.waitForTimeout(500);
+		await page.getByRole('button', { name: '← GAMES' }).click();
+
+		await page.locator('[data-game="fight"]').click();
+		await page.getByRole('button', { name: 'PUNCH' }).click();
+		await expect(page.getByRole('status').filter({ hasText: 'PUNCH!' })).toBeVisible();
 	});
 
-	test('переход из карты в главу и меню INDEX работают', async ({ page }) => {
-		await page.goto('archive/');
-		await page.getByTestId('chapter-link').first().click();
-		await expect(page).toHaveURL(/\/beginning\/$/);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Beginning');
-
-		await page.getByTestId('nav-toggle').click();
-		await page.locator('#chapter-menu').getByRole('link', { name: /The Soundtrack/ }).click();
-		await expect(page).toHaveURL(/\/soundtrack\/$/);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Soundtrack');
-	});
-
-	for (const slug of chapterSlugs) {
-		test(`глава /${slug}/ открывается по прямой ссылке`, async ({ page }) => {
-			const chapter = chaptersData.chapters.find((c) => c.slug === slug)!;
-			const res = await page.goto(`${slug}/`);
-			expect(res?.status()).toBe(200);
-			await expect(page.getByRole('heading', { level: 1 })).toHaveText(chapter.title);
-			await expect(page.getByRole('navigation', { name: 'Chapter navigation' })).toBeVisible();
+	test('3D-сцены запускаются без ошибок: панорама, поездка, клуб', async ({ page }) => {
+		// сразу открываем все кассеты через сохранённый прогресс, чтобы не проходить тропинки
+		await page.goto('./');
+		await page.evaluate(() => {
+			const unlocked = ['archive', 'thoughts', 'console', 'tape_port', 'tape_quiet', 'tape_ride', 'map', 'club'];
+			localStorage.setItem('aaou:archive:v1', JSON.stringify({ unlocked }));
 		});
-	}
+		await page.reload();
+		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+		await page.getByTestId('enter').click();
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 
-	test('несуществующий адрес показывает страницу ошибки архива', async ({ page, guard }) => {
-		await page.goto('no-such-memory/');
-		await expect(page.getByText('This memory could not be found.')).toBeVisible();
-		guard.errors.length = 0; // 404 сам по себе пишет ошибку загрузки в консоль — это ожидаемо
+		await page.locator('[data-icon="tape_quiet"]').click();
+		await expect(page.locator('canvas[data-scene="pano"]')).toBeVisible();
+		await page.getByRole('button', { name: 'POND' }).click();
+		await page.waitForTimeout(800);
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+
+		await page.locator('[data-icon="tape_ride"]').click();
+		await expect(page.locator('canvas[data-scene="drive"]')).toBeVisible();
+		await expect(page.getByText('DASHBOARD.sys')).toBeVisible();
+		await page.waitForTimeout(800);
+		await page.getByRole('button', { name: 'SKIP ▸' }).click();
+		await expect(page.locator('canvas[data-scene="drive"]')).toHaveCount(0);
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+
+		await page.locator('[data-icon="club"]').click();
+		await expect(page.locator('canvas[data-scene="club"]')).toBeVisible();
+		await expect(page.getByText(/FRIENDS FOUND/)).toBeVisible();
+		await page.waitForTimeout(800);
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(page.locator('canvas')).toHaveCount(0);
+	});
+});
+
+test.describe('Настройки и сохранение', () => {
+	test('тема и FX переключаются и запоминаются', async ({ page }) => {
+		await page.goto('./');
+		await page.getByTestId('enter').click();
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await page.getByRole('button', { name: 'NIGHT', exact: true }).click();
+		await page.getByRole('button', { name: /FX ON/ }).click();
+		await expect(page.locator('[data-theme="night"]')).toBeVisible();
+		await expect(page.locator('.scanl')).toHaveCount(0);
+		await page.reload();
+		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+		await expect(page.locator('[data-theme="night"]')).toHaveCount(1);
+		await expect(page.getByRole('button', { name: /FX OFF/ })).toHaveCount(1);
+	});
+
+	test('найденное сохраняется после перезагрузки, RESTART всё обнуляет', async ({ page }) => {
+		await passIntro(page);
+		await page.reload();
+		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+		await page.getByTestId('enter').click();
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(page.locator('[data-art="shell"]')).toBeVisible();
+		await page.getByRole('button', { name: '↺ RESTART' }).click();
+		await expect(page.getByTestId('enter')).toBeVisible();
+		await page.reload();
+		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+		await page.getByTestId('enter').click();
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(page.locator('[data-art="shell"]')).toHaveCount(0);
 	});
 });
 
 test.describe('Ресурсы', () => {
 	test('шрифты загружаются локально', async ({ page }) => {
-		await page.goto('beginning/');
+		await page.goto('./');
 		await page.evaluate(() => document.fonts.ready);
-		const loaded = await page.evaluate(() => [
-			document.fonts.check('400 20px "Cormorant Garamond"'),
-			document.fonts.check('400 12px "IBM Plex Mono"')
-		]);
-		expect(loaded).toEqual([true, true]);
+		const loaded = await page.evaluate(async () => {
+			await Promise.all(['900 40px Doto', '400 20px VT323', '400 12px "IBM Plex Mono"', '400 20px Caveat'].map((f) => document.fonts.load(f)));
+			return [document.fonts.check('900 40px Doto'), document.fonts.check('400 20px VT323'), document.fonts.check('400 12px "IBM Plex Mono"'), document.fonts.check('400 20px Caveat')];
+		});
+		expect(loaded).toEqual([true, true, true, true]);
 	});
 
-	test('текстуры, иконка и манифест доступны', async ({ request }) => {
-		for (const path of ['textures/grain.svg', 'textures/paper.svg', 'icons/icon.svg', 'manifest.webmanifest']) {
+	test('иконка и манифест доступны', async ({ request }) => {
+		for (const path of ['icons/icon.svg', 'manifest.webmanifest']) {
 			const res = await request.get(path);
 			expect(res.status(), path).toBe(200);
 		}
 	});
-});
 
-test.describe('Системы', () => {
-	test('кнопка звука переключается и запоминается', async ({ page }) => {
-		await page.goto('archive/');
-		const btn = page.getByTestId('sound-toggle');
-		await expect(btn).toHaveAttribute('aria-pressed', 'true');
-		await btn.click();
-		await expect(btn).toHaveAttribute('aria-pressed', 'false');
-		await page.reload();
-		await expect(page.getByTestId('sound-toggle')).toHaveAttribute('aria-pressed', 'false');
-	});
-
-	test('кнопка анимаций переключает режим', async ({ page }) => {
-		await page.goto('archive/');
-		const before = await page.evaluate(() => document.documentElement.dataset.motion);
-		await page.getByTestId('motion-toggle').click();
-		const after = await page.evaluate(() => document.documentElement.dataset.motion);
-		expect(after).not.toBe(before);
-	});
-
-	test('аудиоплеер отображается', async ({ page }) => {
-		await page.goto('soundtrack/');
-		await expect(page.getByTestId('music-player')).toBeVisible();
-		await expect(page.getByLabel('Music volume')).toBeVisible();
-	});
-
-	test('мини-игра загружается по кнопке и работает', async ({ page }) => {
-		await page.goto('chaos/');
-		await page.getByRole('button', { name: /PLAY/ }).click();
-		const cards = page.getByRole('grid', { name: 'memory cards' }).getByRole('button');
-		await expect(cards).toHaveCount(12);
-		await cards.first().click();
-		await expect(page.getByText(/moves/)).toBeVisible();
-	});
-
-	test('окно можно закрыть и открыть снова', async ({ page }) => {
-		await page.goto('little-things/');
-		await page.getByRole('button', { name: 'Close object_001.txt' }).click();
-		await expect(page.getByRole('dialog', { name: 'object_001.txt' })).toHaveCount(0);
-		await page.getByRole('button', { name: /reopen/ }).click();
-		await expect(page.getByRole('dialog', { name: 'object_001.txt' })).toBeVisible();
-	});
-});
-
-test.describe('Пасхалки', () => {
-	test('секретное слово открывает пасхалку', async ({ page, isMobile }) => {
-		test.skip(isMobile, 'на телефоне нет физической клавиатуры');
-		await page.goto('archive/');
-		await page.keyboard.type('us');
-		await expect(page.getByTestId('toast')).toContainText('The password was always us');
-	});
-
-	test('скрытый объект на обложке находится касанием', async ({ page }) => {
-		await page.goto('./');
-		await page.locator('[data-secret="archive-dust"]').click();
-		await expect(page.getByTestId('toast')).toContainText('A very small thing');
-	});
-
-	test('пять нажатий на название', async ({ page }) => {
-		await page.goto('./');
-		const logo = page.locator('[data-secret="home-logo"]');
-		for (let i = 0; i < 5; i++) await logo.click();
-		await expect(page.getByTestId('toast')).toContainText('Persistence');
-	});
-
-	test('кодовый замок: неверный и верный код', async ({ page }) => {
-		await page.goto('to-be-continued/');
-		const input = page.getByLabel('what will we be?');
-		await input.fill('never');
-		await page.getByRole('button', { name: 'TRY' }).click();
-		await expect(page.getByText('ACCESS DENIED')).toBeVisible();
-		await input.fill('always');
-		await page.getByRole('button', { name: 'TRY' }).click();
-		await expect(page.getByText('ACCESS GRANTED')).toBeVisible();
-	});
-
-	test('прогресс пасхалок сохраняется после перезагрузки', async ({ page }) => {
-		await page.goto('./');
-		await page.locator('[data-secret="archive-dust"]').click();
-		await expect(page.getByTestId('toast')).toBeVisible();
-		await page.goto('archive/');
-		await expect(page.getByText(/1 secrets found/)).toBeVisible();
+	test('несуществующий адрес показывает страницу ошибки', async ({ page, guard }) => {
+		await page.goto('no-such-memory/');
+		await expect(page.getByText('FILE NOT FOUND')).toBeVisible();
+		guard.errors.length = 0; // 404 сам по себе пишет ошибку загрузки — это ожидаемо
 	});
 });

@@ -1,0 +1,40 @@
+{
+	"$comment": "Карта VALENCIA.map: пины. x, y — положение в процентах. id — история из stories.json (или club — 3D-клуб).",
+	"pins": [
+		{
+			"id": "v_station",
+			"label": "STATION",
+			"img": "train",
+			"x": 14,
+			"y": 60
+		},
+		{
+			"id": "v_flat",
+			"label": "[THE FLAT]",
+			"img": "bed",
+			"x": 24,
+			"y": 20
+		},
+		{
+			"id": "v_bar",
+			"label": "[THE BAR]",
+			"img": "blur",
+			"x": 44,
+			"y": 42
+		},
+		{
+			"id": "v_beach",
+			"label": "[THE BEACH]",
+			"img": "beach",
+			"x": 62,
+			"y": 62
+		},
+		{
+			"id": "club",
+			"label": "THE CLUB 3D",
+			"img": "sneakers",
+			"x": 56,
+			"y": 14
+		}
+	]
+}

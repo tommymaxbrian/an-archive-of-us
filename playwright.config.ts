@@ -11,6 +11,8 @@ const PORT = 4173;
 export default defineConfig({
 	testDir: 'tests',
 	fullyParallel: true,
+	// 3D-сцены в тестах рисуются без видеокарты (программно) и сильно грузят процессор — не больше 3 браузеров сразу
+	workers: 3,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? 'github' : 'list',

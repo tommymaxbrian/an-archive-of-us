@@ -1,0 +1,114 @@
+/**
+ * Данные архива (макет v0.4): всё читается из content/archive/*.json.
+ * Компоненты берут данные отсюда, а не из JSON напрямую — здесь типы и пути к файлам.
+ */
+import mediaJson from '#content/archive/media.json';
+import themesJson from '#content/archive/themes.json';
+import glyphsJson from '#content/archive/glyphs.json';
+import artifactsJson from '#content/archive/artifacts.json';
+import foldersJson from '#content/archive/folders.json';
+import storiesJson from '#content/archive/stories.json';
+import pathsJson from '#content/archive/paths.json';
+import iconsJson from '#content/archive/icons.json';
+import mapJson from '#content/archive/map.json';
+import clubJson from '#content/archive/club.json';
+import radioJson from '#content/archive/radio.json';
+import consoleJson from '#content/archive/console.json';
+import textsJson from '#content/archive/texts.json';
+import { media } from '#lib/utils/media.ts';
+
+export interface Theme {
+	bg: string;
+	grid: string;
+	line: string;
+	text: string;
+	dim: string;
+	win: string;
+	strip: string;
+	stripText: string;
+	acc: string;
+}
+export type ThemeId = 'dark' | 'light' | 'night';
+
+export interface Folder {
+	name: string;
+	title: string;
+	place: string;
+	hint: string;
+	photos: string[];
+}
+
+export interface StoryChoice {
+	label: string;
+	say?: string;
+	play?: boolean;
+	drink?: boolean;
+}
+export interface Slide {
+	kind?: 'img' | 'pano' | 'drive';
+	img?: string;
+	tc: string;
+	text?: string;
+	note?: string;
+	choices?: StoryChoice[];
+}
+export interface Story {
+	title: string;
+	slides: Slide[];
+	reward: { art?: string; folder?: string };
+	after?: 'path';
+}
+
+export interface PathDef {
+	id: string;
+	label: string;
+	icons: string[];
+	say: string;
+}
+export interface IconDef {
+	label: string;
+	img?: string;
+	glyph?: string;
+	tag?: string;
+}
+export interface Pin {
+	id: string;
+	label: string;
+	img: string;
+	x: number;
+	y: number;
+}
+export interface Npc {
+	name: string;
+	friend?: boolean;
+	lines: string[];
+	choices?: { label: string; reply: string }[];
+}
+export interface Station {
+	name: string;
+	freq: string;
+}
+
+/** Картинка по короткому имени → готовый путь с учётом подпапки сайта */
+const imagePaths = mediaJson.images as Record<string, string>;
+export const img = (key: string): string => (imagePaths[key] ? media(imagePaths[key]) : '');
+export const panoramas = mediaJson.panoramas.map((p) => ({ label: p.label, src: media(p.src) }));
+
+export const themes = themesJson.themes as Record<ThemeId, Theme>;
+export const glyphs = glyphsJson.glyphs as Record<string, string>;
+export const artifacts = artifactsJson.artifacts as Record<string, string>;
+export const folders = foldersJson.folders as Record<string, Folder>;
+export const folderIds = Object.keys(folders);
+export const stories = storiesJson.stories as Record<string, Story>;
+export const paths = pathsJson.paths as PathDef[];
+export const again = pathsJson.again as { label: string }[];
+export const icons = iconsJson.icons as Record<string, IconDef>;
+export const pins = mapJson.pins as Pin[];
+export const npcs = clubJson.npcs as Record<string, Npc>;
+export const stations = radioJson.stations as Station[];
+export const sprite = consoleJson.sprite as string[];
+export const texts = textsJson;
+
+/** Подставить значения в шаблон текста: «[{name}: …]» */
+export const fill = (tpl: string, vars: Record<string, string | number>) =>
+	tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));

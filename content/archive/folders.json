@@ -1,0 +1,83 @@
+{
+	"$comment": "Папки с фото и видео. Порядок здесь = порядок на рабочем столе. hint — подсказка, где папка открывается. photos — ключи из media.json; первая карточка папки всегда VIDEO.",
+	"folders": {
+		"port": {
+			"name": "00_PORT",
+			"title": "the port",
+			"place": "[PORT]",
+			"hint": "port_intro",
+			"photos": [
+				"sunset",
+				"seaperson",
+				"beach",
+				"sneakers"
+			]
+		},
+		"ride": {
+			"name": "01_PASSENGER_SEAT",
+			"title": "passenger seat",
+			"place": "[ROADS]",
+			"hint": "passenger_seat",
+			"photos": [
+				"wires",
+				"train",
+				"street"
+			]
+		},
+		"nights": {
+			"name": "02_VALENCIA_NIGHTS",
+			"title": "valencia nights",
+			"place": "VALENCIA",
+			"hint": "карта → бар",
+			"photos": [
+				"blur",
+				"street",
+				"chime"
+			]
+		},
+		"beach": {
+			"name": "03_JULY_BEACH",
+			"title": "july beach",
+			"place": "VALENCIA",
+			"hint": "карта → пляж",
+			"photos": [
+				"beach",
+				"sunset",
+				"seaperson",
+				"sneakers"
+			]
+		},
+		"quiet": {
+			"name": "04_QUIET_PLACES",
+			"title": "quiet places",
+			"place": "[BALCONY · POND · PIER]",
+			"hint": "quiet_places",
+			"photos": [
+				"chime",
+				"rain",
+				"trees"
+			]
+		},
+		"bday": {
+			"name": "05_BIRTHDAY",
+			"title": "the birthday",
+			"place": "[PLACE]",
+			"hint": "birthday",
+			"photos": [
+				"trees",
+				"bed"
+			]
+		},
+		"club": {
+			"name": "06_THE_CLUB",
+			"title": "the club",
+			"place": "[CLUB]",
+			"hint": "клуб: найди 3 друзей",
+			"photos": [
+				"blur",
+				"sneakers",
+				"street"
+			]
+		}
+	}
+}

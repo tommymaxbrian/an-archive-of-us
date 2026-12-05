@@ -1,0 +1,31 @@
+{
+	"$comment": "Картинки архива. Ключ — короткое имя, которое используют истории, папки, иконки и пины. Пути — от static/, без ведущего /. Сейчас это ЗАГЛУШКИ из макета v0.4 (не настоящие воспоминания).",
+	"images": {
+		"trees": "media/mockup/photos/trees.jpg",
+		"wires": "media/mockup/photos/wires.jpg",
+		"bed": "media/mockup/photos/bed.jpg",
+		"rain": "media/mockup/photos/rain.jpg",
+		"street": "media/mockup/photos/street.jpg",
+		"chime": "media/mockup/photos/chime.jpg",
+		"train": "media/mockup/photos/train.jpg",
+		"blur": "media/mockup/photos/blur.jpg",
+		"sneakers": "media/mockup/photos/sneakers.jpg",
+		"beach": "media/mockup/photos/beach.jpg",
+		"seaperson": "media/mockup/photos/seaperson.jpg",
+		"sunset": "media/mockup/photos/sunset.jpg"
+	},
+	"panoramas": [
+		{
+			"label": "BALCONY",
+			"src": "media/mockup/panoramas/pano_balcony.jpg"
+		},
+		{
+			"label": "POND",
+			"src": "media/mockup/panoramas/pano_pond.jpg"
+		},
+		{
+			"label": "PIER",
+			"src": "media/mockup/panoramas/pano_pier.jpg"
+		}
+	]
+}

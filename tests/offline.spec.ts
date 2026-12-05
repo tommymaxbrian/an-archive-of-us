@@ -15,9 +15,12 @@ test('после первого посещения сайт открываетс
 	await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('aaou-shell-')));
 
 	await context.setOffline(true);
-	await page.goto('beginning/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Beginning');
-	await page.goto('archive/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('The archive');
+	await page.goto('./');
+	// ждём, пока JavaScript подключится (без него кнопка PRESS PLAY не работает)
+	await page.locator('html[data-ready="true"]').waitFor({ state: 'attached', timeout: 10_000 });
+	// фон заставки (картинка макета) тоже должен быть сохранён
+	await expect.poll(() => page.evaluate(() => document.querySelector<HTMLImageElement>('.boot img')?.naturalWidth ?? 0)).toBeGreaterThan(0);
+	await page.getByTestId('enter').click();
+	await expect(page.getByText('PORT INTRO').first()).toBeVisible();
 	await context.setOffline(false);
 });

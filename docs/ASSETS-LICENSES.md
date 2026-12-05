@@ -9,6 +9,7 @@
 | Svelte / SvelteKit (runtime) | 5.59.2 / 3.4.1 | MIT | https://github.com/sveltejs |
 | GSAP | 3.15.1 | GreenSock Standard «no charge» license — бесплатно, в т.ч. все плагины и коммерческое использование | https://gsap.com/standard-license |
 | Howler.js | 2.2.4 | MIT | https://github.com/goldfire/howler.js |
+| three.js | 0.149.0 | MIT | https://github.com/mrdoob/three.js |
 
 ## Инструменты разработки (в сайт не попадают)
 
@@ -22,6 +23,9 @@ Vite (MIT), TypeScript (Apache-2.0), Playwright (Apache-2.0), svelte-check (MIT)
 | IBM Plex Mono | 400, 500 (латиница + кириллица) | SIL OFL 1.1 | `static/fonts/licenses/ibm-plex-mono-OFL.txt` | Fontsource `@fontsource/ibm-plex-mono@5.3.0`, оригинал — IBM |
 | Caveat | 400, 600 (латиница + кириллица) | SIL OFL 1.1 | `static/fonts/licenses/caveat-OFL.txt` | Fontsource `@fontsource/caveat@5.3.0`, оригинал — Impallari Type |
 
+| Doto | 800, 900 (только латиница) | SIL OFL 1.1 | `static/fonts/licenses/doto-OFL.txt` | Fontsource `@fontsource/doto`, оригинал — The Doto Project Authors (Oliver Lalan) |
+| VT323 | 400 (только латиница) | SIL OFL 1.1 | `static/fonts/licenses/vt323-OFL.txt` | Fontsource `@fontsource/vt323`, оригинал — Peter Hull |
+
 OFL разрешает свободно использовать и встраивать шрифты в сайты; запрещено только продавать сами файлы шрифтов отдельно.
 Файлы были скопированы один раз, npm-пакеты затем удалены — сайт от них не зависит.
 
@@ -33,6 +37,14 @@ OFL разрешает свободно использовать и встраи
 | `static/textures/grain.svg` | Создан для проекта (процедурный SVG-шум). |
 | `static/icons/icon.svg` | Создан для проекта. |
 | Звуки интерфейса | Синтезируются кодом в `src/lib/audio/sounds.ts`. Файлов нет. |
+
+## Картинки-заглушки макета — `static/media/mockup/` (добавлены 2026-12-05)
+
+| Файлы | Происхождение | Статус |
+|---|---|---|
+| `photos/*.jpg` (12 шт.) | Вырезки из коллажа-референса, который прислала автор (по `docs/mockup-v0.4/HANDOFF.md`). Не её воспоминания — заглушки «для вайба» | **Права на исходные кадры неизвестны.** Автор разрешила держать их в публичном репозитории (D-016). Заменить своими фото до «настоящей» публикации — желательно |
+| `panoramas/pano_*.jpg` (3 шт.) | Сгенерированы кодом (`docs/mockup-v0.4/mockup-v0.4/tools/pano.py`) | Без сторонних прав |
+| `lego_radio.png` | Крошечная заглушка из макета вместо PNG LEGO-радио автора | Заменить настоящим PNG автора |
 
 ## Личные материалы (фото, видео, голос, переписки)
 

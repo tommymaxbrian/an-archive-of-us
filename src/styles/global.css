@@ -1,12 +1,10 @@
 /*
  * ГЛОБАЛЬНЫЕ СТИЛИ — подключаются один раз в src/routes/+layout.svelte.
- * Порядок важен: шрифты → переменные → типографика → анимации → адаптивность.
+ * Порядок: шрифты → переменные → эффекты архива (макет v0.4).
  */
 @import './fonts.css';
 @import './variables.css';
-@import './typography.css';
-@import './animations.css';
-@import './responsive.css';
+@import './archive.css';
 
 *,
 *::before,
@@ -17,60 +15,44 @@
 html {
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
-	background: var(--forest);
-}
-
-html:not([data-motion='reduced']) {
-	scroll-behavior: smooth;
+	background: #050505;
 }
 
 body {
 	margin: 0;
-	min-height: 100vh;
-	min-height: 100dvh;
-	background: var(--color-bg);
+	background: #050505;
 	overflow-x: hidden;
 }
 
-img,
-video,
-svg,
+button {
+	font-family: inherit;
+	cursor: pointer;
+}
+
 canvas {
 	display: block;
-	max-width: 100%;
-}
-
-img,
-video {
-	height: auto;
-}
-
-button,
-input,
-select,
-textarea {
-	font: inherit;
-	color: inherit;
-}
-
-button {
-	cursor: pointer;
+	outline: none;
 }
 
 /* Видимая рамка фокуса для клавиатуры (и только для неё) */
 :focus-visible {
-	outline: 2px dashed var(--color-focus);
-	outline-offset: 3px;
+	outline: 2px dashed var(--acid);
+	outline-offset: 2px;
+}
+canvas:focus-visible {
+	outline: none;
 }
 
 ::selection {
-	background: var(--rust);
-	color: var(--paper);
+	background: var(--acid);
+	color: var(--ink);
 }
 
-/* Бумажная текстура — можно повесить на любой контейнер */
-.paper-texture {
-	background-color: var(--paper);
-	background-image: url('/textures/paper.svg');
-	background-size: 420px 420px;
+.visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
 }

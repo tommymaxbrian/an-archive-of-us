@@ -1,0 +1,67 @@
+{
+	"$comment": "Тексты экранов, которые автор может менять. Всё в [квадратных скобках] — место для вашего текста. Системные подписи интерфейса (C:\\US\\DESKTOP, REC и т. п.) — часть дизайна, они в коде.",
+	"boot": {
+		"date": "[DATE] 00:00:00",
+		"intro": "[Короткое вступление: приглашение вернуться в год воспоминаний — ваш текст]",
+		"note": "звук: гавань, вода, канаты"
+	},
+	"viewer": {
+		"subtitle": "01 / ONE YEAR · 02 / MANY SIDES · 03 / [DATES]",
+		"filmstrip": ["trees", "wires", "bed"],
+		"caption": "[подпись к кадрам — ваш текст]",
+		"captionAccent": "кассеты — истории, папки — фото и видео",
+		"pendingButton": "> тебя ждёт выбор: куда дальше?"
+	},
+	"thoughts": {
+		"empty": "…пока тихо. тишина тоже часть архива.",
+		"notYetIcon": "Not yet. Ответь на вопрос в сообщениях — и откроется что-то новое.",
+		"notYetPin": "Not yet.",
+		"firstQuestion": "Where do we go first?",
+		"nextQuestion": "And now?",
+		"againQuestion": "Would you go through all of it again?",
+		"againAnswer": "[ответная мысль — ваш текст]",
+		"drunk": ["[ещё по одной? мысль]", "[кажется, хватит. мысль]"],
+		"artifact": "[{name}: описание предмета и его история — ваш текст]",
+		"keepHint": "закроешь — вопрос останется наверху и в THOUGHTS.txt"
+	},
+	"archive": {
+		"date": "[DATE]",
+		"noteA": "↑ [рукописная заметка к кадрам]",
+		"noteB": "[ещё заметка, кружочки, стрелки]",
+		"videoCaption": "[подпись к видео]",
+		"photoCaption": "[подпись к кадру {n}]",
+		"videoPlaceholder": "[ЗДЕСЬ ИГРАЕТ ВИДЕО — ЗАГЛУШКА]",
+		"videoDate": "[DATE] 00:00:12"
+	},
+	"radio": {
+		"image": "media/mockup/lego_radio.png",
+		"imageNote": "[PNG вашей LEGO-модели радио]",
+		"track": "[TRACK — ARTIST / TITLE]",
+		"discoveredNote": "архив знает больше, чем показывает"
+	},
+	"drive": {
+		"arrivedTitle": "[СОБОР НА ХОЛМЕ]",
+		"arrivedNote": "доехали. мотор остывает, радио ещё играет"
+	},
+	"bar": {
+		"title": "TOO DRUNK TO CONTINUE THIS ACTIVITY",
+		"note": "архив отказывается помнить остаток вечера"
+	},
+	"map": {
+		"title": "JULY IN VALENCIA",
+		"note": "каждая точка — отдельная история на весь экран · клуб — 3D, можно ходить"
+	},
+	"console": {
+		"modelNote": "[ваша приставка — 3D-модель или фото]",
+		"rival": "[ДРУГ]"
+	},
+	"final": {
+		"ring": "TENDERNESS · HUMOR · CHAOS · CONTRADICTIONS · NOSTALGIA · VULNERABILITY · ",
+		"title": ["ONE PERSON.", "MANY SIDES."],
+		"text": "[Финальный текст о том, что человек состоит из многих сторон — его напишете вы.]",
+		"gift": "RECEIVE YOUR GIFT",
+		"giftSent": "SIGNAL SENT",
+		"giftNote": "Кнопка-заглушка, ничего не отправляет.",
+		"giftSentNote": "Макет: настоящая отправка подарка ещё не решена (вопрос Q-009). Сейчас ничего никуда не уходит."
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"$comment": "Приставка: спрайт бойца LAST ROUND (h — кожа, r — повязка, b — тело, l — ноги, . — пусто).",
+	"sprite": [
+		"...hhhh...",
+		"..rrrrrr..",
+		"...hhhh...",
+		"....hh....",
+		".bbbbbbbb.",
+		"hbbbbbbbbh",
+		"hbbbbbbbbh",
+		"h.bbbbbb.h",
+		"..llllll..",
+		"..ll..ll..",
+		"..ll..ll..",
+		".lll..lll."
+	]
+}

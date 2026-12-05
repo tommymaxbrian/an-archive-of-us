@@ -76,8 +76,8 @@ Git LFS («хранилище больших файлов») на бесплат
 
 ## Шаблоны для типовых задач
 
-- Новая глава → README.md, раздел «Как добавить новую главу».
-- Новая мини-игра → `src/lib/games/<id>/<Name>.svelte` (props: `onComplete`, `onExit`), строка в `src/lib/games/registry.ts`, запись в `content/games/games.json`, затем `<GameHost id="<id>" />` в главе.
+- Новая история / место на карте → сценарий `.claude/skills/add-chapter/SKILL.md`.
+- Новая мини-игра или 3D-сцена → модуль `src/lib/archive/engines/<id>.ts` (`run(canvas, h)`), строка в `loaders` (`components/Engine.svelte`), затем `<Engine kind="<id>" />` на экране. См. `.claude/skills/add-game/SKILL.md`.
 - Новая пасхалка → `content/easter-eggs/eggs.json` + при необходимости `<Secret id="…">` / `<CodeLock target="…">` в разметке. См. EASTER-EGGS.md.
 - Новый звук → `src/lib/audio/sounds.ts`.
-- Анимация сцены → `scene(root, () => { gsap… })` из `#lib/animations/gsap.ts` внутри `$effect` (сама очищается).
+- Анимация (если не хватает CSS-классов из `archive.css`) → `scene(root, () => { gsap… })` из `#lib/animations/gsap.ts` внутри `$effect` (сама очищается).

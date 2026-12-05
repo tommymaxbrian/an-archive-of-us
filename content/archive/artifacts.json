@@ -1,0 +1,12 @@
+{
+	"$comment": "Артефакты полки: ключ → название. Ключ совпадает с именем глифа в glyphs.json.",
+	"artifacts": {
+		"shell": "SEASHELL",
+		"key": "CAR KEY",
+		"ticket": "VLC TICKET",
+		"bracelet": "BRACELET",
+		"painting": "PAINTING",
+		"cassette": "CASSETTE",
+		"wristband": "WRISTBAND"
+	}
+}

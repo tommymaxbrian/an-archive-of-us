@@ -1,0 +1,51 @@
+{
+	"$comment": "Иконки рабочего стола. img — ключ картинки, glyph — имя контура из glyphs.json, tag — метка в углу.",
+	"icons": {
+		"archive": {
+			"label": "ARCHIVE.exe",
+			"glyph": "folder"
+		},
+		"thoughts": {
+			"label": "THOUGHTS.txt",
+			"glyph": "doc"
+		},
+		"console": {
+			"label": "CONSOLE",
+			"glyph": "pad"
+		},
+		"tape_port": {
+			"label": "port_intro",
+			"img": "sunset",
+			"tag": "▶ TAPE"
+		},
+		"map": {
+			"label": "VALENCIA.map",
+			"img": "street",
+			"tag": "MAP"
+		},
+		"club": {
+			"label": "the_club",
+			"glyph": "cube",
+			"tag": "3D"
+		},
+		"tape_quiet": {
+			"label": "quiet_places",
+			"img": "chime",
+			"tag": "360°"
+		},
+		"tape_ride": {
+			"label": "passenger_seat",
+			"img": "wires",
+			"tag": "DRIVE"
+		},
+		"tape_bday": {
+			"label": "birthday",
+			"img": "trees",
+			"tag": "▶ TAPE"
+		},
+		"ring": {
+			"label": "final.tape",
+			"glyph": "ring"
+		}
+	}
+}

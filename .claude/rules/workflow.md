@@ -23,7 +23,7 @@
 
 - Главная сессия — координатор. Она решает, нужен ли агент, ставит ему задачу с **явным списком файлов**, проверяет результат и интегрирует его.
 - **Одновременно код пишет не больше одного агента.** Аудиторы (QA, доступность, производительность) только читают и могут работать параллельно.
-- **Общие файлы меняет только главная сессия:** `CLAUDE.md`, `.claude/**`, `docs/DECISIONS.md`, `docs/TASKS.md`, `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts`, `tsconfig.json`, `.github/**`, `src/styles/variables.css`, `src/styles/global.css`, `src/routes/+layout.*`, `src/service-worker/**`, `tests/fixtures.ts`, центральные системы (`audio.svelte.ts`, `engine.svelte.ts`, `gsap.ts`, `page-transition.ts`). Агенту, которому нужно изменить такой файл, — описать нужную правку в отчёте.
+- **Общие файлы меняет только главная сессия:** `CLAUDE.md`, `.claude/**`, `docs/DECISIONS.md`, `docs/TASKS.md`, `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts`, `tsconfig.json`, `.github/**`, `src/styles/variables.css`, `src/styles/global.css`, `src/routes/+layout.*`, `src/service-worker/**`, `tests/fixtures.ts`, центральные системы (`#lib/archive/state.svelte.ts`, `#lib/archive/engines/helpers.ts`, `audio.svelte.ts`, `engine.svelte.ts`, `gsap.ts`, `page-transition.ts`). Агенту, которому нужно изменить такой файл, — описать нужную правку в отчёте.
 - Агент не ставит зависимости, не коммитит, не пушит, не удаляет файлы.
 - Агент заканчивает отчётом: что изменено (файлы), что проверено, что осталось, вопросы.
 
@@ -33,8 +33,8 @@
 
 | Агент | Когда |
 |---|---|
-| `frontend-developer` | Крупная вёрстка/анимация/интерактив главы или компонента |
+| `frontend-developer` | Крупная вёрстка/анимация/интерактив сцены или компонента |
 | `audio-media-specialist` | Звук, плеер, подготовка и сжатие медиа |
 | `qa-tester` | Независимая проверка после значимой задачи |
-| `accessibility-auditor` | Новая глава, интерактив, игра — проверка телефона, клавиатуры, motion |
+| `accessibility-auditor` | Новая сцена, интерактив, игра — проверка телефона, клавиатуры, motion |
 | `performance-auditor` | Тяжёлые сцены, много медиа, новые библиотеки |

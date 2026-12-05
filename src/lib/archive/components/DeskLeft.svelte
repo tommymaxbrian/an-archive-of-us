@@ -1,0 +1,175 @@
+<!-- Левая колонка рабочего стола: кассеты и программы, папки с фото/видео, счётчики -->
+<script lang="ts">
+	import { folderIds, folders, glyphs, icons, img } from '../data.ts';
+	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
+	import Glyph from './Glyph.svelte';
+
+	const desk = $derived.by(() => {
+		const list = ui.unlocked.map((id, i) => {
+			const c = icons[id];
+			return { id, label: c.label, img: c.img ? img(c.img) : '', d: c.glyph ? glyphs[c.glyph] : '', tag: c.tag ?? '', isNew: i > 3 && !ui.seenIcons.includes(id) };
+		});
+		const lockedCount = Object.keys(icons).length - ui.unlocked.length;
+		return { list, lockedCount, locks: Math.min(2, lockedCount) };
+	});
+</script>
+
+<div class="win left">
+	<div class="strip"><span>C:\US\DESKTOP</span><span class="sq"><span></span><span></span><span></span></span></div>
+	<div class="body">
+		<div class="px sec">// TAPES &amp; APPS — истории на весь экран</div>
+		<div class="icons">
+			{#each desk.list as ic (ic.id)}
+				<button class="ico pop icon" data-icon={ic.id} onclick={() => openIcon(ic.id)}>
+					<div class="ht thumb">
+						{#if ic.img}<img src={ic.img} alt="" class="ph" />{:else}<Glyph d={ic.d} color="#E4FF3A" />{/if}
+						{#if ic.tag}<span class="px tag">{ic.tag}</span>{/if}
+						{#if ic.isNew}<span class="px blink new">NEW</span>{/if}
+					</div>
+					<span class="px name">{ic.label}</span>
+				</button>
+			{/each}
+			{#each { length: desk.locks } as _, q (q)}
+				<button class="ico icon locked" onclick={lockedIconThought}>
+					<div class="ht thumb"><Glyph d={glyphs.lock} color="#555555" /></div>
+					<span class="px name">▒▒▒▒.dat</span>
+				</button>
+			{/each}
+		</div>
+		<div class="px sec" style="margin-top: 6px">// FOLDERS — фото и видео</div>
+		{#each folderIds as q (q)}
+			{@const F = folders[q]}
+			{@const open = ui.folders.includes(q)}
+			<button class="ico folder" class:dim={!open} data-folder={q} onclick={() => openFolder(q)}>
+				<div class="ht fthumb">
+					{#if open}
+						<img src={img(F.photos[0])} alt="" class="ph" />
+					{:else}
+						<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={glyphs.lock} fill="none" stroke="#666666" stroke-width="1.2" /></svg>
+					{/if}
+				</div>
+				<span class="fmeta">
+					<span class="px name">{open ? F.name : '▒▒_' + F.name.slice(3)}</span>
+					<span class="px sub">{open ? F.photos.length + 1 + ' FILES · ФОТО + ВИДЕО' : 'LOCKED · ' + F.hint}</span>
+				</span>
+			</button>
+		{/each}
+	</div>
+	<div class="px foot"><span>{ui.unlocked.length} OBJECTS</span><span>{desk.lockedCount} HIDDEN</span></div>
+</div>
+
+<style>
+	.left {
+		grid-row: 1 / 3;
+	}
+	.body {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 10px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.sec {
+		font-size: 15px;
+		color: var(--dim);
+	}
+	.icons {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.icon {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 5px;
+		background: transparent;
+		border: 1px solid var(--line);
+		color: var(--text);
+		text-align: left;
+	}
+	.icon.locked {
+		color: var(--dim);
+	}
+	.thumb {
+		height: 54px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #000;
+	}
+	.thumb img,
+	.fthumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.tag {
+		position: absolute;
+		left: 3px;
+		bottom: 1px;
+		z-index: 5;
+		font-size: 13px;
+		background: #050505;
+		color: #e4ff3a;
+		padding: 0 3px;
+	}
+	.new {
+		position: absolute;
+		right: 2px;
+		top: 2px;
+		z-index: 5;
+		background: #e4ff3a;
+		color: #050505;
+		font-size: 13px;
+		padding: 0 3px;
+	}
+	.name {
+		font-size: 15px;
+		line-height: 1;
+		word-break: break-all;
+	}
+	.folder {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 5px;
+		background: transparent;
+		border: 1px solid var(--line);
+		color: var(--text);
+		text-align: left;
+	}
+	.folder.dim {
+		color: var(--dim);
+	}
+	.fthumb {
+		width: 54px;
+		height: 38px;
+		flex: none;
+		background: #000;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.fmeta {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.sub {
+		font-size: 13px;
+		color: var(--dim);
+	}
+	.foot {
+		flex: none;
+		border-top: 1px solid var(--line);
+		padding: 6px 10px;
+		font-size: 15px;
+		color: var(--dim);
+		display: flex;
+		justify-content: space-between;
+	}
+</style>

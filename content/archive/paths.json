@@ -1,0 +1,49 @@
+{
+	"$comment": "Тропинки — ответы на вопрос «Where do we go first?». icons — какие иконки появятся на столе; say — мысль после выбора. again — ответы на финальный вопрос.",
+	"paths": [
+		{
+			"id": "out",
+			"label": "GO OUT",
+			"icons": [
+				"map",
+				"club"
+			],
+			"say": "Remember how we thought that was a good idea?"
+		},
+		{
+			"id": "slow",
+			"label": "SLOW DOWN",
+			"icons": [
+				"tape_quiet"
+			],
+			"say": "Maybe we should just stay here for a little longer."
+		},
+		{
+			"id": "ride",
+			"label": "TAKE A RIDE",
+			"icons": [
+				"tape_ride"
+			],
+			"say": "[мысль про дорогу — ваш текст]"
+		},
+		{
+			"id": "back",
+			"label": "LOOK BACK",
+			"icons": [
+				"tape_bday"
+			],
+			"say": "[мысль про фотографии — ваш текст]"
+		}
+	],
+	"again": [
+		{
+			"label": "Without hesitation."
+		},
+		{
+			"label": "Maybe with a few changes."
+		},
+		{
+			"label": "I don't know."
+		}
+	]
+}

@@ -40,5 +40,3 @@ export const test = base.extend<{ guard: { errors: string[]; external: string[] 
 });
 
 export { expect };
-
-export const chapterSlugs = ['beginning', 'chaos', 'little-things', 'soundtrack', 'collection', 'to-be-continued'];

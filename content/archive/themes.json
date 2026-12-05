@@ -1,0 +1,38 @@
+{
+	"$comment": "Темы рабочего стола (переключатель DARK / LIGHT / NIGHT). Цвета из макета v0.4.",
+	"themes": {
+		"dark": {
+			"bg": "#050505",
+			"grid": "rgba(255,255,255,.055)",
+			"line": "#3a3a3a",
+			"text": "#E8E8E8",
+			"dim": "#8a8a8a",
+			"win": "#0a0a0a",
+			"strip": "#E8E8E8",
+			"stripText": "#050505",
+			"acc": "#E4FF3A"
+		},
+		"light": {
+			"bg": "#C9C9C9",
+			"grid": "rgba(0,0,0,.08)",
+			"line": "#8a8a8a",
+			"text": "#111111",
+			"dim": "#444444",
+			"win": "#D6D6D6",
+			"strip": "#111111",
+			"stripText": "#E8E8E8",
+			"acc": "#5B3CFF"
+		},
+		"night": {
+			"bg": "#07061A",
+			"grid": "rgba(123,92,255,.13)",
+			"line": "#2e2a5a",
+			"text": "#E3E0FF",
+			"dim": "#8f8ab8",
+			"win": "#0b0a22",
+			"strip": "#7B5CFF",
+			"stripText": "#07061A",
+			"acc": "#3EF0FF"
+		}
+	}
+}

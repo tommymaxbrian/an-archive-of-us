@@ -1,0 +1,21 @@
+{
+	"$comment": "Станции радио на рабочем столе.",
+	"stations": [
+		{
+			"name": "OUR FREQUENCY",
+			"freq": "91.4"
+		},
+		{
+			"name": "JULY FM",
+			"freq": "97.2"
+		},
+		{
+			"name": "NIGHT DRIVE",
+			"freq": "101.8"
+		},
+		{
+			"name": "CLUB RADIO",
+			"freq": "106.5"
+		}
+	]
+}

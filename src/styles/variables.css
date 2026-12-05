@@ -1,117 +1,72 @@
 /*
- * ДИЗАЙН-СИСТЕМА: переменные.
- * Все цвета, размеры, отступы и скорости анимаций берутся отсюда.
- * Глава может переопределить любую переменную внутри своего контейнера
- * (например, --chapter-bg), не ломая остальной сайт.
+ * ДИЗАЙН-СИСТЕМА: переменные (макет v0.4, решение D-013).
+ * Цвета темы рабочего стола задаются на корневом элементе архива
+ * (--bg, --grid, --line, --text, --dim, --win, --strip, --strip-text, --acc) из content/archive/themes.json.
+ * Здесь — значения по умолчанию (тема DARK) и постоянные акценты.
  */
 :root {
-	/* ---------- Базовая палитра архива ---------- */
-	--paper: #e9e3d4;
-	--dust: #c5bdaa;
-	--moss: #596c59;
-	--forest: #25372f;
-	--blue: #414a5b;
-	--rust: #a65f51;
+	/* ---------- Тема DARK (по умолчанию) ---------- */
+	--bg: #050505;
+	--grid: rgba(255, 255, 255, 0.055);
+	--line: #3a3a3a;
+	--text: #e8e8e8;
+	--dim: #8a8a8a;
+	--win: #0a0a0a;
+	--strip: #e8e8e8;
+	--strip-text: #050505;
+	--acc: #e4ff3a;
 
-	/* Производные оттенки (полупрозрачные версии для теней, рамок, дымки) */
-	--ink: #1d2a24; /* почти чёрный, тёплый — основной цвет текста на бумаге */
-	--paper-light: #f3efe5;
-	--paper-shadow: rgb(37 55 47 / 0.18);
-	--glow: rgb(233 227 212 / 0.35);
-	--haze: rgb(197 189 170 / 0.25);
+	/* ---------- Постоянные акценты (одинаковы во всех темах) ---------- */
+	--acid: #e4ff3a;
+	--pink: #ff3ea5;
+	--violet: #7b5cff;
+	--cyan: #3ef0ff;
+	--alarm: #e0442b;
+	--ink: #050505;
+	--paper: #e8e8e8;
 
-	/* ---------- Семантические цвета (используйте их в компонентах) ---------- */
-	--color-bg: var(--paper);
-	--color-surface: var(--paper-light);
-	--color-text: var(--ink);
-	--color-text-muted: var(--blue);
-	--color-accent: var(--rust);
-	--color-line: rgb(37 55 47 / 0.22);
-	--color-focus: var(--rust);
+	/* ---------- Шрифты ---------- */
+	--font-dot: 'Doto', 'VT323', monospace; /* крупные dot-matrix заголовки */
+	--font-px: 'VT323', monospace; /* системный текст, кнопки */
+	--font-mono: 'IBM Plex Mono', monospace; /* основной текст */
+	--font-hand: 'Caveat', cursive; /* рукописные пометки */
 
-	/* Цвета, которые глава может переопределить */
-	--chapter-bg: var(--color-bg);
-	--chapter-text: var(--color-text);
-	--chapter-accent: var(--color-accent);
-
-	/* ---------- Типографика ---------- */
-	--font-display: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
-	--font-mono: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
-	--font-hand: 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive;
-
-	/* Шкала размеров текста. clamp() плавно масштабирует от телефона к компьютеру. */
-	--text-xs: 0.75rem;
-	--text-sm: 0.875rem;
-	--text-base: 1rem;
-	--text-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.3rem);
-	--text-xl: clamp(1.4rem, 1.2rem + 0.9vw, 1.9rem);
-	--text-2xl: clamp(1.9rem, 1.5rem + 1.8vw, 3rem);
-	--text-3xl: clamp(2.6rem, 1.8rem + 3.6vw, 5rem);
-	--text-hero: clamp(3rem, 1.6rem + 6.5vw, 7.5rem);
-
-	--leading-tight: 1.05;
-	--leading-snug: 1.25;
-	--leading-normal: 1.55;
-	--tracking-mono: 0.06em;
-	--tracking-caps: 0.18em;
-
-	/* ---------- Отступы (шаг 4px) ---------- */
-	--space-1: 0.25rem;
-	--space-2: 0.5rem;
-	--space-3: 0.75rem;
-	--space-4: 1rem;
-	--space-5: 1.5rem;
-	--space-6: 2rem;
-	--space-7: 3rem;
-	--space-8: 4rem;
-	--space-9: 6rem;
-
-	--page-gutter: clamp(1rem, 0.5rem + 3vw, 3rem);
-	--content-width: 72rem;
-	--reading-width: 38rem;
-
-	/* ---------- Формы ---------- */
-	--radius-sm: 2px;
-	--radius-md: 4px;
-	--radius-lg: 10px;
-	--border-thin: 1px solid var(--color-line);
-	--border-window: 1px solid var(--forest);
-
-	/* ---------- Тени ---------- */
-	--shadow-paper: 0 1px 2px rgb(37 55 47 / 0.12), 0 6px 18px -8px rgb(37 55 47 / 0.35);
-	--shadow-lifted: 0 2px 4px rgb(37 55 47 / 0.14), 0 18px 40px -14px rgb(37 55 47 / 0.45);
-	--shadow-window: 4px 4px 0 rgb(37 55 47 / 0.85);
-
-	/* ---------- Анимация ---------- */
-	/* Длительности. Совпадают с src/lib/config/motion.ts — меняйте в обоих местах. */
-	--dur-instant: 120ms;
+	/* ---------- Движение ---------- */
 	--dur-fast: 220ms;
 	--dur-base: 420ms;
-	--dur-slow: 800ms;
-	--dur-dream: 1600ms;
-
-	/* Кривые движения */
-	--ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* мягкое замедление — по умолчанию */
-	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-	--ease-paper: cubic-bezier(0.34, 1.4, 0.64, 1); /* лёгкий «пружинящий» лист бумаги */
-
-	/* ---------- Слои (z-index) ---------- */
-	--z-base: 0;
-	--z-raised: 10;
-	--z-window: 100;
-	--z-nav: 500;
-	--z-overlay: 800;
-	--z-toast: 900;
-	--z-grain: 1000;
+	--dur-slow: 900ms;
 
 	/* Касание: минимальный размер кликабельной зоны на телефоне */
 	--touch-target: 44px;
 }
 
-/* Когда пользователь отключил анимации (в системе или в настройках сайта) */
 :root[data-motion='reduced'] {
 	--dur-fast: 0ms;
 	--dur-base: 0ms;
 	--dur-slow: 0ms;
-	--dur-dream: 0ms;
+}
+
+/*
+ * Совместимость: эти имена используют общие элементы первого этапа (Toasts, CodeLock, переходы).
+ * Значения подогнаны под тёмный стиль макета v0.4.
+ */
+:root {
+	--forest: #0a0a0a;
+	--moss: #8a8a8a;
+	--rust: #ff3ea5;
+	--paper-light: #e8e8e8;
+	--border-window: 1px solid #e8e8e8;
+	--shadow-window: 8px 8px 0 #e4ff3a;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-8: 48px;
+	--text-xs: 12px;
+	--text-sm: 14px;
+	--tracking-caps: 0.12em;
+	--tracking-mono: 0.04em;
+	--z-toast: 140;
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }

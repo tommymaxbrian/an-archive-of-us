@@ -25,7 +25,8 @@ const SHELL = [
 	...assets
 		.map((f) => f.path.replace(/^\/+/, ''))
 		// без больших медиа и без служебных файлов (.gitkeep, .nojekyll)
-		.filter((p) => !p.startsWith('media/') && !p.split('/').some((part) => part.startsWith('.')))
+		// картинки-заглушки макета (media/mockup/, меньше 1 МБ) — часть интерфейса, их сохраняем сразу
+		.filter((p) => (!p.startsWith('media/') || p.startsWith('media/mockup/')) && !p.split('/').some((part) => part.startsWith('.')))
 		.map(url),
 	...prerendered.map((f) => url(f.path))
 ];
@@ -62,8 +63,8 @@ sw.addEventListener('fetch', (event) => {
 	if (reqUrl.origin !== sw.location.origin) return;
 
 	// Медиа: только если пользователь сохранил его заранее, иначе — из сети
-	if (isMedia(reqUrl.pathname)) {
-		event.respondWith(caches.match(req, { cacheName: MEDIA_CACHE }).then((hit) => hit ?? fetch(req)));
+	if (isMedia(reqUrl.pathname) && !reqUrl.pathname.startsWith(MEDIA_PREFIX + 'mockup/')) {
+		event.respondWith(caches.match(req, { cacheName: MEDIA_CACHE, ignoreVary: true }).then((hit) => hit ?? fetch(req)));
 		return;
 	}
 
@@ -76,5 +77,7 @@ sw.addEventListener('fetch', (event) => {
 	}
 
 	// Всё остальное (скрипты, стили, шрифты): сначала кэш — это быстро и работает офлайн
-	event.respondWith(caches.match(req).then((hit) => hit ?? fetch(req)));
+	// ignoreVary: сервер может пометить ответ «Vary: Origin», а скрипты-модули шлют заголовок Origin —
+	// без этого сохранённый файл не находится и сайт без интернета не оживает
+	event.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit ?? fetch(req)));
 });
