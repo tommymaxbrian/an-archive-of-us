@@ -45,7 +45,9 @@ export interface StoryChoice {
 	drink?: boolean;
 }
 export interface Slide {
-	kind?: 'img' | 'pano' | 'drive';
+	kind?: 'img' | 'pano' | 'drive' | 'cartoon';
+	/** для kind: 'cartoon' — какая мультсцена (content/cartoon/<scene>.json) */
+	scene?: string;
 	img?: string;
 	tc: string;
 	text?: string;

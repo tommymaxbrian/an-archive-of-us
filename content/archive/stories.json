@@ -172,6 +172,11 @@
 			"title": "VALENCIA · THE FLAT",
 			"slides": [
 				{
+					"kind": "cartoon",
+					"scene": "party",
+					"tc": "00:02:14"
+				},
+				{
 					"img": "bed",
 					"tc": "00:00:09",
 					"text": "[Квартира. Утро после. Ваш текст.]"

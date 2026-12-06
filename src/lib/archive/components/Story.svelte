@@ -6,6 +6,7 @@
 	import type { EngineHandle } from '../engines/helpers.ts';
 	import Engine from './Engine.svelte';
 	import Glyph from './Glyph.svelte';
+	import CartoonScene from '#lib/cartoon/CartoonScene.svelte';
 
 	let { st }: { st: { id: string; i: number; end: boolean } } = $props();
 
@@ -70,6 +71,10 @@
 			</div>
 		{/if}
 	{/if}
+	{#if kind === 'cartoon' && !st.end}
+		<!-- мультсцена (src/lib/cartoon): между верхней и нижней полосами кассеты -->
+		<div class="cartoon-box"><CartoonScene id={sl.scene ?? 'party'} /></div>
+	{/if}
 	{#if kind === 'img'}
 		<div class="grid-lines"></div>
 		<div class="crn" style="left: 18px; top: 78px; border-left-width: 2px; border-top-width: 2px"></div>
@@ -90,7 +95,7 @@
 	<div class="bottom"><span class="marq px">{ticker}{ticker}</span></div>
 
 	{#if showText}
-		<div class="fade narrative">
+		<div class="fade narrative" class:corner={kind === 'cartoon'}>
 			{#if sl.note}
 				<div style="display: flex; align-items: flex-end; gap: 6px">
 					<div class="hand" style="font-size: 27px; color: #e4ff3a; transform: rotate(-2deg)">{sl.note}</div>
@@ -99,7 +104,7 @@
 			{/if}
 			<div class="nwin">
 				<div class="card-strip" style="height: 20px"><span style="font-size: 15px">NARRATIVE_{num}.txt</span><span class="sq"><span></span><span></span><span></span></span></div>
-				<div style="padding: 16px 18px; font-size: 15px; line-height: 1.7">{sl.text ?? ''}</div>
+				{#if sl.text || kind !== 'cartoon'}<div style="padding: 16px 18px; font-size: 15px; line-height: 1.7">{sl.text ?? ''}</div>{/if}
 				<div class="choices">
 					{#if choices}
 						{#each choices as c (c.label)}<button class="opt px" onclick={() => storyChoose(c)}>{c.label}</button>{/each}
@@ -297,6 +302,24 @@
 		flex-direction: column;
 		gap: 10px;
 	}
+	.cartoon-box {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 60px;
+		bottom: 56px;
+	}
+	/* у мультсцены окно текста — компактное, в углу, чтобы не закрывать персонажей */
+	.narrative.corner {
+		left: auto;
+		right: 24px;
+		bottom: 72px;
+		width: auto;
+		max-width: min(420px, 40%);
+	}
+	.narrative.corner .choices {
+		padding-top: 12px;
+	}
 	.nwin {
 		background: rgba(0, 0, 0, 0.85);
 		border: 1px solid #e8e8e8;
@@ -353,6 +376,12 @@
 			right: 12px;
 			width: auto;
 			bottom: 70px;
+		}
+		.narrative.corner {
+			left: auto;
+			right: 10px;
+			bottom: 64px;
+			max-width: 70%;
 		}
 		.dash {
 			left: 10px;

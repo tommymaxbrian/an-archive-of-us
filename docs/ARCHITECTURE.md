@@ -23,6 +23,7 @@
 | 3D-сцены и игры | `#lib/archive/engines/*.ts` + `components/Engine.svelte` | `<Engine kind="drive">` — код сцены грузится только при открытии, при закрытии всё освобождается |
 | Звук | `#lib/audio/audio.svelte.ts`, реестр `sounds.ts` | `audio.sfx(...)`, `audio.playMusic(track, { onend })`. Свои `new Audio()` / `new Howl()` запрещены |
 | Радио и кассеты | `#lib/archive/tapes.svelte.ts`, `scripts/tapes.mjs`, `components/Radio.svelte` + `CassetteDeck.svelte` | Кассета = папка `content/radio/playlist/`; скрипт перед dev/build/check копирует треки в `static/media/tapes/` и пишет `tapes.generated.json` (оба не в git) |
+| Мультсцены | `#lib/cartoon/`: `CartoonScene.svelte` (сцена 1600×900, масштаб под окно), `Actor.svelte` (персонаж + накладки), `timeline.ts` (сценарий → GSAP), `rooms/` (комнаты SVG); данные — `content/cartoon/cast.json` (персонажи) и `<сцена>.json` (расстановка и сценарий) | В истории — слайд `{ "kind": "cartoon", "scene": "party" }`. Новый персонаж: `node scripts/cutout.mjs static/media/characters файл=имя:h640` → запись в `cast.json` (глаза, рот, кисти). Новая сцена: JSON + комната в `rooms/` + строка в `scenes` (`#lib/cartoon/data.ts`) |
 | Секреты | `#lib/easter-eggs/engine.svelte.ts` + `content/easter-eggs/eggs.json` | Список пасхалок сейчас пуст (демо убраны), движок готов |
 | Анимации | CSS-классы макета в `src/styles/archive.css`; GSAP — `#lib/animations/gsap.ts` | Макет обходится CSS; GSAP остаётся для будущих сцен |
 | Настройки | `#lib/storage/settings.svelte.ts` | Звук, «меньше движения» |
@@ -36,7 +37,7 @@
 | `ArchiveApp.svelte` | Корень: тема, верхняя полоска (темы, FX, RESTART), сетка рабочего стола, выбор экрана по `ui.mode` |
 | `DeskLeft`, `Viewer`, `Shelf`, `Radio` | Рабочий стол: иконки и папки; просмотрщик (+ окна ARCHIVE.exe и THOUGHTS.txt); полка предметов; радио и шкала DISCOVERED |
 | `Boot` | Заставка PRESS PLAY |
-| `Story` | Кассета: фото-слайды / 360°-панорама / 3D-поездка, текст NARRATIVE, «слишком пьян», награда END_OF_TAPE |
+| `Story` | Кассета: фото-слайды / 360°-панорама / 3D-поездка / мультсцена, текст NARRATIVE, «слишком пьян», награда END_OF_TAPE |
 | `MapScreen` | Карта JULY IN VALENCIA с точками-историями |
 | `Club` | 3D-клуб от первого лица, диалоги |
 | `Console` | Приставка: 3D-модель, STREET HEIST, NEON DISTRICT, LAST ROUND |

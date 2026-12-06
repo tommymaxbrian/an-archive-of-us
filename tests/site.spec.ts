@@ -65,6 +65,24 @@ test.describe('Экраны', () => {
 		await expect(page.locator('[data-pin="v_station"]')).toContainText('SEEN');
 	});
 
+	test('карта: квартира открывается мультсценой — персонажи, реплика, затем следующий кадр', async ({ page }) => {
+		await passIntro(page);
+		await choosePath(page, /GO OUT/i);
+		await page.locator('[data-icon="map"]').click();
+		await page.locator('[data-pin="v_flat"]').click();
+		const scene = page.locator('[data-cartoon="party"]');
+		await expect(scene).toBeVisible();
+		await expect(scene.locator('[data-actor]')).toHaveCount(4);
+		// картинки персонажей загрузились
+		for (const id of ['c1', 'c2', 'c3', 'towel']) {
+			await expect.poll(() => scene.locator(`[data-actor="${id}"] img.base`).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		}
+		// первая реплика появляется в облачке (сцена идёт)
+		await expect(scene.getByText('Okay. Okay okay okay. Listen.')).toBeVisible({ timeout: 5000 });
+		await page.getByTestId('next').click();
+		await expect(scene).toHaveCount(0);
+	});
+
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
 		await passIntro(page);
 		await page.getByRole('button', { name: 'close message' }).click();
