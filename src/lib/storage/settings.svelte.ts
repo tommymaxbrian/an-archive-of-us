@@ -18,7 +18,7 @@ interface Settings {
 
 const defaults: Settings = {
 	muted: false,
-	musicVolume: 0.6,
+	musicVolume: 0.22, // осторожная громкость по умолчанию (~20%)
 	sfxVolume: 0.7,
 	motion: 'system'
 };

@@ -14,9 +14,13 @@
 		"#styles/*": "./src/styles/*"
 	},
 	"scripts": {
+		"tapes": "node scripts/tapes.mjs",
+		"predev": "node scripts/tapes.mjs",
 		"dev": "vite dev",
+		"prebuild": "node scripts/tapes.mjs",
 		"build": "vite build",
 		"preview": "vite preview",
+		"precheck": "node scripts/tapes.mjs",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "playwright test",
 		"test:install": "playwright install chromium"

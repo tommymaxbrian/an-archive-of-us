@@ -21,7 +21,8 @@
 | Состояние архива | `#lib/archive/state.svelte.ts` | Объект `ui` (какой экран, что найдено, вопросы) + функции `play`, `answer`, `openIcon`, `openPin`, `fight`… Прогресс — в localStorage `aaou:archive:v1` |
 | Данные архива | `#lib/archive/data.ts` | Читает `content/archive/*.json`, даёт типы; `img('trees')` — путь к картинке |
 | 3D-сцены и игры | `#lib/archive/engines/*.ts` + `components/Engine.svelte` | `<Engine kind="drive">` — код сцены грузится только при открытии, при закрытии всё освобождается |
-| Звук | `#lib/audio/audio.svelte.ts`, реестр `sounds.ts` | `audio.sfx(...)`, `audio.playMusic(...)`. Свои `new Audio()` / `new Howl()` запрещены. *В макете звука нет — радио пока имитация* |
+| Звук | `#lib/audio/audio.svelte.ts`, реестр `sounds.ts` | `audio.sfx(...)`, `audio.playMusic(track, { onend })`. Свои `new Audio()` / `new Howl()` запрещены |
+| Радио и кассеты | `#lib/archive/tapes.svelte.ts`, `scripts/tapes.mjs`, `components/Radio.svelte` + `CassetteDeck.svelte` | Кассета = папка `content/radio/playlist/`; скрипт перед dev/build/check копирует треки в `static/media/tapes/` и пишет `tapes.generated.json` (оба не в git) |
 | Секреты | `#lib/easter-eggs/engine.svelte.ts` + `content/easter-eggs/eggs.json` | Список пасхалок сейчас пуст (демо убраны), движок готов |
 | Анимации | CSS-классы макета в `src/styles/archive.css`; GSAP — `#lib/animations/gsap.ts` | Макет обходится CSS; GSAP остаётся для будущих сцен |
 | Настройки | `#lib/storage/settings.svelte.ts` | Звук, «меньше движения» |
@@ -59,7 +60,7 @@ F:\archive\
 │   ├── archive/             всё содержимое архива: texts, stories, folders, paths, icons, map, club, radio,
 │   │                        console, artifacts, glyphs, themes, media (у каждого файла есть $comment)
 │   ├── easter-eggs/eggs.json      пасхалки (сейчас пусто)
-│   ├── playlist/playlist.json     треки (для будущего настоящего радио)
+│   ├── radio/               cassettes.json (какие папки подключены); playlist/<кассета>/ — музыка автора, НЕ в git
 │   └── panorama/            личные видео автора — НЕ в git (D-016, Q-010)
 ├── docs/                    документация; mockup-v0.4/ — исходный макет (эталон)
 ├── src/

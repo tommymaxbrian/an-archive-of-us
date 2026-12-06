@@ -28,3 +28,11 @@ desktop.ini
 
 # Личные видео автора — только на этом компьютере (решение D-016)
 content/panorama/
+
+# Радио: музыка автора и всё, что из неё собирается (не публикуется — авторские права, объём).
+# Сайт без этих файлов работает, радио просто покажет «нет кассет».
+content/radio/playlist/
+content/radio/*.jpg
+content/radio/_*
+static/media/tapes/
+src/lib/archive/tapes.generated.json

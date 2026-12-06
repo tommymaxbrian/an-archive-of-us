@@ -125,8 +125,12 @@ export const audio = {
 		}
 	},
 
-	/** Включить фоновую музыку (предыдущий трек плавно затухает) */
-	async playMusic(track: MusicTrack) {
+	/**
+	 * Включить фоновую музыку (предыдущий трек плавно затухает).
+	 * opts.onend — что делать, когда трек доиграл (например, следующий трек кассеты);
+	 * opts.fadeMs — длительность входа/выхода (по умолчанию FADE_MS).
+	 */
+	async playMusic(track: MusicTrack, opts: { onend?: () => void; fadeMs?: number } = {}) {
 		if (typeof window === 'undefined') return;
 		await this.unlock();
 		const { Howl } = await loadHowler();
@@ -134,24 +138,35 @@ export const audio = {
 			if (!music.playing()) music.play();
 			return;
 		}
-		this.stopMusic();
+		const fade = opts.fadeMs ?? FADE_MS;
+		this.stopMusic(Math.min(fade, FADE_MS / 2));
 		const h = new Howl({
 			src: [media(track.src)],
 			html5: true, // стриминг: длинный трек не загружается целиком в память
 			volume: 0,
+			// события старого (затухающего) трека не должны менять состояние нового — проверяем music === h
 			onplay: () => {
+				if (music !== h) return;
 				audioState.musicPlaying = true;
 				audioState.duration = h.duration();
 			},
-			onpause: () => (audioState.musicPlaying = false),
-			onstop: () => (audioState.musicPlaying = false),
-			onend: () => (audioState.musicPlaying = false),
+			onpause: () => {
+				if (music === h) audioState.musicPlaying = false;
+			},
+			onstop: () => {
+				if (music === h) audioState.musicPlaying = false;
+			},
+			onend: () => {
+				if (music !== h) return;
+				audioState.musicPlaying = false;
+				opts.onend?.();
+			},
 			onloaderror: (_id, err) => console.warn('[audio] не удалось загрузить', track.src, err)
 		});
 		music = h;
 		audioState.currentTrack = track;
 		h.play();
-		h.fade(0, musicVolume(), FADE_MS);
+		h.fade(0, musicVolume(), fade);
 	},
 
 	pauseMusic() {
@@ -172,13 +187,19 @@ export const audio = {
 		else this.resumeMusic();
 	},
 
-	stopMusic() {
+	/** Остановить музыку; fadeMs — длительность затухания (0 — сразу) */
+	stopMusic(fadeMs = FADE_MS / 2) {
 		if (!music) return;
 		const old = music;
 		music = null;
 		audioState.musicPlaying = false;
 		audioState.currentTrack = null;
-		old.fade(old.volume(), 0, FADE_MS / 2);
+		audioState.position = 0;
+		if (fadeMs <= 0 || !old.playing()) {
+			old.unload();
+			return;
+		}
+		old.fade(old.volume(), 0, fadeMs);
 		old.once('fade', () => old.unload()); // освобождаем память
 	},
 

@@ -35,6 +35,9 @@ export const sounds = {
 	paper: { synth: { wave: 'sine', from: 200, to: 120, length: 0.18, gain: 0.0, noise: 0.08 } },
 	discover: { synth: { wave: 'sine', from: 523, to: 1046, length: 0.6, gain: 0.08 } },
 	collect: { synth: { wave: 'triangle', from: 660, to: 990, length: 0.25, gain: 0.07 } },
+	// радио: короткие 8-битные щелчки кассеты (квадратная волна)
+	tapeIn: { synth: { wave: 'square', from: 220, to: 110, length: 0.07, gain: 0.05 } },
+	tapeOut: { synth: { wave: 'square', from: 330, to: 660, length: 0.06, gain: 0.04 } },
 	transition: { synth: { wave: 'sine', from: 160, to: 90, length: 0.5, gain: 0.04, noise: 0.02 } }
 } satisfies Record<string, SoundDef>;
 

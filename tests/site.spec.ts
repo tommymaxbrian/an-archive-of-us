@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 /*
  * Архив по макету v0.4: одна страница, экраны переключаются внутри неё.
@@ -139,19 +140,67 @@ test.describe('Экраны', () => {
 });
 
 test.describe('Радио', () => {
-	test('настоящее радио: кассета вставляется по ▶ и вынимается по ⏏', async ({ page }) => {
+	// кассеты собираются из папок при сборке (scripts/tapes.mjs); без папок радио пустое — тогда тест пропускается
+	const tapes = (JSON.parse(readFileSync('src/lib/archive/tapes.generated.json', 'utf8')) as { tapes: { id: string; name: string; tracks: { title: string; src: string }[] }[] }).tapes;
+
+	test('настоящее радио: кассета, все треки, ◁◁/▷▷, громкость, смена экранов, выброс', async ({ page }) => {
+		test.skip(!tapes.length, 'в content/radio/playlist нет подключённых кассет');
+		test.setTimeout(90_000);
+		const tape = tapes[0];
+		const strip = page.locator('.radio .strip');
+		const title = page.getByTestId('track-title');
 		await passIntro(page);
-		const img = page.locator('.radio .radio-img');
-		await expect(img).toBeVisible();
-		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+		await expect(page.locator('.radio .radio-img')).toBeVisible();
+		await expect(page.getByTestId('tape-rack')).toContainText(tape.name);
+		await expect(page.getByTestId('tape-name')).toContainText('NO TAPE');
+
+		// ▶ без кассеты: вставляется первая кассета и играет первый трек
 		await page.getByRole('button', { name: 'play or pause' }).click();
-		// после анимации кассета внутри: радио в эфире, есть кнопка «вынуть»
 		await expect(page.getByRole('button', { name: 'eject cassette' })).toBeVisible();
-		await expect(page.locator('.radio .strip')).toContainText('ON AIR');
-		await expect(page.getByTestId('cassette')).toBeHidden(); // скрылась в щели, а не висит поверх
+		await expect(page.getByTestId('cassette')).toBeHidden(); // скрылась в щели
+		await expect(page.getByTestId('tape-name')).toHaveText(tape.name);
+		await expect(strip).toContainText('ON AIR', { timeout: 10_000 });
+
+		// все треки кассеты по ▷▷ (и по кругу обратно на первый)
+		for (let i = 0; i < tape.tracks.length; i++) {
+			await expect(title).toHaveAttribute('data-title', tape.tracks[i].title);
+			await expect(page.getByTestId('track-no')).toContainText(String(i + 1).padStart(2, '0') + '/');
+			await expect(strip, 'трек играет: ' + tape.tracks[i].title).toContainText('ON AIR', { timeout: 10_000 });
+			await page.getByRole('button', { name: 'next track' }).click();
+		}
+		await expect(title).toHaveAttribute('data-title', tape.tracks[0].title);
+		await page.getByRole('button', { name: 'previous track' }).click();
+		await expect(title).toHaveAttribute('data-title', tape.tracks[tape.tracks.length - 1].title);
+
+		// громкость: по умолчанию ~20%, меняется и запоминается
+		const vol = page.getByRole('slider', { name: 'volume' });
+		await expect(vol).toHaveValue('22');
+		await vol.fill('50');
+		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aaou:settings') ?? '{}').musicVolume)).toBe(0.5);
+
+		// смена экрана не прерывает музыку (вопрос «куда дальше» закрываем — на телефоне он перекрывает иконки)
+		await page.getByRole('button', { name: 'close message' }).click();
+		await page.locator('[data-icon="tape_port"]').click();
+		await expect(page.getByText('PORT INTRO').first()).toBeVisible();
+		await expect(strip).toContainText('ON AIR');
+		await page.waitForTimeout(1500);
+		await expect(strip).toContainText('ON AIR');
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(strip).toContainText('ON AIR');
+
+		// пауза и выброс
+		await page.getByRole('button', { name: 'play or pause' }).click();
+		await expect(strip).toContainText('OFF');
 		await page.getByRole('button', { name: 'eject cassette' }).click();
 		await expect(page.getByRole('button', { name: 'eject cassette' })).toBeHidden();
-		await expect(page.locator('.radio .strip')).toContainText('OFF');
+		await expect(page.getByTestId('tape-name')).toContainText('NO TAPE');
+
+		// после перезагрузки громкость сохранена, звук сам не включается
+		await page.reload();
+		await page.getByTestId('enter').click();
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(page.getByRole('slider', { name: 'volume' })).toHaveValue('50');
+		await expect(strip).toContainText('OFF');
 	});
 });
 
