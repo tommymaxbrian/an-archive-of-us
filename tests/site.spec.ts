@@ -230,6 +230,7 @@ test.describe('Готовые страницы: панорама комнаты 
 		await ps.getByRole('button', { name: '← GAMES' }).click();
 		await ps.locator('[data-game="kombat"]').click();
 		const k = ps.locator('canvas[data-scene="kombat"]');
+		await expect(k).toHaveAttribute('data-state', 'select', { timeout: 15_000 }); // игра загрузилась
 		const box = (await k.boundingBox())!;
 		await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2);
 		await expect(k).toHaveAttribute('data-state', 'fight', { timeout: 10_000 });

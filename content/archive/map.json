@@ -26,7 +26,7 @@
 		{
 			"id": "hannya",
 			"name": "hannya",
-			"kind": "bar",
+			"kind": "club",
 			"lat": 39.4621,
 			"lon": -0.3744,
 			"from": "author"
@@ -50,7 +50,7 @@
 		{
 			"id": "volga",
 			"name": "volga",
-			"kind": "club",
+			"kind": "bar",
 			"lat": 39.47,
 			"lon": -0.3582,
 			"from": "author"
@@ -58,14 +58,14 @@
 		{
 			"id": "dia-noche",
 			"name": "dia noche",
-			"kind": "club",
+			"kind": "bar",
 			"lat": 39.47,
 			"lon": -0.3499,
 			"from": "author"
 		},
 		{
-			"id": "charlotte",
-			"name": "charlotte",
+			"id": "marina",
+			"name": "marina",
 			"kind": "club",
 			"lat": 39.4595,
 			"lon": -0.3243,
