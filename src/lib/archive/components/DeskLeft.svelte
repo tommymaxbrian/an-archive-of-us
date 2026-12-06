@@ -1,6 +1,6 @@
 <!-- Левая колонка рабочего стола: кассеты и программы, папки с фото/видео, счётчики -->
 <script lang="ts">
-	import { folderIds, folders, glyphs, icons, img } from '../data.ts';
+	import { folderIds, folders, glyphs, icons, img, roomIcon } from '../data.ts';
 	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 
@@ -29,6 +29,16 @@
 					<span class="px name">{ic.label}</span>
 				</button>
 			{/each}
+			{#if roomIcon}
+				<!-- панорама комнаты 360°: вне прогресса архива, видна, если есть на этом компьютере -->
+				<button class="ico pop icon" data-icon="room" onclick={() => openIcon('room')}>
+					<div class="ht thumb">
+						<img src={roomIcon.img} alt="" class="ph" />
+						<span class="px tag">{roomIcon.tag}</span>
+					</div>
+					<span class="px name">{roomIcon.label}</span>
+				</button>
+			{/if}
 			{#each { length: desk.locks } as _, q (q)}
 				<button class="ico icon locked" onclick={lockedIconThought}>
 					<div class="ht thumb"><Glyph d={glyphs.lock} color="#555555" /></div>

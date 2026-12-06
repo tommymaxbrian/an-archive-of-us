@@ -39,6 +39,10 @@ OFL разрешает свободно использовать и встраи
 | Звуки интерфейса | Синтезируются кодом в `src/lib/audio/sounds.ts`. Файлов нет. |
 | Комната мультсцены (`src/lib/cartoon/rooms/PartyRoom.svelte`) | Нарисована для проекта (SVG): мебель, постеры, гирлянда, телевизор и т. п. Без сторонних прав. |
 
+## Панорама комнаты 360° — `content/panorama/komnata-360/` (не в git)
+
+Страница из облачной сессии со своими шрифтами (`web/fonts/`, внутри `index.html`): Doto, Tektur, IBM Plex Sans, JetBrains Mono — все SIL OFL 1.1; **Doto Cyr** — доработка Doto с кириллицей (OFL разрешает). Подробно — `content/panorama/komnata-360/fonts-src/LICENSES.md`. Панорама — фото автора.
+
 ## Персонажи мультсцен — `static/media/characters/`
 
 | Файл | Происхождение |

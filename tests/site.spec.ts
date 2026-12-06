@@ -157,6 +157,27 @@ test.describe('Экраны', () => {
 	});
 });
 
+test.describe('Панорама комнаты 360°', () => {
+	// панорама личная и лежит только на этом компьютере (content/panorama/komnata-360) — без неё тест пропускается
+	const available = (JSON.parse(readFileSync('src/lib/archive/room360.generated.json', 'utf8')) as { available: boolean }).available;
+
+	test('иконка на столе открывает панораму во весь экран, ← ARCHIVE возвращает', async ({ page }) => {
+		test.skip(!available, 'панорамы нет на этом компьютере');
+		test.setTimeout(90_000);
+		await passIntro(page);
+		await page.locator('[data-icon="room"]').dispatchEvent('click');
+		const frame = page.frameLocator('[data-testid="room-360"]');
+		await expect(frame.locator('canvas#gl')).toBeAttached();
+		await expect(frame.getByText('komnata_').first()).toBeVisible();
+		// загрузчик после загрузки не мешает кликам (правило [hidden] добавляет архив)
+		await expect(frame.locator('#loader')).toBeHidden({ timeout: 60_000 });
+		await expect(page.locator('.scanl')).toHaveCount(0); // полосы архива поверх панорамы не кладём
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(page.getByTestId('room-360')).toHaveCount(0);
+		await expect(page.locator('[data-icon="room"]')).toBeVisible();
+	});
+});
+
 test.describe('Радио', () => {
 	// кассеты собираются из папок при сборке (scripts/tapes.mjs); без папок радио пустое — тогда тест пропускается
 	const tapes = (JSON.parse(readFileSync('src/lib/archive/tapes.generated.json', 'utf8')) as { tapes: { id: string; name: string; tracks: { title: string; src: string }[] }[] }).tapes;

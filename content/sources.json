@@ -7,6 +7,13 @@
 			"how": "scripts/tapes.mjs (перед dev/build/check) → static/media/tapes/ + tapes.generated.json",
 			"public": false,
 			"note": "Не публикуется (Q-011): только на этом компьютере"
+		},
+		{
+			"path": "content/panorama/komnata-360/web",
+			"what": "Панорама комнаты 360° (komnata_360) из облачной сессии — готовая страница, подаётся как есть",
+			"how": "scripts/room360.mjs (перед dev/build/check) → static/media/room-360/ + room360.generated.json; иконка komnata_360 на столе",
+			"public": false,
+			"note": "Личное (комната, человек на кровати): не публикуется до решения автора (Q-002). Пакет целиком (HANDOFF.md, шрифты, скрипты склейки) — content/panorama/komnata-360/"
 		}
 	]
 }

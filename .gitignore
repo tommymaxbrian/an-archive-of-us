@@ -36,8 +36,14 @@ content/radio/*.jpg
 content/radio/_*
 static/media/tapes/
 src/lib/archive/tapes.generated.json
+# панорама комнаты 360 (личное, копируется из content/panorama/komnata-360 при сборке)
+static/media/room-360/
+src/lib/archive/room360.generated.json
 
 # Исходники персонажей мультсцен (личные оригиналы автора; вырезанные PNG — в static/media/characters/)
 content/south park/
 # Служебные превью при вырезании персонажей
 static/media/characters/_*
+# панорама 360 — копия из zip, которую автор распаковала в docs (личное, не публиковать; полный комплект — content/panorama/komnata-360/)
+docs/komnata-360/
+docs/soobshchenie_dlya_arhiva.md

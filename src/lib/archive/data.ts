@@ -16,6 +16,7 @@ import radioJson from '#content/archive/radio.json';
 import consoleJson from '#content/archive/console.json';
 import textsJson from '#content/archive/texts.json';
 import { media } from '#lib/utils/media.ts';
+import room360 from './room360.generated.json';
 
 export interface Theme {
 	bg: string;
@@ -105,6 +106,8 @@ export const stories = storiesJson.stories as Record<string, Story>;
 export const paths = pathsJson.paths as PathDef[];
 export const again = pathsJson.again as { label: string }[];
 export const icons = iconsJson.icons as Record<string, IconDef>;
+/** Панорама комнаты 360° есть на этом компьютере (scripts/room360.mjs): тогда на столе есть её иконка */
+export const roomIcon = room360.available ? { ...iconsJson.extra.room, img: media('media/room-360/pano_thumb.jpg'), src: media('media/room-360/index.html') } : null;
 export const pins = mapJson.pins as Pin[];
 export const npcs = clubJson.npcs as Record<string, Npc>;
 export const stations = radioJson.stations as Station[];

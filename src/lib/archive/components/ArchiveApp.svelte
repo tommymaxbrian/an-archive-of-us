@@ -12,6 +12,7 @@
 	import Console from './Console.svelte';
 	import DeskLeft from './DeskLeft.svelte';
 	import Final from './Final.svelte';
+	import Room from './Room.svelte';
 	import Lightbox from './Lightbox.svelte';
 	import MapScreen from './MapScreen.svelte';
 	import Popup from './Popup.svelte';
@@ -40,7 +41,8 @@
 </script>
 
 <div class="app gridbg" style={vars} data-mode={ui.mode} data-theme={ui.theme}>
-	{#if ui.fx}<div class="scanl"></div>{/if}
+	<!-- в панораме 360° свой интерфейс камеры — полосы архива поверх не кладём (точь-в-точь как оригинал) -->
+	{#if ui.fx && ui.mode !== 'room'}<div class="scanl"></div>{/if}
 
 	<header class="topbar">
 		<span class="sq3" aria-hidden="true"><span style="background: var(--acc)"></span><span></span><span></span></span>
@@ -70,6 +72,7 @@
 	{#if ui.mode === 'map'}<MapScreen />{/if}
 	{#if ui.mode === 'console'}<Console />{/if}
 	{#if ui.mode === 'final'}<Final />{/if}
+	{#if ui.mode === 'room'}<Room />{/if}
 	{#if ui.lb}<Lightbox lb={ui.lb} />{/if}
 	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}
 </div>

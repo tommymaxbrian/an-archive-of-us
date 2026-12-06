@@ -19,7 +19,7 @@ import {
 	type ThemeId
 } from './data.ts';
 
-export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final';
+export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room';
 export type GameId = 'heist' | 'neon' | 'fight';
 
 interface PendingChoice {
@@ -230,6 +230,7 @@ export function openIcon(id: string) {
 	else if (id === 'map') ui.mode = 'map';
 	else if (id === 'club') openClub('desk');
 	else if (id === 'ring') ui.mode = 'final';
+	else if (id === 'room') ui.mode = 'room'; // панорама комнаты 360°
 	else if (TAPES[id]) play(TAPES[id]);
 }
 export function openFolder(id: string) {
