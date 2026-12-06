@@ -157,9 +157,10 @@ test.describe('Экраны', () => {
 	});
 });
 
-test.describe('Панорама комнаты 360°', () => {
-	// панорама личная и лежит только на этом компьютере (content/panorama/komnata-360) — без неё тест пропускается
-	const available = (JSON.parse(readFileSync('src/lib/archive/room360.generated.json', 'utf8')) as { available: boolean }).available;
+test.describe('Готовые страницы: панорама комнаты 360° и 3D-кольцо', () => {
+	// они личные и лежат только на этом компьютере (scripts/embeds.mjs) — без них тесты пропускаются
+	const embeds = JSON.parse(readFileSync('src/lib/archive/embeds.generated.json', 'utf8')) as { room: boolean; ring: boolean };
+	const available = embeds.room;
 
 	test('иконка на столе открывает панораму во весь экран, ← ARCHIVE возвращает', async ({ page }) => {
 		test.skip(!available, 'панорамы нет на этом компьютере');
@@ -175,6 +176,24 @@ test.describe('Панорама комнаты 360°', () => {
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.getByTestId('room-360')).toHaveCount(0);
 		await expect(page.locator('[data-icon="room"]')).toBeVisible();
+	});
+
+	test('кнопка подарка в финале открывает 3D-кольцо, ← BACK возвращает в финал', async ({ page }) => {
+		test.skip(!embeds.ring, 'кольца нет на этом компьютере');
+		test.setTimeout(120_000);
+		// сразу открываем иконку финала (final.tape), не проходя весь архив
+		await page.addInitScript(() => {
+			if (!localStorage.getItem('aaou:archive:v1')) localStorage.setItem('aaou:archive:v1', JSON.stringify({ unlocked: ['archive', 'thoughts', 'console', 'tape_port', 'ring'] }));
+		});
+		await passIntro(page);
+		await page.locator('[data-icon="ring"]').dispatchEvent('click');
+		await page.getByTestId('gift').click();
+		const frame = page.frameLocator('[data-testid="ring-3d"]');
+		await expect(frame.locator('canvas').first()).toBeAttached({ timeout: 60_000 });
+		await expect(page.locator('.scanl')).toHaveCount(0);
+		await page.getByRole('button', { name: '← BACK' }).click();
+		await expect(page.getByTestId('ring-3d')).toHaveCount(0);
+		await expect(page.getByTestId('gift')).toBeVisible();
 	});
 });
 

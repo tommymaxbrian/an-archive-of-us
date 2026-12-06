@@ -11,9 +11,16 @@
 		{
 			"path": "content/panorama/komnata-360/web",
 			"what": "Панорама комнаты 360° (komnata_360) из облачной сессии — готовая страница, подаётся как есть",
-			"how": "scripts/room360.mjs (перед dev/build/check) → static/media/room-360/ + room360.generated.json; иконка komnata_360 на столе",
+			"how": "scripts/embeds.mjs (перед dev/build/check) → static/media/room-360/ + embeds.generated.json; иконка komnata_360 на столе",
 			"public": false,
 			"note": "Личное (комната, человек на кровати): не публикуется до решения автора (Q-002). Пакет целиком (HANDOFF.md, шрифты, скрипты склейки) — content/panorama/komnata-360/"
+		},
+		{
+			"path": "content/ring/tausend-seelen/web",
+			"what": "3D-презентация кольца «tausend seelen» (THE WOLF BENEATH THE STONE) — готовая сборка из отдельного проекта, подаётся как есть",
+			"how": "scripts/embeds.mjs (перед dev/build/check) → static/media/tausend-seelen/; открывается кнопкой подарка в финале",
+			"public": false,
+			"note": "Не публикуется: шрифт Ledlight — только личное использование (Q-013). Исходники и инструкция — content/ring/tausend-seelen/ (source/, HANDOFF.md)"
 		}
 	]
 }

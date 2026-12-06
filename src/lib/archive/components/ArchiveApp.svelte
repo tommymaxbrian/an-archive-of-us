@@ -5,14 +5,14 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { themes, type ThemeId } from '../data.ts';
-	import { clearTimers, loadProgress, reopenPending, restart, saveProgress, ui } from '../state.svelte.ts';
+	import { ringPage, roomIcon, themes, type ThemeId } from '../data.ts';
+	import { clearTimers, loadProgress, reopenPending, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
 	import Boot from './Boot.svelte';
 	import Club from './Club.svelte';
 	import Console from './Console.svelte';
 	import DeskLeft from './DeskLeft.svelte';
 	import Final from './Final.svelte';
-	import Room from './Room.svelte';
+	import Embed from './Embed.svelte';
 	import Lightbox from './Lightbox.svelte';
 	import MapScreen from './MapScreen.svelte';
 	import Popup from './Popup.svelte';
@@ -41,8 +41,8 @@
 </script>
 
 <div class="app gridbg" style={vars} data-mode={ui.mode} data-theme={ui.theme}>
-	<!-- в панораме 360° свой интерфейс камеры — полосы архива поверх не кладём (точь-в-точь как оригинал) -->
-	{#if ui.fx && ui.mode !== 'room'}<div class="scanl"></div>{/if}
+	<!-- в панораме 360° и у кольца свой интерфейс — полосы архива поверх не кладём (точь-в-точь как оригинал) -->
+	{#if ui.fx && ui.mode !== 'room' && ui.mode !== 'ring'}<div class="scanl"></div>{/if}
 
 	<header class="topbar">
 		<span class="sq3" aria-hidden="true"><span style="background: var(--acc)"></span><span></span><span></span></span>
@@ -72,7 +72,8 @@
 	{#if ui.mode === 'map'}<MapScreen />{/if}
 	{#if ui.mode === 'console'}<Console />{/if}
 	{#if ui.mode === 'final'}<Final />{/if}
-	{#if ui.mode === 'room'}<Room />{/if}
+	{#if ui.mode === 'room' && roomIcon}<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} />{/if}
+	{#if ui.mode === 'ring' && ringPage}<Embed src={ringPage.src} title={ringPage.title} testid="ring-3d" place="top" back={{ label: '← BACK', go: () => (ui.mode = 'final') }} />{/if}
 	{#if ui.lb}<Lightbox lb={ui.lb} />{/if}
 	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}
 </div>

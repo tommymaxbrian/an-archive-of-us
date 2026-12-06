@@ -38,7 +38,8 @@ static/media/tapes/
 src/lib/archive/tapes.generated.json
 # панорама комнаты 360 (личное, копируется из content/panorama/komnata-360 при сборке)
 static/media/room-360/
-src/lib/archive/room360.generated.json
+src/lib/archive/embeds.generated.json
+static/media/tausend-seelen/
 
 # Исходники персонажей мультсцен (личные оригиналы автора; вырезанные PNG — в static/media/characters/)
 content/south park/
@@ -47,3 +48,8 @@ static/media/characters/_*
 # панорама 360 — копия из zip, которую автор распаковала в docs (личное, не публиковать; полный комплект — content/panorama/komnata-360/)
 docs/komnata-360/
 docs/soobshchenie_dlya_arhiva.md
+# Голоса персонажей мультсцен (личные записи; без согласия автора не публикуются)
+content/cartoon/voice/
+
+# кольцо tausend seelen — шрифт Ledlight только для личного использования, не публиковать без лицензии (content/ring/tausend-seelen/HANDOFF.md)
+content/ring/

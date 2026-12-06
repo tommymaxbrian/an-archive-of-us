@@ -43,6 +43,10 @@ OFL разрешает свободно использовать и встраи
 
 Страница из облачной сессии со своими шрифтами (`web/fonts/`, внутри `index.html`): Doto, Tektur, IBM Plex Sans, JetBrains Mono — все SIL OFL 1.1; **Doto Cyr** — доработка Doto с кириллицей (OFL разрешает). Подробно — `content/panorama/komnata-360/fonts-src/LICENSES.md`. Панорама — фото автора.
 
+## 3D-кольцо «tausend seelen» — `content/ring/tausend-seelen/` (не в git)
+
+Модель и презентация — работа автора. Шрифты: Doto, Space Grotesk — SIL OFL 1.1 (внутри сборки); **Ledlight** (Billy Argel) — **только личное использование**, без коммерческой лицензии публиковать нельзя (Q-013); оригинал и READ ME — `content/ring/tausend-seelen/fonts-src/ledlight/`. Библиотеки сборки: React, three.js, @react-three/fiber, drei — MIT.
+
 ## Персонажи мультсцен — `static/media/characters/`
 
 | Файл | Происхождение |

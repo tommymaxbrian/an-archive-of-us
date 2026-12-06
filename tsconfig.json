@@ -1,7 +1,7 @@
 {
 	"extends": "$app/tsconfig",
 	"include": ["src", "tests", "content", "*"],
-	"exclude": ["src/service-worker"],
+	"exclude": ["src/service-worker", "content/ring", "content/panorama"],
 	"compilerOptions": {
 		"allowJs": true,
 		"checkJs": true,

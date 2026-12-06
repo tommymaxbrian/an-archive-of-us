@@ -1,11 +1,18 @@
 <!--
 	ФИНАЛ «ONE PERSON. MANY SIDES.» — открывается после последнего вопроса.
-	Кнопка подарка — имитация (решение D-015): ничего никуда не отправляет.
+	Кнопка подарка открывает 3D-кольцо «tausend seelen», если оно есть на этом компьютере;
+	иначе — имитация (решение D-015): ничего никуда не отправляет.
 -->
 <script lang="ts">
-	import { texts } from '../data.ts';
+	import { ringPage, texts } from '../data.ts';
 	import { toArchive, ui } from '../state.svelte.ts';
 	import TextRing from './TextRing.svelte';
+
+	// подарок: если 3D-кольцо есть на этом компьютере — открываем его, иначе кнопка-заглушка (D-015)
+	function gift() {
+		ui.giftSent = true;
+		if (ringPage) ui.mode = 'ring';
+	}
 
 	const rings = [
 		['#E4FF3A', 'solid'],
@@ -28,8 +35,8 @@
 	</div>
 	<h1 class="dot glitch title">{texts.final.title[0]}<br />{texts.final.title[1]}</h1>
 	<p class="text">{texts.final.text}</p>
-	<button class="px gift" class:sent={ui.giftSent} data-testid="gift" onclick={() => (ui.giftSent = true)}>{ui.giftSent ? texts.final.giftSent : texts.final.gift}</button>
-	<div class="note" role="status">{ui.giftSent ? texts.final.giftSentNote : texts.final.giftNote}</div>
+	<button class="px gift" class:sent={ui.giftSent} data-testid="gift" onclick={gift}>{ui.giftSent && !ringPage ? texts.final.giftSent : texts.final.gift}</button>
+	{#if !ringPage}<div class="note" role="status">{ui.giftSent ? texts.final.giftSentNote : texts.final.giftNote}</div>{/if}
 </div>
 
 <style>

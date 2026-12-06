@@ -19,7 +19,7 @@ import {
 	type ThemeId
 } from './data.ts';
 
-export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room';
+export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room' | 'ring';
 export type GameId = 'heist' | 'neon' | 'fight';
 
 interface PendingChoice {
