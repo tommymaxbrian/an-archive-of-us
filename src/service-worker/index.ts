@@ -19,14 +19,16 @@ const url = (p: string) => new URL(p.replace(/^\/+/, ''), scope).href;
 
 const MEDIA_PREFIX = new URL(url('media/')).pathname;
 const isMedia = (pathname: string) => pathname.startsWith(MEDIA_PREFIX);
+// картинки интерфейса: заглушки макета и радио с кассетой (не музыка!) — сохраняются сразу
+const isUiMedia = (p: string) => p.startsWith('media/mockup/') || /^media\/radio\/[^/]+\.(png|webp)$/.test(p);
 
 const SHELL = [
 	...immutable.map((f) => url(f.path)),
 	...assets
 		.map((f) => f.path.replace(/^\/+/, ''))
 		// без больших медиа и без служебных файлов (.gitkeep, .nojekyll)
-		// картинки-заглушки макета (media/mockup/, меньше 1 МБ) — часть интерфейса, их сохраняем сразу
-		.filter((p) => (!p.startsWith('media/') || p.startsWith('media/mockup/')) && !p.split('/').some((part) => part.startsWith('.')))
+		// картинки интерфейса (isUiMedia, меньше 2 МБ) сохраняем сразу
+		.filter((p) => (!p.startsWith('media/') || isUiMedia(p)) && !p.split('/').some((part) => part.startsWith('.')))
 		.map(url),
 	...prerendered.map((f) => url(f.path))
 ];
@@ -63,7 +65,7 @@ sw.addEventListener('fetch', (event) => {
 	if (reqUrl.origin !== sw.location.origin) return;
 
 	// Медиа: только если пользователь сохранил его заранее, иначе — из сети
-	if (isMedia(reqUrl.pathname) && !reqUrl.pathname.startsWith(MEDIA_PREFIX + 'mockup/')) {
+	if (isMedia(reqUrl.pathname) && !isUiMedia(reqUrl.pathname.slice(MEDIA_PREFIX.length - 'media/'.length))) {
 		event.respondWith(caches.match(req, { cacheName: MEDIA_CACHE, ignoreVary: true }).then((hit) => hit ?? fetch(req)));
 		return;
 	}

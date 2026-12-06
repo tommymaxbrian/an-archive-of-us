@@ -138,6 +138,23 @@ test.describe('Экраны', () => {
 	});
 });
 
+test.describe('Радио', () => {
+	test('настоящее радио: кассета вставляется по ▶ и вынимается по ⏏', async ({ page }) => {
+		await passIntro(page);
+		const img = page.locator('.radio .radio-img');
+		await expect(img).toBeVisible();
+		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+		await page.getByRole('button', { name: 'play or pause' }).click();
+		// после анимации кассета внутри: радио в эфире, есть кнопка «вынуть»
+		await expect(page.getByRole('button', { name: 'eject cassette' })).toBeVisible();
+		await expect(page.locator('.radio .strip')).toContainText('ON AIR');
+		await expect(page.getByTestId('cassette')).toBeHidden(); // скрылась в щели, а не висит поверх
+		await page.getByRole('button', { name: 'eject cassette' }).click();
+		await expect(page.getByRole('button', { name: 'eject cassette' })).toBeHidden();
+		await expect(page.locator('.radio .strip')).toContainText('OFF');
+	});
+});
+
 test.describe('Настройки и сохранение', () => {
 	test('тема и FX переключаются и запоминаются', async ({ page }) => {
 		await page.goto('./');

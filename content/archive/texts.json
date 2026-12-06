@@ -34,8 +34,9 @@
 		"videoDate": "[DATE] 00:00:12"
 	},
 	"radio": {
-		"image": "media/mockup/lego_radio.png",
-		"imageNote": "[PNG вашей LEGO-модели радио]",
+		"image": "media/radio/radio-front.png",
+		"cassette": "media/radio/cassette.png",
+		"imageNote": "",
 		"track": "[TRACK — ARTIST / TITLE]",
 		"discoveredNote": "архив знает больше, чем показывает"
 	},
