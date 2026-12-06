@@ -1,0 +1,70 @@
+{
+	"$comment": "Телевизор и приставка в панораме комнаты (komnata_360): подписи меню, серии мультика, мини-игры. Код — src/lib/archive/components/RoomTV.svelte, RoomPS.svelte, engines/match3.ts, bugs.ts, kombat.ts.",
+	"spot": "телевизор",
+	"choice": {
+		"ps": "поиграть в плойку",
+		"tv": "посмотреть телек"
+	},
+	"tv": {
+		"title": "CH-04 · US TV",
+		"next": "NEXT ▸",
+		"exit": "✕ OFF",
+		"episodes": [
+			{
+				"scene": "party",
+				"title": "S01E01 · THE FLAT"
+			},
+			{
+				"scene": "beach",
+				"title": "S01E02 · BEACH RAVE"
+			},
+			{
+				"scene": "bar",
+				"title": "S01E03 · THE BAR"
+			},
+			{
+				"scene": "bikes",
+				"title": "S01E04 · BIKES"
+			}
+		]
+	},
+	"ps": {
+		"title": "GAME STATION OF US",
+		"exit": "✕ ROOM",
+		"games": "← GAMES",
+		"list": [
+			{
+				"id": "match3",
+				"title": "POP POP POP",
+				"sub": "три в ряд · клик или свайп",
+				"hint": "ПОМЕНЯЙ СОСЕДНИЕ ШТУЧКИ — ТРИ В РЯД ЛОПАЮТСЯ"
+			},
+			{
+				"id": "bugs",
+				"title": "BED BUG ATTACK",
+				"sub": "стрелялка · мышь или стрелки",
+				"hint": "МЫШЬ / ← → — ЛЕТЕТЬ · СТРЕЛЯЕТ САМА"
+			},
+			{
+				"id": "kombat",
+				"title": "ROOM KOMBAT",
+				"sub": "файтинг · стрелки + мышь + E",
+				"hint": "← → — ХОДИТЬ · ↑ — ПРЫЖОК · ↓ — БЛОК · КЛИК — УДАР · E + КЛИК — УЛЬТА"
+			}
+		],
+		"fighters": [
+			{
+				"id": "anchor",
+				"name": "ANCHOR",
+				"ult": "AHOY!",
+				"about": "ULT: CHAIN ANCHOR PULLS THE ENEMY IN + UPPERCUT"
+			},
+			{
+				"id": "meteor",
+				"name": "METEOR",
+				"ult": "IMPACT!",
+				"about": "ULT: LEAPS INTO THE SKY AND CRASHES DOWN"
+			}
+		]
+	}
+}

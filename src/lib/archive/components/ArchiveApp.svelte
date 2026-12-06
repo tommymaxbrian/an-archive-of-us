@@ -13,6 +13,9 @@
 	import DeskLeft from './DeskLeft.svelte';
 	import Final from './Final.svelte';
 	import Embed from './Embed.svelte';
+	import RoomPS from './RoomPS.svelte';
+	import RoomTV from './RoomTV.svelte';
+	import { hookTv } from '../room-tv.ts';
 	import Lightbox from './Lightbox.svelte';
 	import MapScreen from './MapScreen.svelte';
 	import Popup from './Popup.svelte';
@@ -72,7 +75,11 @@
 	{#if ui.mode === 'map'}<MapScreen />{/if}
 	{#if ui.mode === 'console'}<Console />{/if}
 	{#if ui.mode === 'final'}<Final />{/if}
-	{#if ui.mode === 'room' && roomIcon}<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} />{/if}
+	{#if ui.mode === 'room' && roomIcon}
+		<!-- панорама комнаты; у метки «телевизор» — выбор: плойка (мини-игры) или телек (мультики) -->
+		<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} onframe={(doc) => hookTv(doc, (app) => (ui.roomApp = app))} />
+		{#if ui.roomApp === 'tv'}<RoomTV />{:else if ui.roomApp === 'ps'}<RoomPS />{/if}
+	{/if}
 	{#if ui.mode === 'ring' && ringPage}<Embed src={ringPage.src} title={ringPage.title} testid="ring-3d" place="top" back={{ label: '← BACK', go: () => (ui.mode = 'final') }} />{/if}
 	{#if ui.lb}<Lightbox lb={ui.lb} />{/if}
 	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}

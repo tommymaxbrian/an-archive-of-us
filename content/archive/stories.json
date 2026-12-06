@@ -126,11 +126,6 @@
 			"title": "VALENCIA · THE BAR",
 			"slides": [
 				{
-					"kind": "cartoon",
-					"scene": "bar",
-					"tc": "00:00:04"
-				},
-				{
 					"img": "blur",
 					"tc": "00:00:12",
 					"text": "[Бар. Кто был, что заказали — ваш текст.]",
@@ -143,11 +138,6 @@
 							"label": "GO DANCE"
 						}
 					]
-				},
-				{
-					"kind": "cartoon",
-					"scene": "bikes",
-					"tc": "00:01:12"
 				},
 				{
 					"img": "street",
@@ -163,11 +153,6 @@
 		"v_beach": {
 			"title": "VALENCIA · BEACH",
 			"slides": [
-				{
-					"kind": "cartoon",
-					"scene": "beach",
-					"tc": "00:00:07"
-				},
 				{
 					"img": "beach",
 					"tc": "00:00:20",
@@ -186,11 +171,6 @@
 		"v_flat": {
 			"title": "VALENCIA · THE FLAT",
 			"slides": [
-				{
-					"kind": "cartoon",
-					"scene": "party",
-					"tc": "00:02:14"
-				},
 				{
 					"img": "bed",
 					"tc": "00:00:09",

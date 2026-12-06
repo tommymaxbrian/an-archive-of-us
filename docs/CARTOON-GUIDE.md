@@ -27,7 +27,7 @@
 | Описание персонажей: глаза, рот, кисти, рост | `content/cartoon/cast.json` |
 | Сцены: расстановка, сценарий, реплики | `content/cartoon/party.json`, `beach.json`, `bar.json`, `bikes.json` |
 | Код | `src/lib/cartoon/`: `data.ts` (типы, список сцен), `timeline.ts` (сценарий → GSAP), `Actor.svelte` (персонаж + накладки), `CartoonScene.svelte` (сцена и масштаб), `rooms/` — фоны (SVG): `PartyRoom`, `BeachRoom`, `BarRoom`, `StreetRoom`, список в `rooms/index.ts` |
-| Подключение | слайд `{ "kind": "cartoon", "scene": "party" }` в `content/archive/stories.json` → `Story.svelte` |
+| Подключение | сейчас — серии телевизора в панораме комнаты: `content/archive/room.json` (`tv.episodes`) → `RoomTV.svelte` (D-020). Можно и слайдом `{ "kind": "cartoon", "scene": "party" }` в `content/archive/stories.json` → `Story.svelte` |
 | Тесты | `tests/site.spec.ts` → «карта: квартира открывается мультсценой…» и «карта: пляж, бар и велосипеды…» |
 
 ## Как устроен персонаж
@@ -77,7 +77,7 @@
 - **Новый персонаж** (PNG или JPG на белом фоне):
   `node scripts/cutout.mjs static/media/characters "путь/к/файлу.jpg=char-4:h640"`
   Опции: `h640` — высота; `stripes40` и `keep=x,y,w,h` — для белых деталей без контура на краю (так вырезано Полотенце: `stripes40:keep=30,403,28,160:keep=536,410,28,190`). Затем запись в `cast.json`: координаты глаз/зрачков/рта/кистей можно измерить скриптом (найти белые круги глаз, тёмные зрачки, кисти цвета кожи) или по картинке. Проверить на клетчатом фоне.
-- **Новая сцена**: `content/cartoon/<id>.json` + фон в `src/lib/cartoon/rooms/` (два слоя: `back` и `front`, свои цвета — CSS-переменные, «живые» мелочи — CSS-анимации рывками `steps()` с отключением при «меньше движения») + строка в `rooms/index.ts` + строка в `scenes` в `src/lib/cartoon/data.ts` + слайд `{ "kind": "cartoon", "scene": "<id>" }` в нужной истории + тест.
+- **Новая сцена**: `content/cartoon/<id>.json` + фон в `src/lib/cartoon/rooms/` (два слоя: `back` и `front`, свои цвета — CSS-переменные, «живые» мелочи — CSS-анимации рывками `steps()` с отключением при «меньше движения») + строка в `rooms/index.ts` + строка в `scenes` в `src/lib/cartoon/data.ts` + серия в `content/archive/room.json` (`tv.episodes`) или слайд `{ "kind": "cartoon", "scene": "<id>" }` в нужной истории + тест.
 - **Новое действие** — функция-ветка в `timeline.ts` (только `tl.set` рывками, без плавных твинов), строка в таблице выше.
 
 ## Проверка

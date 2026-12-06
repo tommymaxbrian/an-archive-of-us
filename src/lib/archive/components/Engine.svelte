@@ -5,7 +5,7 @@
 <script lang="ts" module>
 	import { createHandle, kill, type EngineHandle } from '../engines/helpers.ts';
 
-	export type EngineKind = 'pano' | 'drive' | 'club' | 'console3d' | 'heist' | 'neon';
+	export type EngineKind = 'pano' | 'drive' | 'club' | 'console3d' | 'heist' | 'neon' | 'match3' | 'bugs' | 'kombat';
 
 	const loaders: Record<EngineKind, () => Promise<{ run: (el: HTMLCanvasElement, h: EngineHandle) => void }>> = {
 		pano: () => import('../engines/pano.ts'),
@@ -13,7 +13,10 @@
 		club: () => import('../engines/club.ts'),
 		console3d: () => import('../engines/console3d.ts'),
 		heist: () => import('../engines/heist.ts'),
-		neon: () => import('../engines/neon.ts')
+		neon: () => import('../engines/neon.ts'),
+		match3: () => import('../engines/match3.ts'),
+		bugs: () => import('../engines/bugs.ts'),
+		kombat: () => import('../engines/kombat.ts')
 	};
 </script>
 

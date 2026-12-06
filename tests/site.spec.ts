@@ -65,46 +65,13 @@ test.describe('Экраны', () => {
 		await expect(page.locator('[data-pin="v_station"]')).toContainText('SEEN');
 	});
 
-	test('карта: квартира открывается мультсценой — персонажи, реплика, затем следующий кадр', async ({ page }) => {
+	test('карта: мультсцен в историях больше нет (они в телевизоре комнаты)', async ({ page }) => {
 		await passIntro(page);
 		await choosePath(page, /GO OUT/i);
 		await page.locator('[data-icon="map"]').click();
 		await page.locator('[data-pin="v_flat"]').click();
-		const scene = page.locator('[data-cartoon="party"]');
-		await expect(scene).toBeVisible();
-		await expect(scene.locator('[data-actor]')).toHaveCount(4);
-		// картинки персонажей загрузились
-		for (const id of ['c1', 'c2', 'c3', 'towel']) {
-			await expect.poll(() => scene.locator(`[data-actor="${id}"] img.base`).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-		}
-		// первая реплика появляется в облачке (сцена идёт)
-		await expect(scene.getByText('Okay. Okay okay okay. Joke. Listen.')).toBeVisible({ timeout: 5000 });
-		await page.getByTestId('next').click();
-		await expect(scene).toHaveCount(0);
-	});
-
-	test('карта: пляж, бар и велосипеды — мультсцены с персонажами и репликами', async ({ page }) => {
-		await passIntro(page);
-		await choosePath(page, /GO OUT/i);
-		await page.locator('[data-icon="map"]').click();
-		// пляж: трое сидят на полотенце, Полотенце стоит
-		await page.locator('[data-pin="v_beach"]').click();
-		const beach = page.locator('[data-cartoon="beach"]');
-		await expect(beach.locator('[data-actor]')).toHaveCount(4);
-		await expect(beach.locator('svg.lap')).toHaveCount(3);
-		await expect(beach.getByText('This is so nice. I love you guys.')).toBeVisible({ timeout: 5000 });
-		await page.getByRole('button', { name: '← MAP' }).click();
-		// бар: вино разбавляют водой, потом (после выбора GO DANCE) — велосипеды
-		await page.locator('[data-pin="v_bar"]').click();
-		const bar = page.locator('[data-cartoon="bar"]');
-		await expect(bar.locator('[data-prop^="glass"]')).toHaveCount(3);
-		await expect(bar.getByText('White wine for everyone!')).toBeVisible({ timeout: 5000 });
-		await expect(bar.locator('[data-prop="glass2"]')).toHaveAttribute('data-frame', 'spritz', { timeout: 6000 });
-		await page.getByTestId('next').click();
-		await page.getByRole('button', { name: 'GO DANCE' }).click();
-		const bikes = page.locator('[data-cartoon="bikes"]');
-		await expect(bikes.locator('svg.bike')).toHaveCount(3);
-		await expect(bikes.getByText('Wheee! Summer!')).toBeVisible({ timeout: 5000 });
+		await expect(page.getByText('[Квартира. Утро после. Ваш текст.]')).toBeVisible();
+		await expect(page.locator('[data-cartoon]')).toHaveCount(0);
 	});
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
@@ -200,6 +167,84 @@ test.describe('Готовые страницы: панорама комнаты 
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.getByTestId('room-360')).toHaveCount(0);
 		await expect(page.locator('[data-icon="room"]')).toBeVisible();
+	});
+
+	test('телевизор в комнате: телек с сериями мультика и плойка с тремя играми', async ({ page }) => {
+		test.skip(!available, 'панорамы нет на этом компьютере');
+		test.setTimeout(150_000);
+		await passIntro(page);
+		await page.locator('[data-icon="room"]').dispatchEvent('click');
+		const frame = page.frameLocator('[data-testid="room-360"]');
+		await expect(frame.locator('#loader')).toBeHidden({ timeout: 60_000 });
+		const openTv = async (app: 'tv' | 'ps') => {
+			await frame.locator('button.pin[aria-label="телевизор"]').dispatchEvent('click');
+			// в безголовом браузере программная отрисовка панорамы не успевает поставить карточку на место —
+			// кнопка есть в карточке, нажимаем её событием (живой клик проверен глазами)
+			await frame.locator(`[data-room="${app}"]`).dispatchEvent('click');
+		};
+		// телек: серии переключаются, OFF — обратно в комнату
+		await openTv('tv');
+		const tv = page.getByTestId('room-tv');
+		await expect(tv.locator('[data-cartoon="party"]')).toBeVisible();
+		await tv.getByTestId('tv-next').click();
+		await expect(tv.locator('[data-cartoon="beach"]')).toBeVisible();
+		await tv.getByRole('button', { name: /OFF/ }).click();
+		await expect(tv).toHaveCount(0);
+
+		// плойка: три в ряд — ход приносит очки
+		await openTv('ps');
+		const ps = page.getByTestId('room-ps');
+		await ps.locator('[data-game="match3"]').click();
+		const m3 = ps.locator('canvas[data-scene="match3"]');
+		await expect(m3).toHaveAttribute('data-phase', 'idle', { timeout: 15_000 });
+		const scored = await m3.evaluate(async (c: HTMLCanvasElement) => {
+			const r = c.getBoundingClientRect();
+			const W = c.width;
+			const cs = Math.floor(Math.min((200 - 34) / 8, (W - 8) / 8));
+			const ox = Math.floor((W - cs * 8) / 2);
+			const pt = (row: number, col: number) => ({ clientX: r.left + ((ox + (col + 0.5) * cs) / W) * r.width, clientY: r.top + ((28 + (row + 0.5) * cs) / 200) * r.height });
+			const tap = (row: number, col: number) => c.dispatchEvent(new PointerEvent('pointerdown', { ...pt(row, col), bubbles: true }));
+			const idle = async () => {
+				for (let i = 0; i < 100 && c.dataset.phase !== 'idle'; i++) await new Promise((f) => setTimeout(f, 50));
+			};
+			for (let row = 0; row < 8; row++)
+				for (let col = 0; col < 7; col++) {
+					await idle();
+					tap(row, col);
+					tap(row, col + 1);
+					await new Promise((f) => setTimeout(f, 120));
+					await idle();
+					if (Number(c.dataset.score) > 0) return true;
+				}
+			return false;
+		});
+		expect(scored).toBe(true);
+
+		// стрелялка: голова стреляет сама, клопы лопаются
+		await ps.getByRole('button', { name: '← GAMES' }).click();
+		await ps.locator('[data-game="bugs"]').click();
+		const bugs = ps.locator('canvas[data-scene="bugs"]');
+		await expect.poll(async () => Number(await bugs.getAttribute('data-score')), { timeout: 20_000 }).toBeGreaterThan(0);
+
+		// файтинг: выбор бойца, бой, удары отнимают здоровье
+		await ps.getByRole('button', { name: '← GAMES' }).click();
+		await ps.locator('[data-game="kombat"]').click();
+		const k = ps.locator('canvas[data-scene="kombat"]');
+		const box = (await k.boundingBox())!;
+		await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2);
+		await expect(k).toHaveAttribute('data-state', 'fight', { timeout: 10_000 });
+		await expect
+			.poll(
+				async () => {
+					await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+					return await k.getAttribute('data-hp');
+				},
+				{ timeout: 30_000 }
+			)
+			.not.toBe('100/100');
+
+		await ps.getByRole('button', { name: /ROOM/ }).first().click();
+		await expect(ps).toHaveCount(0);
 	});
 
 	test('кнопка подарка в финале открывает 3D-кольцо, ← BACK возвращает в финал', async ({ page }) => {

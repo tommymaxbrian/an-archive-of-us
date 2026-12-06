@@ -69,7 +69,9 @@ function fresh() {
 		game: null as GameId | null,
 		f: { hp1: 100, hp2: 100, log: 'ROUND 1 — FIGHT', anim: 0, who: 0 },
 		giftSent: false,
-		asked: false
+		asked: false,
+		/** окно поверх панорамы комнаты: телевизор (мультики) или приставка (мини-игры) */
+		roomApp: '' as '' | 'tv' | 'ps'
 	};
 }
 
@@ -174,7 +176,7 @@ export function sleepOff() {
 export function toArchive() {
 	const st = ui.st;
 	const toMap = ui.mode === 'story' && !!st && st.id.startsWith('v_');
-	Object.assign(ui, { mode: toMap ? 'map' : 'desk', st: null, game: null, drunk: 0 });
+	Object.assign(ui, { mode: toMap ? 'map' : 'desk', st: null, game: null, drunk: 0, roomApp: '' });
 	if (st && stories[st.id].after === 'path' && !ui.used.length && !ui.asked) {
 		ui.asked = true;
 		askPath(1200);
@@ -230,7 +232,7 @@ export function openIcon(id: string) {
 	else if (id === 'map') ui.mode = 'map';
 	else if (id === 'club') openClub('desk');
 	else if (id === 'ring') ui.mode = 'final';
-	else if (id === 'room') ui.mode = 'room'; // панорама комнаты 360°
+	else if (id === 'room') Object.assign(ui, { mode: 'room', roomApp: '' }); // панорама комнаты 360°
 	else if (TAPES[id]) play(TAPES[id]);
 }
 export function openFolder(id: string) {

@@ -12,13 +12,16 @@
 		back: { label: string; go: () => void };
 		/** где кнопка выхода: внизу (панорама) или сверху (у кольца внизу полоска глав) */
 		place?: 'bottom' | 'top';
+		/** доступ к странице после загрузки (своё поведение снаружи); может вернуть уборку */
+		onframe?: (doc: Document) => (() => void) | void;
 	}
-	let { src, title, testid, back, place = 'bottom' }: Props = $props();
+	let { src, title, testid, back, place = 'bottom', onframe }: Props = $props();
 
 	let frame = $state<HTMLIFrameElement>();
 	$effect(() => {
 		const f = frame;
 		if (!f) return;
+		let off: (() => void) | void;
 		const onLoad = () => {
 			const doc = f.contentDocument;
 			if (doc) {
@@ -28,12 +31,17 @@
 				const s = doc.createElement('style');
 				s.textContent = '[hidden]{display:none !important}';
 				doc.head.append(s);
+				off?.();
+				off = onframe?.(doc);
 			}
 			// фокус внутрь — чтобы сразу работала клавиатура страницы
 			f.contentWindow?.focus();
 		};
 		f.addEventListener('load', onLoad);
-		return () => f.removeEventListener('load', onLoad);
+		return () => {
+			f.removeEventListener('load', onLoad);
+			off?.();
+		};
 	});
 </script>
 
