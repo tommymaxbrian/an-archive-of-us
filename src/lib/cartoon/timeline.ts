@@ -6,7 +6,8 @@
  * Элементы ищутся по data-атрибутам, которые расставляют Actor.svelte и CartoonScene.svelte.
  */
 import { gsap } from '#lib/animations/gsap.ts';
-import { cast, kOf, type Cue, type SceneDef, type CastMember } from './data.ts';
+import { audio } from '#lib/audio/audio.svelte.ts';
+import { cast, kOf, voiceUrl, type Cue, type SceneDef, type CastMember } from './data.ts';
 
 type Lid = 'open' | 'half' | 'closed';
 type Vars = gsap.TweenVars;
@@ -141,6 +142,9 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 		const a = sc.actors.find((x) => x.id === id);
 		if (!c || !a) continue;
 		const k = kOf(c);
+		// голос реплики (если файл есть): звучит через общую звуковую систему, с учётом mute
+		const vUrl = cue.voice ? voiceUrl(cue.voice) : undefined;
+		if (vUrl) tl.call(() => void audio.clip(vUrl, cue.gain ?? 0.55), [], t);
 		switch (cue.do as Cue['do']) {
 			case 'look':
 				look(id, cue.at ?? 'c', t);

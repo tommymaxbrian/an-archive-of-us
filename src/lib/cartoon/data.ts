@@ -67,6 +67,10 @@ export interface Cue {
 	to?: number;
 	x?: number;
 	y?: number;
+	/** голос реплики: имя файла (без расширения) из content/cartoon/voice/ */
+	voice?: string;
+	/** громкость голоса относительно звуков интерфейса */
+	gain?: number;
 }
 export interface SceneDef {
 	room: 'party';
@@ -89,4 +93,14 @@ export const STAGE = { w: 1600, h: 900 } as const;
 /** Масштаб персонажа: из пикселей картинки в единицы сцены */
 export function kOf(c: CastMember): number {
 	return c.height / c.h;
+}
+
+/**
+ * Голоса персонажей: content/cartoon/voice/*.{wav,mp3,ogg,m4a}. Папка НЕ в git (личные голоса):
+ * если файла нет (например, на опубликованном сайте), сцена просто идёт без звука.
+ */
+const voiceFiles = import.meta.glob('/content/cartoon/voice/*.{wav,mp3,ogg,m4a}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export function voiceUrl(name: string): string | undefined {
+	const key = Object.keys(voiceFiles).find((k) => k.split('/').pop()?.replace(/\.[^.]+$/, '') === name);
+	return key ? voiceFiles[key] : undefined;
 }
