@@ -130,23 +130,6 @@ export const audio = {
 	},
 
 	/**
-	 * Короткий звук по готовому адресу (например, реплика персонажа мультсцены,
-	 * адрес уже собран Vite). Громкость — как у звуков интерфейса × gain; молчит, пока звук
-	 * не разблокирован касанием или выключен (mute).
-	 */
-	async clip(url: string, gain = 1) {
-		if (!audioState.unlocked || settings.muted) return;
-		const { Howl } = await loadHowler();
-		let h = sfxCache.get(url);
-		if (!h) {
-			h = new Howl({ src: [url], preload: true });
-			sfxCache.set(url, h);
-		}
-		h.volume(sfxVolume() * gain);
-		h.play();
-	},
-
-	/**
 	 * Включить фоновую музыку (предыдущий трек плавно затухает).
 	 * opts.onend — что делать, когда трек доиграл (например, следующий трек кассеты);
 	 * opts.fadeMs — длительность входа/выхода (по умолчанию FADE_MS).

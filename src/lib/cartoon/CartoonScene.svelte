@@ -3,21 +3,24 @@
 	Сцена рисуется в своих единицах 1600×900 и целиком масштабируется под место, которое ей дали
 	(на узком экране — показывается средняя часть, scene.focus). Анимация — один GSAP-таймлайн по кругу.
 	При «меньше движения» показывается один неподвижный кадр (scene.still).
-	Использование: <CartoonScene id="party" />
+	Использование: <CartoonScene id="party" /> (сцены: party, beach, bar, bikes — см. data.ts)
 -->
 <script lang="ts">
 	import { motionOK, gsap } from '#lib/animations/gsap.ts';
 	import { cast, scenes, STAGE } from './data.ts';
 	import { buildTimeline } from './timeline.ts';
 	import Actor from './Actor.svelte';
-	import PartyRoom from './rooms/PartyRoom.svelte';
+	import { rooms } from './rooms/index.ts';
 
 	let { id }: { id: string } = $props();
 
 	const sc = $derived(scenes[id]);
 	// реплики каждого персонажа (номер = номер строки сценария, по нему таймлайн их находит)
 	const linesOf = (who: string) =>
-		sc.script.flatMap((c, i) => (c.who === who && (c.do === 'say' || c.do === 'laugh') && c.text ? [{ i, text: c.text }] : []));
+		sc.script.flatMap((c, i) =>
+			c.who === who && (c.do === 'say' || c.do === 'laugh' || c.do === 'shout') && c.text ? [{ i, text: c.text, shout: c.do === 'shout' }] : []
+		);
+	const Room = $derived(rooms[sc.room]);
 	const sfx = $derived(sc.script.flatMap((c, i) => (c.do === 'sfx' ? [{ i, text: c.text ?? '', x: c.x ?? 800, y: c.y ?? 800 }] : [])));
 
 	let wrap: HTMLDivElement;
@@ -57,14 +60,14 @@
 
 <div class="cartoon" bind:this={wrap} role="img" aria-label={sc.label} data-cartoon={id}>
 	<div class="stage" bind:this={stage} style="transform: translate({fit.x}px, {fit.y}px) scale({fit.k}); visibility: {fit.k ? 'visible' : 'hidden'}">
-		{#if sc.room === 'party'}<div class="layer" style="z-index: 1"><PartyRoom layer="back" /></div>{/if}
+		{#if Room}<div class="layer" style="z-index: 1"><Room layer="back" /></div>{/if}
 		{#each sc.actors as a (a.id)}
 			{#if cast[a.id]}<Actor {a} c={cast[a.id]} lines={linesOf(a.id)} />{/if}
 		{/each}
-		{#if sc.room === 'party'}<div class="layer" style="z-index: 4"><PartyRoom layer="front" /></div>{/if}
+		{#if Room}<div class="layer" style="z-index: 4"><Room layer="front" /></div>{/if}
 
 		<!-- упавшая банка (выпадает из руки по сценарию) -->
-		<svg class="dropcan" data-prop="dropcan" viewBox="0 0 46 80" aria-hidden="true">
+		<svg class="dropcan" data-prop="dropcan" data-hidden viewBox="0 0 46 80" aria-hidden="true">
 			<path d="M5 6 Q23 0 41 6 L41 74 Q23 80 5 74Z" fill="#5B8FD9" stroke="#161616" stroke-width="5" />
 			<path d="M5 30 L41 30 L41 46 L5 46Z" fill="#F4F1E8" stroke="#161616" stroke-width="3.5" />
 		</svg>

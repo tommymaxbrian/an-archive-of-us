@@ -6,8 +6,7 @@
  * Элементы ищутся по data-атрибутам, которые расставляют Actor.svelte и CartoonScene.svelte.
  */
 import { gsap } from '#lib/animations/gsap.ts';
-import { audio } from '#lib/audio/audio.svelte.ts';
-import { cast, kOf, voiceUrl, type Cue, type SceneDef, type CastMember } from './data.ts';
+import { cast, kOf, topOf, type Cue, type SceneDef, type CastMember } from './data.ts';
 
 type Lid = 'open' | 'half' | 'closed';
 type Vars = gsap.TweenVars;
@@ -25,9 +24,9 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 	};
 
 	// текущее положение персонажей (меняется при ходьбе) и промежутки, когда веками управляет сценарий
-	const st: Record<string, { x: number; busy: [number, number][] }> = {};
+	const st: Record<string, { x: number; y: number; busy: [number, number][] }> = {};
 	const actor = (id: string) => sc.actors.find((a) => a.id === id)!;
-	for (const a of sc.actors) st[a.id] = { x: a.x, busy: [] };
+	for (const a of sc.actors) st[a.id] = { x: a.x, y: a.y, busy: [] };
 
 	const q = (id: string, sel = '') => one(`[data-actor="${id}"] ${sel}`);
 	const qa = (id: string, sel: string) => all(`[data-actor="${id}"] ${sel}`);
@@ -35,12 +34,13 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 	const pose = (id: string) => q(id, '[data-part="pose"]');
 	const lids = (id: string, s: Lid, t: number) => set(rig(id), { attr: { 'data-lid': s } }, t);
 	const mouth = (id: string, frame: string, t: number) => set(q(id, '[data-part="mouth"]'), { attr: { 'data-frame': frame } }, t);
-	const headY = (id: string) => actor(id).y - cast[id].height * 0.68;
+	const headY = (id: string) => st[id].y - topOf(actor(id), cast[id]) * 0.8;
+	const move = (id: string, x: number, y: number, t: number) => set(q(id), { x: x - actor(id).x, y: y - actor(id).y }, t);
 
 	// ——— начальное состояние каждого круга ———
 	for (const a of sc.actors) {
 		const id = a.id;
-		set(q(id), { x: 0 }, 0);
+		set(q(id), { x: 0, y: 0, zIndex: a.z }, 0);
 		set(pose(id), { x: 0, y: 0, rotation: 0 }, 0);
 		lids(id, 'open', 0);
 		mouth(id, 'none', 0);
@@ -52,10 +52,17 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 		set(qa(id, '[data-bubble]'), { autoAlpha: 0, scale: 1 }, 0);
 		set(qa(id, '[data-part="z"]'), { autoAlpha: 0 }, 0);
 		set(q(id, '[data-part="exhale"]'), { autoAlpha: 0, scale: 0.6, y: 0 }, 0);
+		set(qa(id, '[data-part="blush"]'), { autoAlpha: 0 }, 0);
+		qa(id, '[data-part="wheel"]').forEach((w) => set(w, { rotation: 0, svgOrigin: `${w.dataset.cx} -56` }, 0));
 	}
 	set(all('[data-sfx]'), { autoAlpha: 0 }, 0);
-	set(one('[data-prop="dropcan"]'), { autoAlpha: 0, rotation: 0 }, 0);
-	set(one('[data-prop="tablecan"]'), { autoAlpha: 1 }, 0);
+	// предметы комнаты (data-prop): на место; data-hidden — спрятан в начале; data-frame0 — начальный кадр
+	for (const el of all('[data-prop]')) {
+		const vars: Vars = { x: 0, y: 0, rotation: 0, autoAlpha: el.hasAttribute('data-hidden') ? 0 : 1 };
+		if (el instanceof SVGElement) vars.transformOrigin = '50% 50%';
+		if (el.dataset.frame0) vars.attr = { 'data-frame': el.dataset.frame0 };
+		set(el, vars, 0);
+	}
 
 	// ——— действия ———
 	function handPose(id: string, hand: 'L' | 'R', name: string, t: number) {
@@ -120,6 +127,21 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 		mouth(id, 'none', t + n * step);
 	}
 
+	/** перемещение рывками (ходьба и езда): x — куда, bob — подпрыгивание, sway — раскачка */
+	function travel(id: string, x1: number, t: number, dur: number, step: number, bob: number, sway: number) {
+		const x0 = st[id].x;
+		const y = st[id].y;
+		const n = Math.max(2, Math.round(dur / step));
+		for (let i = 1; i <= n; i++) {
+			const tt = t + (dur * i) / n;
+			move(id, x0 + ((x1 - x0) * i) / n, y, tt);
+			set(pose(id), { y: i % 2 ? -bob : 0, rotation: i % 2 ? (i % 4 === 1 ? sway : -sway) : 0 }, tt);
+		}
+		set(pose(id), { y: 0, rotation: 0 }, t + dur + 0.05);
+		st[id].x = x1;
+		return n;
+	}
+
 	function blink(id: string, t: number) {
 		lids(id, 'closed', t);
 		lids(id, 'open', t + 0.1);
@@ -138,13 +160,26 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 
 	for (const cue of cues) {
 		const { who: id, t } = cue;
+		if (cue.do === 'sfx') {
+			sfxAt(cue.i, t);
+			continue;
+		}
+		if (cue.do === 'prop') {
+			// предмет комнаты: сдвиг (x, y — от исходного места), поворот, показать/спрятать, кадр
+			const el = one(`[data-prop="${cue.at}"]`);
+			const vars: Vars = {};
+			if (cue.x !== undefined) vars.x = cue.x;
+			if (cue.y !== undefined) vars.y = cue.y;
+			if (cue.r !== undefined) vars.rotation = cue.r;
+			if (cue.show !== undefined) vars.autoAlpha = cue.show ? 1 : 0;
+			if (cue.frame) vars.attr = { 'data-frame': cue.frame };
+			set(el, vars, t);
+			continue;
+		}
 		const c: CastMember | undefined = cast[id];
 		const a = sc.actors.find((x) => x.id === id);
 		if (!c || !a) continue;
 		const k = kOf(c);
-		// голос реплики (если файл есть): звучит через общую звуковую систему, с учётом mute
-		const vUrl = cue.voice ? voiceUrl(cue.voice) : undefined;
-		if (vUrl) tl.call(() => void audio.clip(vUrl, cue.gain ?? 0.55), [], t);
 		switch (cue.do as Cue['do']) {
 			case 'look':
 				look(id, cue.at ?? 'c', t);
@@ -153,6 +188,54 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 				const dur = cue.dur ?? 2;
 				bubble(id, cue.i, t, dur);
 				talk(id, t, dur);
+				break;
+			}
+			case 'shout': {
+				// крик: облачко с острыми углами, персонаж трясётся, рот широко
+				const dur = cue.dur ?? 2;
+				bubble(id, cue.i, t, dur);
+				const n = Math.floor(dur / 0.08);
+				for (let i = 0; i < n; i++) {
+					const tt = t + i * 0.08;
+					set(pose(id), { x: i % 2 ? -6 : 6, y: i % 4 === 0 ? -6 : 0 }, tt);
+					mouth(id, i % 3 === 2 ? 'o2' : 'laugh', tt);
+				}
+				set(pose(id), { x: 0, y: 0 }, t + n * 0.08);
+				mouth(id, 'none', t + n * 0.08);
+				break;
+			}
+			case 'shock': {
+				// шок: подскок, рот «О», долгий взгляд
+				const dur = cue.dur ?? 1.6;
+				if (cue.at) look(id, cue.at, t);
+				set(pose(id), { y: -22 }, t);
+				set(pose(id), { y: 0 }, t + 0.1);
+				mouth(id, 'o2', t);
+				mouth(id, 'none', t + dur);
+				break;
+			}
+			case 'drunk': {
+				// пьянеет: румянец до конца круга, веки наполовину, качается
+				const dur = cue.dur ?? 3;
+				st[id].busy.push([t, t + dur + 0.2]);
+				set(qa(id, '[data-part="blush"]'), { autoAlpha: 1 }, t);
+				lids(id, 'half', t);
+				const n = Math.floor(dur / 0.28);
+				for (let i = 0; i < n; i++) set(pose(id), { rotation: i % 2 ? -5 : 5, x: i % 2 ? -6 : 6 }, t + i * 0.28);
+				set(pose(id), { rotation: 0, x: 0 }, t + n * 0.28);
+				lids(id, 'open', t + dur + 0.2);
+				break;
+			}
+			case 'hop': {
+				// запрыгнуть (на стол и т. п.): x, y — куда, z — новый слой
+				const x1 = cue.x ?? st[id].x;
+				const y1 = cue.y ?? st[id].y;
+				if (cue.z !== undefined) set(q(id), { zIndex: cue.z }, t);
+				move(id, (st[id].x + x1) / 2, Math.min(st[id].y, y1) - 70, t);
+				move(id, x1, y1 - 18, t + 0.12);
+				move(id, x1, y1, t + 0.2);
+				st[id].x = x1;
+				st[id].y = y1;
 				break;
 			}
 			case 'laugh': {
@@ -191,18 +274,16 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 				handPose(id, h, 'rest', t + 1.6);
 				break;
 			}
-			case 'walk': {
-				const x0 = st[id].x;
-				const x1 = cue.to ?? x0;
-				const dur = cue.dur ?? 1.6;
-				const n = Math.max(2, Math.round(dur / 0.2));
-				for (let i = 1; i <= n; i++) {
-					const tt = t + (dur * i) / n;
-					set(q(id), { x: x0 + ((x1 - x0) * i) / n - a.x }, tt);
-					set(pose(id), { y: i % 2 ? -9 : 0, rotation: i % 2 ? (i % 4 === 1 ? 2 : -2) : 0 }, tt);
-				}
-				set(pose(id), { y: 0, rotation: 0 }, t + dur + 0.05);
-				st[id].x = x1;
+			case 'walk':
+				travel(id, cue.to ?? st[id].x, t, cue.dur ?? 1.6, 0.2, 9, 2);
+				break;
+			case 'ride': {
+				// езда на велосипеде: мелкие рывки, колёса крутятся; r — раскачка (укуренный едет криво)
+				const dur = cue.dur ?? 2;
+				const dir = (cue.to ?? st[id].x) >= st[id].x ? 1 : -1;
+				const n = travel(id, cue.to ?? st[id].x, t, dur, 0.12, 4, cue.r ?? 0);
+				const wheels = qa(id, '[data-part="wheel"]');
+				for (let i = 1; i <= n; i++) wheels.forEach((w) => set(w, { rotation: dir * i * 30, svgOrigin: `${w.dataset.cx} -56` }, t + (dur * i) / n));
 				break;
 			}
 			case 'dance': {
@@ -262,8 +343,8 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 				set(q(id, `[data-hand="${h}"] [data-part="can"]`), { autoAlpha: 0 }, t);
 				// где была банка в руке — в координатах сцены
 				const wx = st[id].x + (H.x - c.w / 2) * k;
-				const wy = a.y - (c.h - (H.y - 26)) * k;
-				const floor = a.y + 4;
+				const wy = st[id].y - (c.h - (H.y - 26)) * k;
+				const floor = st[id].y + 4;
 				const can = one('[data-prop="dropcan"]');
 				set(can, { autoAlpha: 1, x: wx, y: wy, rotation: 0 }, t);
 				set(can, { y: wy + (floor - wy) * 0.35, rotation: 25 }, t + 0.08);
@@ -274,17 +355,23 @@ export function buildTimeline(root: HTMLElement, sc: SceneDef): gsap.core.Timeli
 				break;
 			}
 			case 'pickup': {
+				// взять предмет со стола: at — какой предмет комнаты исчезает (по умолчанию банка)
 				const h = cue.hand ?? 'R';
 				handPose(id, h, 'reach', t);
-				set(one('[data-prop="tablecan"]'), { autoAlpha: 0 }, t + 0.35);
+				set(one(`[data-prop="${cue.at ?? 'tablecan'}"]`), { autoAlpha: 0 }, t + 0.35);
 				set(q(id, `[data-hand="${h}"] [data-part="can"]`), { autoAlpha: 1 }, t + 0.35);
 				handPose(id, h, 'chest', t + 0.6);
 				handPose(id, h, 'rest', t + 0.85);
 				break;
 			}
-			case 'sfx':
-				sfxAt(cue.i, t);
+			case 'putdown': {
+				const h = cue.hand ?? 'R';
+				handPose(id, h, 'reach', t);
+				set(q(id, `[data-hand="${h}"] [data-part="can"]`), { autoAlpha: 0 }, t + 0.3);
+				set(one(`[data-prop="${cue.at ?? 'tablecan'}"]`), { autoAlpha: 1 }, t + 0.3);
+				handPose(id, h, 'rest', t + 0.55);
 				break;
+			}
 		}
 	}
 

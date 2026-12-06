@@ -78,9 +78,33 @@ test.describe('Экраны', () => {
 			await expect.poll(() => scene.locator(`[data-actor="${id}"] img.base`).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
 		}
 		// первая реплика появляется в облачке (сцена идёт)
-		await expect(scene.getByText('Okay. Okay okay okay. Listen.')).toBeVisible({ timeout: 5000 });
+		await expect(scene.getByText('Okay. Okay okay okay. Joke. Listen.')).toBeVisible({ timeout: 5000 });
 		await page.getByTestId('next').click();
 		await expect(scene).toHaveCount(0);
+	});
+
+	test('карта: пляж, бар и велосипеды — мультсцены с персонажами и репликами', async ({ page }) => {
+		await passIntro(page);
+		await choosePath(page, /GO OUT/i);
+		await page.locator('[data-icon="map"]').click();
+		// пляж: трое сидят на полотенце, Полотенце стоит
+		await page.locator('[data-pin="v_beach"]').click();
+		const beach = page.locator('[data-cartoon="beach"]');
+		await expect(beach.locator('[data-actor]')).toHaveCount(4);
+		await expect(beach.locator('svg.lap')).toHaveCount(3);
+		await expect(beach.getByText('This is so nice. I love you guys.')).toBeVisible({ timeout: 5000 });
+		await page.getByRole('button', { name: '← MAP' }).click();
+		// бар: вино разбавляют водой, потом (после выбора GO DANCE) — велосипеды
+		await page.locator('[data-pin="v_bar"]').click();
+		const bar = page.locator('[data-cartoon="bar"]');
+		await expect(bar.locator('[data-prop^="glass"]')).toHaveCount(3);
+		await expect(bar.getByText('White wine for everyone!')).toBeVisible({ timeout: 5000 });
+		await expect(bar.locator('[data-prop="glass2"]')).toHaveAttribute('data-frame', 'spritz', { timeout: 6000 });
+		await page.getByTestId('next').click();
+		await page.getByRole('button', { name: 'GO DANCE' }).click();
+		const bikes = page.locator('[data-cartoon="bikes"]');
+		await expect(bikes.locator('svg.bike')).toHaveCount(3);
+		await expect(bikes.getByText('Wheee! Summer!')).toBeVisible({ timeout: 5000 });
 	});
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {

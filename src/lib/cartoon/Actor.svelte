@@ -3,12 +3,14 @@
 	(веки для моргания, зрачки для взгляда, рот для разговора, подвижная кисть с рукой-«палочкой»).
 	Сама картинка не перерисовывается — накладки того же цвета, что кожа и белки глаз.
 	Двигает всё это таймлайн (timeline.ts) через data-атрибуты, сам компонент ничего не анимирует.
+	a.sit — сидит на земле: картинка обрезана по поясу (cast.seat), снизу — скрещённые ноги;
+	a.bike — едет на велосипеде (велосипед рисуется здесь же, персонаж приподнят).
 -->
 <script lang="ts">
 	import { media } from '#lib/utils/media.ts';
-	import { kOf, type CastMember, type SceneActor } from './data.ts';
+	import { kOf, topOf, BIKE_LIFT, type CastMember, type SceneActor } from './data.ts';
 
-	let { a, c, lines }: { a: SceneActor; c: CastMember; lines: { i: number; text: string }[] } = $props();
+	let { a, c, lines }: { a: SceneActor; c: CastMember; lines: { i: number; text: string; shout: boolean }[] } = $props();
 
 	const k = $derived(kOf(c));
 	const src = $derived(media(c.src));
@@ -20,11 +22,16 @@
 			: 'none'
 	);
 	const mouthOpenByDefault = $derived(!!c.mouth.openByDefault);
+	const seat = $derived(a.sit ? c.seat : undefined);
+	// где низ картинки относительно точки актёра: сидя — пояс на земле, на велосипеде — приподнят
+	const poseTop = $derived(seat ? -seat.y * k : -c.h * k - (a.bike ? BIKE_LIFT : 0));
+	const clip = $derived(seat ? `inset(0 0 ${c.h - seat.y}px 0)` : 'none');
+	const spokes = [0, 45, 90, 135];
 </script>
 
 <div class="actor" data-actor={a.id} style="left: {a.x}px; top: {a.y}px; z-index: {a.z}">
-	<div class="pose" data-part="pose" style="width: {c.w * k}px; height: {c.h * k}px; left: {(-c.w * k) / 2}px; top: {-c.h * k}px">
-		<div class="rig" data-part="rig" data-lid="open" style="width: {c.w}px; height: {c.h}px; transform: scale({k})">
+	<div class="pose" data-part="pose" style="width: {c.w * k}px; height: {c.h * k}px; left: {(-c.w * k) / 2}px; top: {poseTop}px">
+		<div class="rig" data-part="rig" data-lid="open" style="width: {c.w}px; height: {c.h}px; transform: scale({k}); clip-path: {clip}">
 			{#each hands as [, h], j (j)}
 				<div class="patch" style="left: {h.patch[0] - h.patch[2]}px; top: {h.patch[1] - h.patch[2]}px; width: {h.patch[2] * 2}px; height: {h.patch[2] * 2}px; background: {h.sleeve}"></div>
 			{/each}
@@ -46,6 +53,12 @@
 				</div>
 			{/each}
 
+			<!-- румянец (появляется, когда персонаж пьянеет) -->
+			{#each c.eyes as e, j (j)}
+				{@const r = e.r ?? e.rx ?? 40}
+				<div class="blush" data-part="blush" style="left: {e.x - r * 0.62 + (j ? r * 0.25 : -r * 0.25)}px; top: {e.y + r * 1.05}px; width: {r * 1.24}px; height: {r * 0.62}px"></div>
+			{/each}
+
 			<div class="mouth" data-part="mouth" data-frame="none" class:obd={mouthOpenByDefault} style="left: {c.mouth.x}px; top: {c.mouth.y}px; --mw: {c.mouth.w}px">
 				<div class="cover" style="background: {c.skin}"></div>
 				<svg class="f f-o1" viewBox="-50 -20 100 40" aria-hidden="true"><path d="M-20 -6 Q0 -9 20 -6 Q14 12 0 12 Q-14 12 -20 -6Z" /></svg>
@@ -57,11 +70,20 @@
 			{#each hands as [side, h] (side)}
 				<div class="arm" data-arm={side} style="left: {h.cuff[0] - h.r * 0.52}px; top: {h.cuff[1] - h.r * 0.52}px; height: {h.r * 1.04}px; background: {h.sleeve}; transform-origin: {h.r * 0.52}px 50%"></div>
 				<div class="hand" data-hand={side} style="left: {h.x - h.r}px; top: {h.y - h.r}px; width: {h.r * 2}px; height: {h.r * 2}px">
-					<svg class="can" data-part="can" viewBox="0 0 46 80" style="left: {h.r - 23}px; top: {h.r - 66}px" aria-hidden="true">
-						<path d="M5 6 Q23 0 41 6 L41 74 Q23 80 5 74Z" fill="#5B8FD9" stroke="#161616" stroke-width="3.5" />
-						<path d="M5 30 L41 30 L41 46 L5 46Z" fill="#F4F1E8" stroke="#161616" stroke-width="2.5" />
-						<path d="M8 6 Q23 11 38 6" fill="none" stroke="#161616" stroke-width="2.5" />
-					</svg>
+					{#if a.item === 'glass'}
+						<!-- бокал белого вина (разбавленного) -->
+						<svg class="can glass" data-part="can" viewBox="0 0 46 80" style="left: {h.r - 40}px; top: {h.r - 124}px" aria-hidden="true">
+							<path d="M8 4 L38 4 Q40 30 23 40 Q6 30 8 4Z" fill="#E9F3FF" stroke="#161616" stroke-width="3" />
+							<path d="M10 16 L36 16 Q35 30 23 37 Q11 30 10 16Z" fill="#F1EBB0" />
+							<path d="M23 40 L23 70 M12 74 L34 74" fill="none" stroke="#161616" stroke-width="3.5" stroke-linecap="round" />
+						</svg>
+					{:else}
+						<svg class="can" data-part="can" viewBox="0 0 46 80" style="left: {h.r - 23}px; top: {h.r - 66}px" aria-hidden="true">
+							<path d="M5 6 Q23 0 41 6 L41 74 Q23 80 5 74Z" fill="#5B8FD9" stroke="#161616" stroke-width="3.5" />
+							<path d="M5 30 L41 30 L41 46 L5 46Z" fill="#F4F1E8" stroke="#161616" stroke-width="2.5" />
+							<path d="M8 6 Q23 11 38 6" fill="none" stroke="#161616" stroke-width="2.5" />
+						</svg>
+					{/if}
 					<div class="disc" style="background-image: url({src}); background-size: {c.w}px {c.h}px; background-position: {-(h.x - h.r)}px {-(h.y - h.r)}px"></div>
 				</div>
 			{/each}
@@ -75,10 +97,39 @@
 				<span data-part="z">z</span><span data-part="z">z</span><span data-part="z">Z</span><span data-part="z">Z</span>
 			</div>
 		</div>
+		{#if seat}
+			<!-- скрещённые ноги сидящего (в пикселях картинки, тот же масштаб) -->
+			<svg class="lap" viewBox="0 0 {c.w} {c.h}" style="width: {c.w * k}px; height: {c.h * k}px" aria-hidden="true">
+				<rect x={seat.l - 34} y={seat.y - 14} width={seat.r - seat.l + 68} height="62" rx="31" fill={seat.color} stroke="#161616" stroke-width="5" />
+				<path d="M{(seat.l + seat.r) / 2 - 40} {seat.y + 6} Q{(seat.l + seat.r) / 2} {seat.y + 30} {(seat.l + seat.r) / 2 + 40} {seat.y + 6}" fill="none" stroke="#161616" stroke-width="4" stroke-linecap="round" />
+				<ellipse cx={seat.l - 22} cy={seat.y + 32} rx="30" ry="18" fill="#141414" />
+				<ellipse cx={seat.r + 22} cy={seat.y + 32} rx="30" ry="18" fill="#141414" />
+			</svg>
+		{/if}
 	</div>
 
+	{#if a.bike}
+		<!-- велосипед: рама цвета из cast.bike, колёса со спицами (крутит таймлайн рывками) -->
+		<svg class="bike" viewBox="-160 -200 320 210" aria-hidden="true">
+			{#each [-105, 105] as wx, j (j)}
+				<circle cx={wx} cy="-56" r="52" fill="none" stroke="#161616" stroke-width="12" />
+				<circle cx={wx} cy="-56" r="52" fill="none" stroke="#55545a" stroke-width="5" />
+				<g data-part="wheel" data-cx={wx}>
+					{#each spokes as sp (sp)}<line x1={wx - 46} y1="-56" x2={wx + 46} y2="-56" stroke="#2a2a2e" stroke-width="2.5" transform="rotate({sp} {wx} -56)" />{/each}
+				</g>
+				<circle cx={wx} cy="-56" r="7" fill="#161616" />
+			{/each}
+			<path d="M-105 -56 L0 -58 L-34 -128 Z M-34 -128 L72 -132 L0 -58 M72 -132 L105 -56" fill="none" stroke="#161616" stroke-width="15" stroke-linejoin="round" />
+			<path d="M-105 -56 L0 -58 L-34 -128 Z M-34 -128 L72 -132 L0 -58 M72 -132 L105 -56" fill="none" stroke={c.bike ?? '#3ec1b4'} stroke-width="8" stroke-linejoin="round" />
+			<path d="M72 -132 L80 -168 M60 -172 L104 -164" fill="none" stroke="#161616" stroke-width="8" stroke-linecap="round" />
+			<path d="M-62 -146 Q-34 -156 -14 -144 L-20 -136 L-58 -136 Z" fill="#161616" />
+			<circle cx="0" cy="-58" r="13" fill="#3a3a3e" stroke="#161616" stroke-width="4" />
+			<path d="M-10 -40 L10 -40" stroke="#161616" stroke-width="7" stroke-linecap="round" />
+		</svg>
+	{/if}
+
 	{#each lines as l (l.i)}
-		<div class="bubble" data-bubble={l.i} style="left: {c.bubble.dx}px; bottom: {c.height + 26}px; --tail: {-c.bubble.dx}px" role="note">{l.text}</div>
+		<div class="bubble" class:shout={l.shout} data-bubble={l.i} style="left: {c.bubble.dx}px; bottom: {topOf(a, c) + 26}px; --tail: {-c.bubble.dx}px" role="note">{l.text}</div>
 	{/each}
 </div>
 
@@ -196,6 +247,27 @@
 		display: block;
 	}
 
+	.blush {
+		border-radius: 50%;
+		background: #f07a8c;
+		opacity: 0;
+		visibility: hidden;
+	}
+	.lap {
+		position: absolute;
+		left: 0;
+		top: 0;
+		overflow: visible;
+	}
+	.bike {
+		position: absolute;
+		left: -160px;
+		top: -200px;
+		width: 320px;
+		height: 210px;
+		overflow: visible;
+	}
+
 	.arm {
 		width: 0;
 		border-radius: 999px;
@@ -210,6 +282,10 @@
 		height: 80px;
 		opacity: 0;
 		visibility: hidden;
+	}
+	.can.glass {
+		width: 80px;
+		height: 139px;
 	}
 	.disc {
 		inset: 0;
@@ -318,6 +394,16 @@
 		opacity: 0;
 		visibility: hidden;
 		z-index: 20;
+	}
+	/* крик: острые углы, крупные красные буквы */
+	.bubble.shout {
+		border-radius: 6px;
+		border-width: 6px;
+		font-size: 42px;
+		font-weight: 700;
+		color: #c8102e;
+		text-transform: uppercase;
+		transform: translateX(-50%) rotate(-2deg);
 	}
 	.bubble::after,
 	.bubble::before {
