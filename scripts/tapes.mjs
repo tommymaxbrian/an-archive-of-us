@@ -58,7 +58,10 @@ function slugify(name, used) {
 export function titleFromFile(file) {
 	let t = path.parse(file).name;
 	t = t.replace(/\s*\((?:[^()]*\.(?:net|com|ru|org|io))\)\s*/gi, ' ');
-	t = t.replace(/^\s*\d{1,3}(?:[\s\-–—._)]+)(?=\S)/, '');
+	// номер трека, в т. ч. «диск-трек»: «03 », «1-03 - », «11-02 », «202. »
+	t = t.replace(/^\s*(?:\d{1,3}[\s\-–—._)]+){1,2}(?=\S)/, '');
+	// декоративные значки в начале: «☆ Lay All…»
+	t = t.replace(/^[\s☆★♪♫♥♡•·*]+/, '');
 	t = t
 		.replace(/_/g, ' ')
 		.replace(/\s+/g, ' ')
@@ -174,4 +177,5 @@ async function main() {
 	log(`готово: ${tapes.length} кассет(а)`);
 }
 
-await main();
+// запускать только при прямом вызове (node scripts/tapes.mjs), а не при импорте из тестов
+if (path.resolve(process.argv[1] ?? '') === import.meta.filename) await main();

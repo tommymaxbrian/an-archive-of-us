@@ -53,3 +53,15 @@ test('новая папка-кассета и новый трек находят
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('названия треков очищаются от номеров и значков', async ({ browserName }, info) => {
+	test.skip(info.project.name !== 'desktop' || browserName !== 'chromium', 'достаточно одного раза');
+	// путь в переменной — чтобы проверка типов не разбирала скрипт сборки
+	const script = '../scripts/tapes.mjs';
+	const { titleFromFile } = (await import(script)) as { titleFromFile: (f: string) => string };
+	expect(titleFromFile('1-03 - You’re Gonna Go Far, Kid.mp3')).toBe('You’re Gonna Go Far, Kid');
+	expect(titleFromFile('11-02 One Way Or Another.flac')).toBe('One Way Or Another');
+	expect(titleFromFile('202. Depeche Mode - Enjoy The Silence.flac')).toBe('Depeche Mode - Enjoy The Silence');
+	expect(titleFromFile('09 ☆ Lay All Your Love On Me.flac')).toBe('Lay All Your Love On Me');
+	expect(titleFromFile('2000 Light Years Away.mp3')).toBe('2000 Light Years Away');
+});
