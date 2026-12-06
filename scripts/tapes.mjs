@@ -53,8 +53,13 @@ function slugify(name, used) {
 export function titleFromFile(file) {
 	let t = path.parse(file).name;
 	t = t.replace(/\s*\((?:[^()]*\.(?:net|com|ru|org|io))\)\s*/gi, ' ');
-	t = t.replace(/^\s*\d{1,3}\s*(?:[-–—._)]\s*)?(?=\S)/, '');
-	t = t.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+	t = t.replace(/^\s*\d{1,3}(?:[\s\-–—._)]+)(?=\S)/, '');
+	t = t
+		.replace(/_/g, ' ')
+		.replace(/\s+/g, ' ')
+		.replace(/\s+([.,!?)])/g, '$1')
+		.replace(/\(\s+/g, '(')
+		.trim();
 	return t || path.parse(file).name;
 }
 

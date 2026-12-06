@@ -209,8 +209,9 @@ test.describe('Настройки и сохранение', () => {
 		await page.goto('./');
 		await page.getByTestId('enter').click();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
-		await page.getByRole('button', { name: 'NIGHT', exact: true }).click();
-		await page.getByRole('button', { name: /FX ON/ }).click();
+		// на телефоне всплывающая «мысль» может на миг перекрыть верхнюю полоску — нажимаем сами кнопки
+		await page.getByRole('button', { name: 'NIGHT', exact: true }).dispatchEvent('click');
+		await page.getByRole('button', { name: /FX ON/ }).dispatchEvent('click');
 		await expect(page.locator('[data-theme="night"]')).toBeVisible();
 		await expect(page.locator('.scanl')).toHaveCount(0);
 		await page.reload();
