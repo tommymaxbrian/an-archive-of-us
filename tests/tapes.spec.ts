@@ -17,7 +17,8 @@ test('новая папка-кассета и новый трек находят
 		TAPES_SRC: src,
 		TAPES_CONFIG: path.join(dir, 'cassettes.json'),
 		TAPES_OUT: path.join(dir, 'out'),
-		TAPES_MANIFEST: path.join(dir, 'tapes.json')
+		TAPES_MANIFEST: path.join(dir, 'tapes.json'),
+		TAPES_NO_MEASURE: '1' // файлы-пустышки, измерять громкость нечего
 	};
 	const run = () => {
 		execFileSync(process.execPath, ['scripts/tapes.mjs'], { env });

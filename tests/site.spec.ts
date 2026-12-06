@@ -161,6 +161,13 @@ test.describe('Радио', () => {
 		await expect(page.getByTestId('tape-name')).toHaveText(tape.name);
 		await expect(strip).toContainText('ON AIR', { timeout: 10_000 });
 
+		// перемотка ползунком: на 1:00
+		const seek = page.getByRole('slider', { name: 'seek' });
+		await expect(seek).toBeEnabled();
+		await seek.fill('60');
+		await expect(page.getByTestId('time')).toContainText(/^1:0\d/, { timeout: 5000 });
+		await expect(strip).toContainText('ON AIR');
+
 		// все треки кассеты по ▷▷ (и по кругу обратно на первый)
 		for (let i = 0; i < tape.tracks.length; i++) {
 			await expect(title).toHaveAttribute('data-title', tape.tracks[i].title);
@@ -172,11 +179,11 @@ test.describe('Радио', () => {
 		await page.getByRole('button', { name: 'previous track' }).click();
 		await expect(title).toHaveAttribute('data-title', tape.tracks[tape.tracks.length - 1].title);
 
-		// громкость: по умолчанию ~20%, меняется и запоминается
+		// громкость: по умолчанию 50% (громкие треки уже приглушены выравниванием), меняется и запоминается
 		const vol = page.getByRole('slider', { name: 'volume' });
-		await expect(vol).toHaveValue('22');
-		await vol.fill('50');
-		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aaou:settings') ?? '{}').musicVolume)).toBe(0.5);
+		await expect(vol).toHaveValue('50');
+		await vol.fill('35');
+		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aaou:settings') ?? '{}').musicVolume)).toBe(0.35);
 
 		// смена экрана не прерывает музыку (вопрос «куда дальше» закрываем — на телефоне он перекрывает иконки)
 		await page.getByRole('button', { name: 'close message' }).click();
@@ -199,7 +206,7 @@ test.describe('Радио', () => {
 		await page.reload();
 		await page.getByTestId('enter').click();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
-		await expect(page.getByRole('slider', { name: 'volume' })).toHaveValue('50');
+		await expect(page.getByRole('slider', { name: 'volume' })).toHaveValue('35');
 		await expect(strip).toContainText('OFF');
 	});
 });

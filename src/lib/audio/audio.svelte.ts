@@ -24,6 +24,8 @@ export interface MusicTrack {
 	src: string;
 	title?: string;
 	artist?: string;
+	/** множитель громкости трека 0..1 — выравнивание громкости (см. scripts/loudness.mjs) */
+	gain?: number;
 }
 
 /** Состояние для интерфейса (плеер, кнопка звука) */
@@ -51,8 +53,10 @@ async function loadHowler(): Promise<HowlerModule> {
 	return howler;
 }
 
+let musicGain = 1; // выравнивание громкости текущего трека
+
 function musicVolume() {
-	return settings.muted ? 0 : settings.musicVolume;
+	return settings.muted ? 0 : settings.musicVolume * musicGain;
 }
 function sfxVolume() {
 	return settings.muted ? 0 : settings.sfxVolume;
@@ -164,6 +168,7 @@ export const audio = {
 			onloaderror: (_id, err) => console.warn('[audio] не удалось загрузить', track.src, err)
 		});
 		music = h;
+		musicGain = Math.min(1, Math.max(0, track.gain ?? 1));
 		audioState.currentTrack = track;
 		h.play();
 		h.fade(0, musicVolume(), fade);

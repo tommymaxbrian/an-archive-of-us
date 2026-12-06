@@ -10,10 +10,15 @@
  * Какие папки подключены — content/radio/cassettes.json (поле "only"). Код менять не нужно.
  *
  * Пути можно подменить переменными окружения (так делает автотест):
- *   TAPES_SRC, TAPES_CONFIG, TAPES_OUT, TAPES_MANIFEST
+ *   TAPES_SRC, TAPES_CONFIG, TAPES_OUT, TAPES_MANIFEST; TAPES_NO_MEASURE=1 — не измерять громкость.
+ *
+ * Громкость: каждый трек измеряется (scripts/loudness.mjs, результат кэшируется в playlist/.loudness.json),
+ * громкие треки приглушаются до общего уровня (cassettes.json → loudnessTarget, LUFS). Тихие не усиливаются:
+ * браузерный плеер не умеет громче 100%.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { measure } from './loudness.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SRC = process.env.TAPES_SRC ?? path.join(root, 'content/radio/playlist');
@@ -72,7 +77,7 @@ function sameFile(a, b) {
 	}
 }
 
-function main() {
+async function main() {
 	const cfg = readConfig();
 	const only = Array.isArray(cfg.only) && cfg.only.length ? new Set(cfg.only) : null;
 	const tapes = [];
@@ -113,7 +118,7 @@ function main() {
 				fs.utimesSync(to, st.atime, st.mtime);
 			}
 			keep.add(path.join(id, out));
-			return { title: titleFromFile(f), src: `${URL_PREFIX}/${id}/${out}` };
+			return { title: titleFromFile(f), src: `${URL_PREFIX}/${id}/${out}`, file: from };
 		});
 		tapes.push({ id, name, tracks });
 		log(`«${name}»: ${tracks.length} трек(ов)`);
@@ -130,10 +135,43 @@ function main() {
 		}
 	}
 
+	// выравнивание громкости
+	const target = typeof cfg.loudnessTarget === 'number' ? cfg.loudnessTarget : -14;
+	const cacheFile = path.join(SRC, '.loudness.json');
+	let cache = {};
+	try {
+		cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+	} catch {
+		/* кэша ещё нет */
+	}
+	const keyOf = (file) => {
+		const st = fs.statSync(file);
+		return `${path.relative(SRC, file).replaceAll('\\', '/')}|${st.size}|${Math.round(st.mtimeMs)}`;
+	};
+	const all = tapes.flatMap((t) => t.tracks);
+	const todo = process.env.TAPES_NO_MEASURE ? [] : all.filter((t) => !(keyOf(t.file) in cache)).map((t) => t.file);
+	if (todo.length) {
+		log(`измеряю громкость: ${todo.length} трек(ов)…`);
+		const res = await measure(todo);
+		for (const [file, r] of Object.entries(res)) if (r) cache[keyOf(file)] = r;
+		// в кэше оставляем только существующие файлы
+		const live = new Set(all.map((t) => keyOf(t.file)));
+		for (const k of Object.keys(cache)) if (!live.has(k)) delete cache[k];
+		fs.writeFileSync(cacheFile, JSON.stringify(cache, null, '\t') + '\n');
+	}
+	for (const t of all) {
+		const m = cache[keyOf(t.file)];
+		if (m) {
+			t.lufs = Math.round(m.lufs * 10) / 10;
+			t.gain = Math.round(Math.min(1, 10 ** ((target - m.lufs) / 20)) * 1000) / 1000;
+		} else if (!process.env.TAPES_NO_MEASURE) log(`громкость не измерена (будет как есть): ${path.relative(SRC, t.file)}`);
+		delete t.file;
+	}
+
 	const json = JSON.stringify({ $comment: 'Создаётся автоматически скриптом scripts/tapes.mjs — не редактировать.', tapes }, null, '\t') + '\n';
 	fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
 	if (!fs.existsSync(MANIFEST) || fs.readFileSync(MANIFEST, 'utf8') !== json) fs.writeFileSync(MANIFEST, json);
 	log(`готово: ${tapes.length} кассет(а)`);
 }
 
-main();
+await main();

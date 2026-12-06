@@ -12,6 +12,9 @@ import manifest from './tapes.generated.json';
 export interface TapeTrack {
 	title: string;
 	src: string;
+	/** множитель громкости 0..1 (выравнивание, считает scripts/tapes.mjs) */
+	gain?: number;
+	lufs?: number;
 }
 export interface Tape {
 	id: string;
@@ -81,7 +84,7 @@ export function playTrack(i: number, fadeMs = SWITCH_FADE) {
 	deck.index = ((i % n) + n) % n;
 	save();
 	const tr = t.tracks[deck.index];
-	void audio.playMusic({ id: `tape:${t.id}#${deck.index}`, src: tr.src, title: tr.title }, { onend: next, fadeMs });
+	void audio.playMusic({ id: `tape:${t.id}#${deck.index}`, src: tr.src, title: tr.title, gain: tr.gain }, { onend: next, fadeMs });
 }
 
 export function next() {

@@ -26,6 +26,10 @@
 	);
 	const pos = $derived(playing || audioState.position ? Math.min(100, (audioState.position / (audioState.duration || 1)) * 100) : 0);
 
+	// трек этой кассеты загружен в плеер (можно перематывать)
+	const loaded = $derived(!!deck.tapeId && !!audioState.currentTrack?.id.startsWith('tape:' + deck.tapeId + '#'));
+	const fmt = (t: number) => (loaded && t > 0 ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00');
+
 	let deckEl: CassetteDeck;
 	let open = $state(false); // выдвижной список кассет
 
@@ -112,7 +116,25 @@
 			<div style="overflow: hidden; margin-top: 2px">
 				<span class="px marq" style="font-size: 16px; color: #b9cc3a; white-space: pre" data-testid="track-title" data-title={track?.title ?? ''}>{label}     {label}     </span>
 			</div>
-			<div class="prog" aria-hidden="true"><div style="width: {pos}%"></div></div>
+			<!-- перемотка: тянуть ползунок -->
+			<div class="seek px">
+				<input
+					type="range"
+					min="0"
+					max={Math.max(1, Math.floor(audioState.duration))}
+					step="1"
+					aria-label="seek"
+					disabled={!loaded}
+					value={Math.floor(audioState.position)}
+					style="--pos: {pos}%"
+					oninput={(e) => {
+						const v = +e.currentTarget.value;
+						audio.seek(v);
+						audioState.position = v;
+					}}
+				/>
+				<span class="time" data-testid="time">{fmt(audioState.position)} / {fmt(audioState.duration)}</span>
+			</div>
 			<div class="bars" aria-hidden="true">
 				{#each { length: 12 } as _, i (i)}<div class:vu={playing} style="animation-delay: {((i * 37) % 9) * 0.08}s"></div>{/each}
 			</div>
@@ -244,14 +266,59 @@
 		white-space: nowrap;
 		text-transform: uppercase;
 	}
-	.prog {
-		margin-top: 5px;
-		height: 3px;
-		background: rgba(228, 255, 58, 0.15);
+	.seek {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 2px;
 	}
-	.prog > div {
-		height: 100%;
+	/* тонкая «плёнка» с квадратным бегунком — в духе 8-бит */
+	.seek input {
+		flex: 1;
+		min-width: 0;
+		height: 28px;
+		margin: 0;
+		background: transparent;
+		appearance: none;
+		-webkit-appearance: none;
+		cursor: pointer;
+	}
+	.seek input:disabled {
+		cursor: default;
+		opacity: 0.5;
+	}
+	.seek input::-webkit-slider-runnable-track {
+		height: 4px;
+		background: linear-gradient(90deg, #e4ff3a var(--pos), rgba(228, 255, 58, 0.18) var(--pos));
+	}
+	.seek input::-moz-range-track {
+		height: 4px;
+		background: linear-gradient(90deg, #e4ff3a var(--pos), rgba(228, 255, 58, 0.18) var(--pos));
+	}
+	.seek input::-webkit-slider-thumb {
+		-webkit-appearance: none;
+		width: 10px;
+		height: 14px;
+		margin-top: -5px;
 		background: #e4ff3a;
+		border: 0;
+		border-radius: 0;
+	}
+	.seek input::-moz-range-thumb {
+		width: 10px;
+		height: 14px;
+		background: #e4ff3a;
+		border: 0;
+		border-radius: 0;
+	}
+	.seek input:focus-visible {
+		outline: 2px dashed var(--acid);
+		outline-offset: 2px;
+	}
+	.time {
+		font-size: 14px;
+		color: #b9cc3a;
+		white-space: nowrap;
 	}
 	.bars {
 		margin-top: 6px;

@@ -14,11 +14,13 @@ interface Settings {
 	musicVolume: number; // 0..1
 	sfxVolume: number; // 0..1
 	motion: MotionPreference;
+	/** версия шкалы громкости: 2 — после выравнивания треков (2026-12-06) */
+	volScale?: number;
 }
 
 const defaults: Settings = {
 	muted: false,
-	musicVolume: 0.22, // осторожная громкость по умолчанию (~20%)
+	musicVolume: 0.5, // громкие треки приглушаются выравниванием, поэтому 50% звучит как прежние ~20%
 	sfxVolume: 0.7,
 	motion: 'system'
 };
@@ -27,7 +29,11 @@ function load(): Settings {
 	if (!browser) return { ...defaults };
 	try {
 		const raw = localStorage.getItem(KEY);
-		return raw ? { ...defaults, ...JSON.parse(raw) } : { ...defaults };
+		if (!raw) return { ...defaults, volScale: 2 };
+		const s = { ...defaults, ...JSON.parse(raw) } as Settings;
+		// старая шкала громкости (до выравнивания треков) — начинаем с новой громкости по умолчанию
+		if (s.volScale !== 2) Object.assign(s, { musicVolume: defaults.musicVolume, volScale: 2 });
+		return s;
 	} catch {
 		return { ...defaults };
 	}
