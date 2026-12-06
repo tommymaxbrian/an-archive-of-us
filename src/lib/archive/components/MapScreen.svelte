@@ -1,122 +1,561 @@
-<!-- Карта «JULY IN VALENCIA»: каждая точка — отдельная история; клуб открывается тропинкой GO OUT -->
+<!--
+	Карта GO OUT «JULY IN VALENCIA» в стиле карты из игры: настоящие улицы Валенсии (OpenStreetMap,
+	картинка — scripts/gta-map.mjs), метки баров, клубов и поездок (content/archive/map.json → places).
+	Карту можно таскать и приближать (мышь, колесо, пальцы, кнопки + −). Клик по метке — карточка места
+	и «метка маршрута». Справа — легенда со списком мест.
+-->
 <script lang="ts">
-	import { img, pins, texts } from '../data.ts';
-	import { openPin, toArchive, ui } from '../state.svelte.ts';
+	import { gtaMap, mapAspect, places, texts } from '../data.ts';
+	import { toArchive } from '../state.svelte.ts';
+
+	type Kind = 'bar' | 'club' | 'trip';
+	const KIND: Record<Kind, { label: string; color: string; icon: string }> = {
+		bar: { label: 'BAR', color: '#f5c518', icon: 'M5 5h14l-6 7v5h3v2H8v-2h3v-5z' },
+		club: { label: 'CLUB', color: '#d94fb0', icon: 'M10 17.5a3 3 0 1 1-2-2.83V5.5l10-2v11a3 3 0 1 1-2-2.83V7.2l-6 1.2z' },
+		trip: { label: 'TRIP', color: '#5aa9e6', icon: 'M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z' }
+	};
+
+	let vp: HTMLDivElement;
+	let size = $state({ w: 1, h: 1 });
+	// вид: масштаб относительно «заполнить экран» и сдвиг центра (в долях карты)
+	let z = $state(1);
+	let cx = $state(0.5);
+	let cy = $state(0.5);
+	let sel = $state<string | null>(null);
+	let waypoint = $state<string | null>(null);
+	let legend = $state(false);
+	const cur = $derived(places.find((p) => p.id === sel));
+
+	// размер карты на экране при z = 1: закрывает весь экран (как пауза-карта в игре)
+	const base = $derived(Math.max(size.w / mapAspect, size.h));
+	const mh = $derived(base * z);
+	const mw = $derived(mh * mapAspect);
+	// не даём утащить карту за край
+	function clamp() {
+		const hx = size.w / mw / 2;
+		const hy = size.h / mh / 2;
+		cx = hx >= 0.5 ? 0.5 : Math.min(1 - hx, Math.max(hx, cx));
+		cy = hy >= 0.5 ? 0.5 : Math.min(1 - hy, Math.max(hy, cy));
+	}
+	const tx = $derived(size.w / 2 - cx * mw);
+	const ty = $derived(size.h / 2 - cy * mh);
+
+	function zoomBy(k: number, px = size.w / 2, py = size.h / 2) {
+		// точка под курсором остаётся на месте
+		const mx = (px - tx) / mw;
+		const my = (py - ty) / mh;
+		z = Math.min(5, Math.max(1, z * k));
+		const nh = base * z;
+		const nw = nh * mapAspect;
+		cx = mx - (px - size.w / 2) / nw;
+		cy = my - (py - size.h / 2) / nh;
+		clamp();
+	}
+	function focus(id: string) {
+		const p = places.find((q) => q.id === id);
+		if (!p) return;
+		sel = id;
+		if (z < 2) z = 2;
+		cx = p.x / 100;
+		cy = p.y / 100;
+		clamp();
+	}
+
+	$effect(() => {
+		const ro = new ResizeObserver(() => {
+			size = { w: vp.clientWidth || 1, h: vp.clientHeight || 1 };
+			clamp();
+		});
+		ro.observe(vp);
+		return () => ro.disconnect();
+	});
+
+	// перетаскивание и щипок
+	const pts = new Map<number, { x: number; y: number }>();
+	let moved = 0;
+	let pinch = 0;
+	function down(e: PointerEvent) {
+		pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		moved = 0;
+		if (pts.size === 2) {
+			const [a, b] = [...pts.values()];
+			pinch = Math.hypot(a.x - b.x, a.y - b.y);
+		}
+	}
+	function move(e: PointerEvent) {
+		const p = pts.get(e.pointerId);
+		if (!p) return;
+		const dx = e.clientX - p.x;
+		const dy = e.clientY - p.y;
+		p.x = e.clientX;
+		p.y = e.clientY;
+		if (pts.size === 2) {
+			const [a, b] = [...pts.values()];
+			const d = Math.hypot(a.x - b.x, a.y - b.y);
+			if (pinch) zoomBy(d / pinch, (a.x + b.x) / 2 - vp.getBoundingClientRect().left, (a.y + b.y) / 2 - vp.getBoundingClientRect().top);
+			pinch = d;
+			moved += 10;
+			return;
+		}
+		moved += Math.abs(dx) + Math.abs(dy);
+		if (moved > 4) {
+			// начинаем тащить — перехватываем указатель (до этого клики по меткам работают как обычно)
+			if (!vp.hasPointerCapture(e.pointerId)) vp.setPointerCapture(e.pointerId);
+			cx -= dx / mw;
+			cy -= dy / mh;
+			clamp();
+		}
+	}
+	function up(e: PointerEvent) {
+		pts.delete(e.pointerId);
+		if (pts.size < 2) pinch = 0;
+	}
+	function wheel(e: WheelEvent) {
+		e.preventDefault();
+		const r = vp.getBoundingClientRect();
+		zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+	}
+	$effect(() => {
+		vp.addEventListener('wheel', wheel, { passive: false });
+		return () => vp.removeEventListener('wheel', wheel);
+	});
+	function key(e: KeyboardEvent) {
+		const step = 60;
+		const m: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+		if (m[e.key]) {
+			e.preventDefault();
+			cx += m[e.key][0] / mw;
+			cy += m[e.key][1] / mh;
+			clamp();
+		} else if (e.key === '+' || e.key === '=') zoomBy(1.3);
+		else if (e.key === '-') zoomBy(1 / 1.3);
+	}
+	// клик по метке не считается, если карту тащили
+	const pick = (id: string) => {
+		if (moved > 4) return;
+		sel = sel === id ? null : id;
+	};
 </script>
 
-<div class="screen map">
-	<div class="dots-sea"></div>
-	<svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
-		<path d="M0 20 C 18 24, 30 12, 48 18 S 68 32, 78 26" fill="none" stroke="#E4FF3A" stroke-width=".6" stroke-dasharray="1.2 .8" />
-		<path d="M4 0 L 28 62 M 0 42 L 78 34 M 40 0 L 54 62 M 10 56 L 76 6 M 60 0 L 66 62 M 0 10 L 78 16" fill="none" stroke="#3a3a3a" stroke-width=".3" />
-		<circle cx="44" cy="34" r="10" fill="none" stroke="#3a3a3a" stroke-width=".3" />
-	</svg>
-	<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 40%; color: #7b5cff; opacity: 0.45; overflow: hidden"><div class="terrain"></div></div>
-	<div class="head">
-		<button class="opt btn-line" style="background: #050505" onclick={toArchive}>← ARCHIVE</button>
-		<h1 class="dot glitch title">{texts.map.title}</h1>
+<div class="screen gta">
+	<!-- карта-«приложение»: тащится мышью/пальцем, стрелки двигают; метки внутри — настоящие кнопки -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<div
+		class="vp"
+		bind:this={vp}
+		role="application"
+		aria-label="карта Валенсии: тащи мышью или пальцем, колесо или щипок — приблизить, стрелки — двигать"
+		tabindex="0"
+		onpointerdown={down}
+		onpointermove={move}
+		onpointerup={up}
+		onpointercancel={up}
+		onkeydown={key}
+	>
+		<div class="world" style="width: {mw}px; height: {mh}px; transform: translate({tx}px, {ty}px)">
+			<img src={gtaMap} alt="" draggable="false" />
+			{#each places as p (p.id)}
+				{@const k = KIND[p.kind]}
+				<button
+					class="blip"
+					class:on={sel === p.id}
+					data-place={p.id}
+					style="left: {p.x}%; top: {p.y}%; --c: {k.color}"
+					aria-label="{p.name} — {k.label}"
+					onclick={() => pick(p.id)}
+				>
+					<span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={k.icon} /></svg></span>
+					{#if p.arrow}<span class="arrow {p.arrow}" aria-hidden="true">➜</span>{/if}
+					<span class="name">{p.name}</span>
+					{#if waypoint === p.id}<span class="wp" aria-hidden="true"></span>{/if}
+				</button>
+			{/each}
+		</div>
 	</div>
-	<div class="px sea" aria-hidden="true">/// MEDITERRANEAN ///</div>
-	{#each pins as p (p.id)}
-		{@const locked = p.id === 'club' && !ui.unlocked.includes('club')}
-		{@const seen = ui.pins.includes(p.id)}
-		<button class="pop ico pin" data-pin={p.id} style="left: {p.x}%; top: {p.y}%" onclick={() => openPin(p.id)}>
-			<div class="pin-strip" style:background={seen ? '#E4FF3A' : '#E8E8E8'}><span class="px">{p.label}</span><span class="px">{locked ? 'LOCKED' : seen ? 'SEEN' : '▶'}</span></div>
-			<div class="ht frame" style="height: 90px"><img src={img(p.img)} alt="" class="ph" /></div>
-		</button>
-	{/each}
-	<div class="hand note">{texts.map.note}</div>
+
+	<!-- интерфейс поверх карты -->
+	<div class="top">
+		<button class="gbtn" onclick={toArchive}>← ARCHIVE</button>
+		<h1 class="title">{texts.map.title}</h1>
+	</div>
+	<div class="note">{texts.map.note}</div>
+
+	<button class="gbtn legend-toggle" aria-expanded={legend} onclick={() => (legend = !legend)}>LEGEND</button>
+	<aside class="legend" class:open={legend} aria-label="легенда карты">
+		<div class="lh">LEGEND</div>
+		{#each Object.entries(KIND) as [kind, k] (kind)}
+			<div class="lk"><span class="dot sm" style="--c: {k.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={k.icon} /></svg></span>{k.label}</div>
+			{#each places.filter((p) => p.kind === kind) as p (p.id)}
+				<button class="li" class:on={sel === p.id} onclick={() => focus(p.id)}>{p.name}</button>
+			{/each}
+		{/each}
+	</aside>
+
+	{#if cur}
+		{@const k = KIND[cur.kind]}
+		<div class="card" role="status" data-testid="place-card">
+			<div class="ck" style="background: {k.color}">{k.label}</div>
+			<div class="cn">{cur.name}</div>
+			<div class="cb">
+				<button class="gbtn" onclick={() => (waypoint = waypoint === cur.id ? null : cur.id)}>{waypoint === cur.id ? 'REMOVE WAYPOINT' : 'SET WAYPOINT'}</button>
+				<button class="gbtn" aria-label="закрыть" onclick={() => (sel = null)}>✕</button>
+			</div>
+		</div>
+	{/if}
+
+	<div class="zoom">
+		<button class="gbtn" aria-label="приблизить" onclick={() => zoomBy(1.4)}>+</button>
+		<button class="gbtn" aria-label="отдалить" onclick={() => zoomBy(1 / 1.4)}>−</button>
+	</div>
+	<div class="osm">© OpenStreetMap contributors</div>
 </div>
 
 <style>
-	.map {
-		background-color: #050505;
-		background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-		background-size: 40px 40px;
+	.gta {
+		--g-font: 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+		--g-panel: rgba(8, 10, 12, 0.78);
+		--g-fg: #f2f2f2;
+		--g-acc: #d94fb0;
+		background: #2b3134;
+		overflow: hidden;
+		font-family: var(--g-font);
+		color: var(--g-fg);
 	}
-	.dots-sea {
+	.vp {
 		position: absolute;
-		right: 0;
+		inset: 0;
+		touch-action: none;
+		cursor: grab;
+		outline: none;
+	}
+	.vp:active {
+		cursor: grabbing;
+	}
+	.vp:focus-visible {
+		box-shadow: inset 0 0 0 2px var(--g-acc);
+	}
+	.world {
+		position: absolute;
+		left: 0;
 		top: 0;
-		bottom: 0;
-		width: 22%;
-		background: radial-gradient(circle, rgba(62, 240, 255, 0.35) 1px, transparent 1.6px) 0 0 / 6px 6px;
+		transform-origin: 0 0;
 	}
-	.head {
+	.world img {
+		width: 100%;
+		height: 100%;
+		display: block;
+		user-select: none;
+		pointer-events: none;
+	}
+	/* затемнение по краям, как у карты в меню паузы */
+	.gta::after {
+		content: '';
 		position: absolute;
-		top: 20px;
-		left: 24px;
+		inset: 0;
+		pointer-events: none;
+		background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+		z-index: 1;
+	}
+	.blip {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		background: none;
+		border: 0;
+		color: var(--g-fg);
+		cursor: pointer;
+		/* кликабельная зона больше значка */
+		min-width: 44px;
+		min-height: 44px;
+		justify-content: flex-start;
+	}
+	.dot {
+		flex: none;
+		width: 26px;
+		height: 26px;
+		margin-left: 9px;
+		border-radius: 50%;
+		background: var(--c);
+		border: 2px solid #0b0b0b;
+		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.6);
+		display: grid;
+		place-items: center;
+	}
+	.dot svg {
+		width: 16px;
+		height: 16px;
+		fill: #fff;
+		filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5));
+	}
+	.dot.sm {
+		width: 20px;
+		height: 20px;
+		margin: 0 8px 0 0;
+	}
+	.dot.sm svg {
+		width: 12px;
+		height: 12px;
+	}
+	.name {
+		padding: 2px 6px;
+		background: var(--g-panel);
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		text-shadow: 0 1px 0 #000;
+	}
+	.blip.on .dot {
+		outline: 3px solid #fff;
+		outline-offset: 1px;
+	}
+	.blip.on .name {
+		background: var(--c);
+		color: #0b0b0b;
+		text-shadow: none;
+	}
+	.blip:focus-visible .dot {
+		outline: 3px solid var(--g-acc);
+	}
+	.arrow {
+		position: absolute;
+		left: 13px;
+		font-size: 26px;
+		color: #ff3b30;
+		text-shadow: 0 0 3px #000;
+		pointer-events: none;
+	}
+	.arrow.up {
+		top: -30px;
+		transform: rotate(-110deg);
+	}
+	.arrow.right {
+		left: 40px;
+		top: 18px;
+		transform: rotate(25deg);
+	}
+	/* метка маршрута — розовый маркер над местом */
+	.wp {
+		position: absolute;
+		left: 12px;
+		top: -26px;
+		width: 18px;
+		height: 18px;
+		background: var(--g-acc);
+		border: 2px solid #fff;
+		border-radius: 50% 50% 50% 0;
+		transform: rotate(-45deg);
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+	}
+	@media (hover: hover) {
+		.blip:hover .name {
+			background: var(--c);
+			color: #0b0b0b;
+			text-shadow: none;
+		}
+		.li:hover,
+		.gbtn:hover {
+			background: #fff;
+			color: #0b0b0b;
+		}
+	}
+
+	.top {
+		position: absolute;
+		top: 18px;
+		left: 20px;
 		z-index: 95;
 		display: flex;
 		align-items: center;
-		gap: 20px;
+		gap: 18px;
 	}
 	.title {
 		margin: 0;
-		font-size: 46px;
+		font-size: 44px;
 		line-height: 1;
 		font-weight: 900;
+		font-style: italic;
+		letter-spacing: 0.01em;
+		text-transform: uppercase;
+		color: #fff;
+		-webkit-text-stroke: 1.5px #000;
+		text-shadow: 3px 3px 0 #000;
 	}
-	.sea {
-		position: absolute;
-		right: 5%;
-		top: 44%;
-		z-index: 92;
-		font-size: 22px;
-		color: #3ef0ff;
-		transform: rotate(-90deg);
+	.gbtn {
+		min-height: 44px;
+		min-width: 44px;
+		padding: 6px 14px;
+		background: var(--g-panel);
+		color: var(--g-fg);
+		border: 0;
+		font-family: var(--g-font);
+		font-size: 15px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		cursor: pointer;
 	}
-	.pin {
-		position: absolute;
-		z-index: 94;
-		width: 150px;
-		padding: 0;
-		background: #050505;
-		border: 1px solid #e8e8e8;
-		color: #e8e8e8;
-		text-align: left;
-	}
-	.pin-strip {
-		height: 18px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0 6px;
-		color: #050505;
-		font-size: 14px;
-	}
-	.pin img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		display: block;
+	.gbtn:focus-visible,
+	.li:focus-visible {
+		outline: 2px solid var(--g-acc);
+		outline-offset: 2px;
 	}
 	.note {
 		position: absolute;
-		left: 26px;
-		bottom: 22px;
-		z-index: 94;
-		font-size: 22px;
+		left: 22px;
+		top: 76px;
+		z-index: 95;
+		font-family: var(--font-hand, cursive);
+		font-size: 24px;
 		color: #e4ff3a;
+		text-shadow: 0 2px 4px #000;
+		pointer-events: none;
+	}
+	.legend-toggle {
+		display: none;
+	}
+	.legend {
+		position: absolute;
+		right: 18px;
+		top: 18px;
+		z-index: 95;
+		width: 190px;
+		max-height: calc(100% - 120px);
+		overflow-y: auto;
+		background: var(--g-panel);
+		padding: 10px 10px 12px;
+	}
+	.lh {
+		font-size: 18px;
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		padding: 0 0 8px;
+		border-bottom: 2px solid #fff;
+		margin-bottom: 8px;
+	}
+	.lk {
+		display: flex;
+		align-items: center;
+		margin: 10px 0 4px;
+		font-size: 14px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		color: #bfc5c8;
+	}
+	.li {
+		display: block;
+		width: 100%;
+		min-height: 32px;
+		padding: 4px 8px 4px 28px;
+		background: transparent;
+		color: var(--g-fg);
+		border: 0;
+		text-align: left;
+		font-family: var(--g-font);
+		font-size: 15px;
+		font-weight: 700;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+	.li.on {
+		background: #fff;
+		color: #0b0b0b;
+	}
+	.card {
+		position: absolute;
+		left: 20px;
+		bottom: 26px;
+		z-index: 95;
+		width: min(320px, calc(100% - 40px));
+		background: var(--g-panel);
+		border-left: 4px solid #fff;
+	}
+	.ck {
+		display: inline-block;
+		padding: 2px 8px;
+		color: #0b0b0b;
+		font-weight: 900;
+		font-size: 13px;
+		letter-spacing: 0.1em;
+	}
+	.cn {
+		padding: 6px 12px 2px;
+		font-size: 30px;
+		font-weight: 900;
+		font-style: italic;
+		text-transform: uppercase;
+	}
+	.cb {
+		display: flex;
+		gap: 6px;
+		padding: 6px 10px 10px;
+	}
+	.cb .gbtn {
+		background: rgba(255, 255, 255, 0.12);
+	}
+	.zoom {
+		position: absolute;
+		right: 18px;
+		bottom: 34px;
+		z-index: 95;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.zoom .gbtn {
+		font-size: 22px;
+		padding: 0;
+	}
+	.osm {
+		position: absolute;
+		right: 18px;
+		bottom: 8px;
+		z-index: 95;
+		font-size: 11px;
+		color: #c9cfd2;
+		text-shadow: 0 1px 2px #000;
 	}
 	@media (max-width: 900px) {
 		.title {
 			font-size: 26px;
 		}
-		.head {
-			left: 12px;
+		.top {
+			left: 10px;
+			top: 10px;
 			gap: 10px;
 		}
-		.pin {
-			width: 110px;
-			transform: translateX(-20%);
+		.note {
+			left: 12px;
+			top: 62px;
+			font-size: 20px;
 		}
-		.pin .frame {
-			height: 64px !important;
+		.legend-toggle {
+			display: block;
+			position: absolute;
+			right: 10px;
+			top: 10px;
+			z-index: 96;
 		}
-		.note,
-		.sea {
+		.legend {
 			display: none;
+			top: 62px;
+			right: 10px;
+		}
+		.legend.open {
+			display: block;
+		}
+		.zoom {
+			right: 10px;
+		}
+		.card {
+			left: 10px;
+			bottom: 22px;
 		}
 	}
 </style>

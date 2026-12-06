@@ -1,6 +1,105 @@
 {
-	"$comment": "Карта VALENCIA.map: пины. x, y — положение в процентах. id — история из stories.json (или club — 3D-клуб).",
-	"pins": [
+	"$comment": "Карта GO OUT (VALENCIA.map) в стиле игровой карты. view — кадр карты (широта/долгота), по нему scripts/gta-map.mjs рисует static/media/map/valencia-gta.svg из OpenStreetMap. places — места «куда пойти тусить»: kind bar | club | trip, lat/lon — где стоит метка; from: osm — найдено в OpenStreetMap по названию, author — по отметке автора на её картинке. arrow — стрелка направления (up/right) для поездок.",
+	"view": {
+		"w": -0.432,
+		"e": -0.299,
+		"s": 39.4404,
+		"n": 39.5034
+	},
+	"places": [
+		{
+			"id": "del-mundo",
+			"name": "del mundo",
+			"kind": "bar",
+			"lat": 39.4871,
+			"lon": -0.3882,
+			"from": "osm"
+		},
+		{
+			"id": "indiana",
+			"name": "indiana",
+			"kind": "club",
+			"lat": 39.4658,
+			"lon": -0.3801,
+			"from": "author"
+		},
+		{
+			"id": "hannya",
+			"name": "hannya",
+			"kind": "bar",
+			"lat": 39.4621,
+			"lon": -0.3744,
+			"from": "author"
+		},
+		{
+			"id": "st-patrick",
+			"name": "st. patrick",
+			"kind": "bar",
+			"lat": 39.4683,
+			"lon": -0.3665,
+			"from": "osm"
+		},
+		{
+			"id": "fatalist",
+			"name": "fatalist",
+			"kind": "bar",
+			"lat": 39.466,
+			"lon": -0.3678,
+			"from": "osm"
+		},
+		{
+			"id": "volga",
+			"name": "volga",
+			"kind": "club",
+			"lat": 39.47,
+			"lon": -0.3582,
+			"from": "author"
+		},
+		{
+			"id": "dia-noche",
+			"name": "dia noche",
+			"kind": "club",
+			"lat": 39.47,
+			"lon": -0.3499,
+			"from": "author"
+		},
+		{
+			"id": "charlotte",
+			"name": "charlotte",
+			"kind": "club",
+			"lat": 39.4595,
+			"lon": -0.3243,
+			"from": "author"
+		},
+		{
+			"id": "spook",
+			"name": "spook",
+			"kind": "club",
+			"lat": 39.443,
+			"lon": -0.3358,
+			"from": "author"
+		},
+		{
+			"id": "barcelona",
+			"name": "barcelona",
+			"kind": "trip",
+			"lat": 39.4995,
+			"lon": -0.3249,
+			"arrow": "up",
+			"from": "author"
+		},
+		{
+			"id": "ibiza",
+			"name": "ibiza",
+			"kind": "trip",
+			"lat": 39.4801,
+			"lon": -0.3057,
+			"arrow": "right",
+			"from": "author"
+		}
+	],
+	"$storyPins": "Прежние точки-истории. Убраны с карты по решению автора (2026-12-06: «только новые места»); истории целы, вернуть точку — перенести её в pins.",
+	"storyPins": [
 		{
 			"id": "v_station",
 			"label": "STATION",
@@ -36,5 +135,6 @@
 			"x": 56,
 			"y": 14
 		}
-	]
+	],
+	"pins": []
 }

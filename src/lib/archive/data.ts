@@ -81,6 +81,15 @@ export interface Pin {
 	x: number;
 	y: number;
 }
+/** Место на карте GO OUT (content/archive/map.json → places) */
+export interface Place {
+	id: string;
+	name: string;
+	kind: 'bar' | 'club' | 'trip';
+	lat: number;
+	lon: number;
+	arrow?: 'up' | 'right';
+}
 export interface Npc {
 	name: string;
 	friend?: boolean;
@@ -112,6 +121,16 @@ export const roomIcon = embeds.room ? { ...iconsJson.extra.room, img: media('med
 /** 3D-кольцо «tausend seelen»: открывается кнопкой подарка в финале */
 export const ringPage = embeds.ring ? { src: media('media/tausend-seelen/index.html'), title: 'tausend seelen — кольцо' } : null;
 export const pins = mapJson.pins as Pin[];
+/** Карта GO OUT: кадр (широта/долгота) и места; x, y — проценты на картинке карты */
+export const mapView = mapJson.view;
+export const places = (mapJson.places as Place[]).map((p) => ({
+	...p,
+	x: ((p.lon - mapView.w) / (mapView.e - mapView.w)) * 100,
+	y: ((mapView.n - p.lat) / (mapView.n - mapView.s)) * 100
+}));
+export const gtaMap = media('media/map/valencia-gta.svg');
+/** ширина / высота карты — так же, как считает scripts/gta-map.mjs */
+export const mapAspect = ((mapView.e - mapView.w) * Math.cos((((mapView.s + mapView.n) / 2) * Math.PI) / 180)) / (mapView.n - mapView.s);
 export const npcs = clubJson.npcs as Record<string, Npc>;
 export const stations = radioJson.stations as Station[];
 export const sprite = consoleJson.sprite as string[];

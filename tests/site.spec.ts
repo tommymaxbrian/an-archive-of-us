@@ -53,25 +53,25 @@ test.describe('Заставка и первая история', () => {
 });
 
 test.describe('Экраны', () => {
-	test('карта: история станции даёт билет и возвращает на карту', async ({ page }) => {
+	test('карта GO OUT: улицы Валенсии, бары и клубы, карточка места и метка маршрута', async ({ page }) => {
 		await passIntro(page);
 		await choosePath(page, /GO OUT/i);
 		await page.locator('[data-icon="map"]').click();
-		await expect(page.getByRole('heading', { name: 'JULY IN VALENCIA' })).toBeVisible();
-		await page.locator('[data-pin="v_station"]').click();
-		await page.getByTestId('next').click();
-		await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toContainText('VLC TICKET');
-		await page.getByTestId('back').click();
-		await expect(page.locator('[data-pin="v_station"]')).toContainText('SEEN');
-	});
-
-	test('карта: мультсцен в историях больше нет (они в телевизоре комнаты)', async ({ page }) => {
-		await passIntro(page);
-		await choosePath(page, /GO OUT/i);
-		await page.locator('[data-icon="map"]').click();
-		await page.locator('[data-pin="v_flat"]').click();
-		await expect(page.getByText('[Квартира. Утро после. Ваш текст.]')).toBeVisible();
-		await expect(page.locator('[data-cartoon]')).toHaveCount(0);
+		// картинка карты загрузилась
+		await expect.poll(() => page.locator('.world img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		await expect(page.locator('[data-place]')).toHaveCount(11);
+		await expect(page.locator('[data-pin]')).toHaveCount(0); // прежних точек-историй на карте нет
+		// место из легенды: карта наезжает, открывается карточка
+		const legend = page.getByRole('button', { name: 'LEGEND' });
+		if (await legend.isVisible()) await legend.click();
+		await page.locator('.legend').getByRole('button', { name: 'spook' }).click();
+		const card = page.getByTestId('place-card');
+		await expect(card).toContainText('spook');
+		await expect(card).toContainText('CLUB');
+		await card.getByRole('button', { name: 'SET WAYPOINT' }).click();
+		await expect(page.locator('[data-place="spook"] .wp')).toHaveCount(1);
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+		await expect(page.locator('[data-icon="map"]')).toBeVisible();
 	});
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {

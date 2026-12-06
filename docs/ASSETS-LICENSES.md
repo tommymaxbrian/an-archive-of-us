@@ -73,3 +73,7 @@ OFL разрешает свободно использовать и встраи
 | Файл | Автор | Лицензия | Ссылка на источник | Дата добавления |
 |---|---|---|---|---|
 | `static/sounds/…` | … | CC0 / CC-BY / … | … | ГГГГ-ММ-ДД |
+
+## Карта Валенсии (OpenStreetMap)
+
+`static/media/map/valencia-gta.svg` нарисована по данным OpenStreetMap: © участники OpenStreetMap, лицензия ODbL (https://www.openstreetmap.org/copyright). Подпись «© OpenStreetMap contributors» показывается на карте. Собрана скриптом `scripts/gta-map.mjs` (2026-12-06).
