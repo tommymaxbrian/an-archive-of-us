@@ -1,0 +1,17 @@
+﻿# ОТКРЫТЬ АРХИВ одним щелчком (для автора): если локальный сервер не запущен — запускает его
+# в свёрнутом окне на постоянном адресе http://localhost:5173/, ждёт и открывает браузер.
+# Если уже запущен — просто открывает страницу. Ярлык на рабочем столе ведёт сюда через «Открыть архив.cmd».
+$root = Split-Path $PSScriptRoot
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+$url = 'http://localhost:5173/'
+function Test-Up { [bool](Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue) }
+
+if (-not (Test-Up)) {
+	Write-Host 'Запускаю архив... (первый раз — до минуты)'
+	# отдельное свёрнутое окно = сервер; закрыть его = выключить архив
+	Start-Process cmd.exe -WorkingDirectory $root -WindowStyle Minimized -ArgumentList '/k', 'title AN ARCHIVE OF US - server (keep open) && npm.cmd run dev -- --port 5173 --strictPort'
+	$t = 0
+	while (-not (Test-Up) -and $t -lt 120) { Start-Sleep -Milliseconds 500; $t++ }
+	if (-not (Test-Up)) { Write-Host 'Не получилось запустить. Открой свёрнутое окно «server» и покажи его Claude.'; Read-Host 'Enter — закрыть'; exit 1 }
+}
+Start-Process $url
