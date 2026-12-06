@@ -36,3 +36,8 @@ content/radio/*.jpg
 content/radio/_*
 static/media/tapes/
 src/lib/archive/tapes.generated.json
+
+# Исходники персонажей мультсцен (личные оригиналы автора; вырезанные PNG — в static/media/characters/)
+content/south park/
+# Служебные превью при вырезании персонажей
+static/media/characters/_*

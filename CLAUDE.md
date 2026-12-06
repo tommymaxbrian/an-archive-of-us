@@ -20,7 +20,7 @@
 3. **Стабильно.** Точные версии, `package-lock.json`, `npm ci`. Без обновлений «на всякий случай», без beta.
 4. **Модульно.** Глава, игра, анимация, звук — отдельные модули. Новое добавляется без переписывания старого.
 5. **Данные отдельно от кода.** Тексты, воспоминания, пасхалки, плейлист — в `content/*.json`.
-6. **Централизованные системы.** Состояние архива — `#lib/archive/state.svelte.ts`; 3D и игры — `#lib/archive/engines/` через `Engine.svelte`; звук — `#lib/audio/audio.svelte.ts`; секреты — `#lib/easter-eggs/engine.svelte.ts` + `content/easter-eggs/eggs.json`; GSAP — `#lib/animations/gsap.ts`; переходы — `page-transition.ts`.
+6. **Централизованные системы.** Состояние архива — `#lib/archive/state.svelte.ts`; 3D и игры — `#lib/archive/engines/` через `Engine.svelte`; звук — `#lib/audio/audio.svelte.ts`; секреты — `#lib/easter-eggs/engine.svelte.ts` + `content/easter-eggs/eggs.json`; GSAP — `#lib/animations/gsap.ts`; переходы — `page-transition.ts`; мультсцены с персонажами — `#lib/cartoon/` + `content/cartoon/*.json` (→ `docs/CARTOON-GUIDE.md`).
 7. **Честность.** Не сообщать об успешных тестах без запуска. Не скрывать проблем. Не обещать «вечную» работу.
 
 ## 4. Гибкость дизайна и структуры
@@ -81,7 +81,8 @@ PowerShell может не видеть Node после установки: `$en
 | `docs/DECISIONS.md` | Утверждённые решения и открытые вопросы |
 | `docs/TASKS.md` | Сделано / в работе / дальше |
 | `docs/USER-GUIDE.md` | Инструкция для пользователя |
+| `docs/CARTOON-GUIDE.md` | Мультсцены (бумажная перекладка): персонажи, сценарий, как править и добавлять |
 | `docs/MEDIA-GUIDE.md`, `EASTER-EGGS.md`, `OFFLINE-GUIDE.md`, `BACKUP-GUIDE.md`, `DEVELOPMENT-GUIDE.md`, `ASSETS-LICENSES.md` | Справочники по темам |
 | `.claude/rules/` | Правила: код, дизайн, медиа, доступность, тесты, порядок работы |
-| `.claude/skills/` | Сценарии: add-memory, add-chapter (новая история/сцена), add-easter-egg, add-game |
+| `.claude/skills/` | Сценарии: add-memory, add-chapter (новая история/сцена), add-easter-egg, add-game, add-cartoon (мультсцены) |
 | `.claude/agents/` | Агенты-специалисты |
