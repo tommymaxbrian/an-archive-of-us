@@ -18,6 +18,9 @@ test('балкон: камера листает файлы, видео крут�
 	const cnt = page.locator('#cnt');
 	await expect(cnt).toHaveText('1/10');
 
+	// экран натянут на стекло фото камеры (перспектива)
+	expect(await page.locator('#lcd').evaluate((e) => getComputedStyle(e).transform.startsWith('matrix3d'))).toBe(true);
+
 	// обычной прокрутки нет, на экране один кадр
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
 	await expect(page.locator('.frame.cur')).toHaveCount(1);
@@ -26,10 +29,10 @@ test('балкон: камера листает файлы, видео крут�
 	const vid = page.locator('.frame.cur video');
 	await expect.poll(() => vid.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0), { timeout: 10000 }).toBe(true);
 
-	// листание: колесо (на телефоне — кнопка камеры), стрелки, Home/End
+	// листание: колесо (на телефоне — крупная кнопка под камерой), стрелки, Home/End
 	const box = await page.locator('.lcd').boundingBox();
 	if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	if (test.info().project.name === 'mobile') await page.getByRole('button', { name: 'next file' }).first().click();
+	if (test.info().project.name === 'mobile') await page.locator('.m-next').click();
 	else await page.mouse.wheel(0, 120);
 	await expect(cnt).toHaveText('2/10');
 	await page.waitForTimeout(700);

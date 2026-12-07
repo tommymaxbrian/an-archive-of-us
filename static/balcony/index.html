@@ -7,7 +7,8 @@
 <!-- BALCONY v4 — режим просмотра старой компактной цифровой камеры (docs/BALCONY.md, D-025).
      На экране камеры по одному кадру: фото или видео (видео без звука, по кругу, пока не перелистнёшь).
      Колесо / стрелки / свайп / кнопки камеры — следующий или предыдущий файл.
-     Список файлов — массив MEDIA внизу. Медиа: ../media/balcony/. Шрифт экрана: ../fonts/vt323 (OFL). -->
+     Список файлов — массив MEDIA внизу. Медиа: ../media/balcony/. Шрифт экрана: ../fonts/vt323 (OFL).
+     Корпус — вырезанное фото Canon IXUS 70 (camera.webp, public domain, D-026); экран натянут на его стекло (GLASS). -->
 <style>
 @font-face { font-family: 'VT323'; src: url('../fonts/vt323-latin-400-normal.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'Plex Mono'; font-weight: 500; src: url('../fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); }
@@ -17,7 +18,7 @@
 	--osd: #f2f4ee; --osd-g: #7cf07a; --osd-y: #ffd75e; --red: #ff4b3e;
 	--ease: cubic-bezier(.65,0,.35,1); --out: cubic-bezier(.2,.8,.2,1);
 	/* размер камеры: влезает и по ширине, и по высоте */
-	--camW: min(1000px, 94vw, calc((100vh - 70px) * 1.62), calc((100svh - 70px) * 1.62));
+	--camW: min(1120px, 94vw, calc((100vh - 70px) * 1.485), calc((100svh - 70px) * 1.485));
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
@@ -35,24 +36,16 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 .back { position: fixed; left: 18px; top: 14px; z-index: 5; color: #6d7172; text-decoration: none; letter-spacing: .14em; text-transform: uppercase; padding: 8px 4px; }
 @media (hover: hover) { .back:hover { color: #cfd1cf; } }
 
-/* ===== корпус камеры (вид сзади) ===== */
-.cam { position: relative; width: var(--camW); border-radius: calc(var(--camW) * .034); padding: calc(var(--camW) * .03);
-	background:
-		repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
-		linear-gradient(180deg, #d3d4d4 0%, #b9bbbc 18%, #a7a9ab 55%, #8f9193 100%);
-	box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 3px rgba(0,0,0,.35), inset 2px 0 2px rgba(255,255,255,.2),
-		0 40px 70px -20px rgba(0,0,0,.9), 0 6px 14px rgba(0,0,0,.6);
-	display: grid; grid-template-columns: 1fr calc(var(--camW) * .2); gap: calc(var(--camW) * .03); align-items: center;
-	opacity: 0; animation: camIn .8s var(--out) .05s forwards; }
+/* ===== камера — настоящая фотография (Canon IXUS 70, вид сзади, public domain; логотип убран) =====
+   Экран — блок 800×600, натянутый перспективой на стекло фотографии (скрипт: placeLcd). */
+.cam { position: relative; width: var(--camW); aspect-ratio: 1400 / 943; opacity: 0; animation: camIn .8s var(--out) .05s forwards; }
 @keyframes camIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-/* шов корпуса и мелкая гравировка */
-.cam::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 1.6%; height: 1px; background: rgba(0,0,0,.1); box-shadow: 0 1px 0 rgba(255,255,255,.3); }
-.eng { position: absolute; color: rgba(40,42,44,.55); text-shadow: 0 1px 0 rgba(255,255,255,.35); letter-spacing: .16em; font-size: calc(var(--camW) * .0105); text-transform: uppercase; }
+.body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none;
+	filter: saturate(.85) contrast(1.04) drop-shadow(0 30px 40px rgba(0,0,0,.75)) drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
 
-/* рамка экрана */
-.bezel { position: relative; background: #0b0b0c; border-radius: calc(var(--camW) * .012); padding: calc(var(--camW) * .016);
-	box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 2px 6px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.4), 0 -1px 0 rgba(0,0,0,.25); }
-.lcd { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #020304; }
+/* экран камеры */
+.lcd { position: absolute; left: 0; top: 0; width: 800px; height: 600px; overflow: hidden; background: #020304; transform-origin: 0 0;
+	box-shadow: inset 0 0 0 2px #000; }
 .lcd .backlight { position: absolute; inset: 0; background: #0b1115; opacity: 0; transition: opacity .6s; }
 .lcd.on .backlight { opacity: 1; }
 
@@ -60,7 +53,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 .frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; }
 .frame.cur { display: block; }
 .frame > img, .frame > video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.frame.miss::after { content: 'file error'; position: absolute; inset: 0; display: grid; place-items: center; font: 22px 'VT323', monospace; color: var(--osd); background: #0b1115; }
+.frame.miss::after { content: 'file error'; position: absolute; inset: 0; display: grid; place-items: center; font: 40px 'VT323', monospace; color: var(--osd); background: #0b1115; }
 
 /* обработки — у каждого кадра своя «камера» (фильтры в SVG ниже) */
 .t-flash { filter: url(#f-flash); } .t-ccd { filter: url(#f-ccd); } .t-hard { filter: url(#f-hard); } .t-fade { filter: url(#f-fade); }
@@ -77,23 +70,23 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 .shut.t { top: 0; transform-origin: top; } .shut.b { bottom: 0; transform-origin: bottom; }
 .lcd.closing .shut { transform: scaleY(1); }
 #nz { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; opacity: .05; mix-blend-mode: screen; pointer-events: none; }
-.pix { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .14; mix-blend-mode: multiply;
+.pix { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .16; mix-blend-mode: multiply;
 	background: repeating-linear-gradient(90deg, rgba(0,0,0,.5) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px); }
-.tint { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(130% 120% at 50% 45%, rgba(120,190,255,.05), rgba(0,0,0,.28)); mix-blend-mode: screen; }
-.glare { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.02) 32%, transparent 33%); }
+.tint { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(130% 120% at 50% 45%, rgba(120,190,255,.05), rgba(0,0,0,.3)); mix-blend-mode: screen; }
+.glare { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.02) 32%, transparent 33%); }
 
-/* ===== надписи экрана (OSD) ===== */
-.osd { position: absolute; inset: 0; z-index: 7; pointer-events: none; font-family: 'VT323', monospace; color: var(--osd); font-size: calc(var(--camW) * .022); line-height: 1;
-	text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; opacity: 0; transition: opacity .3s; }
+/* ===== надписи экрана (OSD), размеры — в пикселях экрана 800×600 ===== */
+.osd { position: absolute; inset: 0; z-index: 7; pointer-events: none; font-family: 'VT323', monospace; color: var(--osd); font-size: 34px; line-height: 1;
+	text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000; opacity: 0; transition: opacity .3s; }
 .lcd.on .osd { opacity: 1; }
 .lcd.nodisp .osd .opt { opacity: 0; }
 .osd > * { position: absolute; display: flex; align-items: center; gap: .45em; }
 .osd .tl { left: 3.2%; top: 3.6%; } .osd .tr { right: 3.2%; top: 3.6%; } .osd .bl { left: 3.2%; bottom: 3.8%; } .osd .br { right: 3.2%; bottom: 3.8%; }
-.ico { display: inline-grid; place-items: center; height: 1.05em; min-width: 1.25em; padding: 0 .15em; border: 1px solid var(--osd-g); color: var(--osd-g); font-size: .82em; box-shadow: 0 0 0 1px #000; }
+.ico { display: inline-grid; place-items: center; height: 1.05em; min-width: 1.25em; padding: 0 .15em; border: 2px solid var(--osd-g); color: var(--osd-g); font-size: .82em; box-shadow: 0 0 0 2px #000; }
 .ico.fill { background: var(--osd-g); color: #062; }
-.bat { display: inline-block; width: 1.5em; height: .8em; border: 1px solid var(--osd); box-shadow: 0 0 0 1px #000; position: relative; }
-.bat::before { content: ''; position: absolute; right: -.25em; top: 25%; height: 50%; width: .16em; background: var(--osd); }
-.bat::after { content: ''; position: absolute; left: 1px; top: 1px; bottom: 1px; width: 62%; background: var(--osd); }
+.bat { display: inline-block; width: 1.5em; height: .8em; border: 2px solid var(--osd); box-shadow: 0 0 0 2px #000; position: relative; }
+.bat::before { content: ''; position: absolute; right: -.3em; top: 25%; height: 50%; width: .18em; background: var(--osd); }
+.bat::after { content: ''; position: absolute; left: 2px; top: 2px; bottom: 2px; width: 62%; background: var(--osd); }
 #flashIco { color: var(--osd-y); }
 #busy { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.3em; letter-spacing: .1em; opacity: 0; transition: opacity .2s; }
 .lcd.loading #busy { opacity: 1; }
@@ -101,49 +94,32 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 /* рамка автофокуса (на снимке окон напротив) */
 .af { position: absolute; z-index: 2; opacity: 0; pointer-events: none; transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease), opacity .25s; }
 .af.on { opacity: 1; }
-.af i { position: absolute; width: 8px; height: 8px; border: 1.5px solid var(--red); }
-.af i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; } .af i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; }
-.af i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; } .af i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+.af i { position: absolute; width: 14px; height: 14px; border: 3px solid var(--red); }
+.af i:nth-child(1) { left: -3px; top: -3px; border-right: 0; border-bottom: 0; } .af i:nth-child(2) { right: -3px; top: -3px; border-left: 0; border-bottom: 0; }
+.af i:nth-child(3) { left: -3px; bottom: -3px; border-right: 0; border-top: 0; } .af i:nth-child(4) { right: -3px; bottom: -3px; border-left: 0; border-top: 0; }
 .af.hunt { animation: hunt .45s steps(2) 2; }
 @keyframes hunt { 50% { transform: scale(1.35); } }
 
-/* ===== органы управления ===== */
-.ctrl { display: grid; justify-items: center; gap: calc(var(--camW) * .03); }
-.wt { display: flex; width: 78%; height: calc(var(--camW) * .036); border-radius: 99px; overflow: hidden;
-	background: linear-gradient(180deg, #8d8f91, #b9bbbd); box-shadow: inset 0 1px 2px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.5); padding: 2px; gap: 2px; }
-.wt span { flex: 1; display: grid; place-items: center; border-radius: 99px; background: linear-gradient(180deg, #dfe0e0, #a8aaac); color: #3d3f41; font-size: calc(var(--camW) * .012); box-shadow: inset 0 1px 0 #fff; }
-.dpad { position: relative; width: 84%; aspect-ratio: 1; border-radius: 50%;
-	background: radial-gradient(circle at 50% 40%, #e3e4e4, #a3a5a7 70%, #8b8d8f);
-	box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.45), 0 0 0 calc(var(--camW) * .004) #7f8183; }
-.dpad button { position: absolute; display: grid; place-items: center; color: #4a4c4e; font-size: calc(var(--camW) * .014); width: 34%; height: 34%; }
-.dpad .up { left: 33%; top: 0; } .dpad .dn { left: 33%; bottom: 0; } .dpad .lf { left: 0; top: 33%; } .dpad .rt { right: 0; top: 33%; }
-.dpad .ok { left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #f0f0f0, #b3b5b7);
-	box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.5); font-size: calc(var(--camW) * .011); letter-spacing: .1em; }
-.dpad button.press, .dpad button:active { transform: translateY(1px); filter: brightness(.88); }
-.rb-row { display: flex; gap: calc(var(--camW) * .03); }
-.rb { display: grid; justify-items: center; gap: 5px; }
-.rb b { display: grid; place-items: center; width: calc(var(--camW) * .04); height: calc(var(--camW) * .04); min-width: 30px; min-height: 30px; border-radius: 50%;
-	background: radial-gradient(circle at 50% 35%, #e9eaea, #a5a7a9); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.5), 0 0 0 2px #8e9092;
-	color: #3d3f41; font: 400 calc(var(--camW) * .013) 'Plex Mono', monospace; }
-.rb.press b, .rb:active b { transform: translateY(1px); filter: brightness(.88); }
-.rb span { color: rgba(40,42,44,.6); font-size: calc(var(--camW) * .0105); letter-spacing: .14em; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
-.led { position: absolute; right: 7%; top: 5.2%; width: 6px; height: 6px; border-radius: 50%; background: #4a5a4a; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); transition: background .4s, box-shadow .4s; }
-.cam.on .led { background: #7cf07a; box-shadow: 0 0 6px #7cf07a; }
-.grip { position: absolute; right: 2.4%; top: 30%; bottom: 30%; width: 1.2%; border-radius: 4px;
-	background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, rgba(255,255,255,.25) 2px 4px); opacity: .55; }
+/* ===== невидимые кнопки поверх кнопок на фото (--x/--y — центр в % снимка, --r — радиус в % ширины) ===== */
+.hit { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--r) * 2%); aspect-ratio: 1; min-width: 26px;
+	transform: translate(-50%, -50%); border-radius: 50%; }
+.hit.press, .hit:active { background: radial-gradient(closest-side, rgba(0,0,0,.22), rgba(0,0,0,.08) 80%, transparent); }
+@media (hover: hover) { .hit:hover { box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 0 10px rgba(255,255,255,.18); } }
+.hit:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+/* огонёк у видоискателя загорается при включении */
+.led { position: absolute; left: 52.64%; top: 19.09%; width: 1.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; transition: opacity .5s;
+	background: radial-gradient(circle, #b9ffb0 0 25%, #4fd84a 45%, rgba(80,220,80,0) 70%); }
+.cam.on .led { opacity: .9; }
 
-/* телефон: экран сверху, кнопки под ним */
+/* телефон: камера во всю ширину, под ней — крупные кнопки (на фото они слишком мелкие для пальца) */
+.mbar { display: none; }
 @media (max-width: 700px) {
-	:root { --camW: min(94vw, calc((100svh - 60px) * .62)); }
-	.cam { grid-template-columns: 1fr; padding: 4.5%; border-radius: 18px; gap: 5%; }
-	.ctrl { grid-template-columns: auto auto; grid-template-areas: 'dpad wt' 'dpad rb'; align-items: center; gap: 14px 30px; justify-content: center; padding: 4px 0 10px; }
-	.dpad { grid-area: dpad; width: calc(var(--camW) * .34); }
-	.wt { grid-area: wt; width: calc(var(--camW) * .3); height: 30px; } .wt span { font-size: 11px; }
-	.rb-row { grid-area: rb; }
-	.dpad button { font-size: 13px; } .dpad .ok { font-size: 10px; }
-	.rb span, .eng { font-size: 9px; } .rb b { font-size: 12px; }
-	.osd { font-size: 17px; }
-	.grip { display: none; }
+	body { grid-template-rows: 1fr auto 1fr; }
+	.cam { grid-row: 2; }
+	.mbar { grid-row: 3; align-self: start; display: flex; gap: 14px; justify-content: center; padding-top: 22px; }
+	.mbar button { min-width: 64px; height: 48px; padding: 0 14px; border: 1px solid #3a3d3e; border-radius: 24px; color: #cfd1cf; font: 22px 'VT323', monospace; letter-spacing: .08em; }
+	.mbar button.press, .mbar button:active { background: #1b1d1e; }
+	.osd { font-size: 46px; }
 }
 :root[data-motion='reduced'] .cam { animation-duration: .01s; }
 :root[data-motion='reduced'] .af.hunt { animation: none; }
@@ -215,42 +191,41 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 <a class="back" href="../">← archive</a>
 
 <div class="cam" id="cam" role="region" aria-roledescription="camera" aria-label="balcony — camera playback">
-	<span class="eng" style="left:3.2%;top:.9%">playback</span>
+	<img class="body" src="../media/balcony/camera.webp" alt="" width="1400" height="943" draggable="false">
 	<span class="led" aria-hidden="true"></span>
-	<div class="grip" aria-hidden="true"></div>
 
-	<div class="bezel">
-		<div class="lcd" id="lcd">
-			<div class="backlight" aria-hidden="true"></div>
-			<div id="stage"></div>
-			<div class="shut t" aria-hidden="true"></div><div class="shut b" aria-hidden="true"></div>
-			<canvas id="nz" aria-hidden="true"></canvas>
-			<div class="pix" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div><div class="glare" aria-hidden="true"></div>
-			<div class="osd" aria-hidden="true">
-				<div class="tl"><span class="ico fill">▶</span><span class="ico opt" id="kind">▣</span><span class="opt" id="flashIco" hidden>ϟ</span></div>
-				<div class="tr"><span class="opt" id="fno">100-0001</span><span class="bat"></span></div>
-				<div class="bl opt" id="tc"></div>
-				<div class="br opt" id="cnt">1/10</div>
-				<div id="busy">PLAY</div>
-			</div>
+	<div class="lcd" id="lcd">
+		<div class="backlight" aria-hidden="true"></div>
+		<div id="stage"></div>
+		<div class="shut t" aria-hidden="true"></div><div class="shut b" aria-hidden="true"></div>
+		<canvas id="nz" aria-hidden="true"></canvas>
+		<div class="pix" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div><div class="glare" aria-hidden="true"></div>
+		<div class="osd" aria-hidden="true">
+			<div class="tl"><span class="ico fill">▶</span><span class="ico opt" id="kind">▣</span><span class="opt" id="flashIco" hidden>ϟ</span></div>
+			<div class="tr"><span class="opt" id="fno">100-0001</span><span class="bat"></span></div>
+			<div class="bl opt" id="tc"></div>
+			<div class="br opt" id="cnt">1/10</div>
+			<div id="busy">PLAY</div>
 		</div>
 	</div>
 
-	<div class="ctrl">
-		<div class="wt" aria-hidden="true"><span>W</span><span>T</span></div>
-		<div class="dpad">
-			<button class="up" aria-label="previous file">▲</button>
-			<button class="lf" aria-label="previous file">◀</button>
-			<button class="ok" id="ok" aria-label="show or hide screen info">disp</button>
-			<button class="rt" aria-label="next file">▶</button>
-			<button class="dn" aria-label="next file">▼</button>
-		</div>
-		<div class="rb-row">
-			<button class="rb" id="menu" aria-label="first file"><b>≡</b><span>menu</span></button>
-			<button class="rb" id="play" aria-label="playback"><b>▶</b><span>play</span></button>
-		</div>
+	<!-- кнопки камеры на фото: джойстик (влево/вверх — назад, вправо/вниз — вперёд), FUNC.SET и DISP — сведения на экране, MENU — первый файл, круглая — видео с начала -->
+	<div class="dpad">
+		<button class="hit up" style="--x:82.86;--y:53.02;--r:2.9" aria-label="previous file"></button>
+		<button class="hit lf" style="--x:75.14;--y:63.41;--r:3" aria-label="previous file"></button>
+		<button class="hit ok" id="ok" style="--x:82.14;--y:63.31;--r:3.93" aria-label="show or hide screen info"></button>
+		<button class="hit rt" style="--x:89.64;--y:62.57;--r:3" aria-label="next file"></button>
+		<button class="hit dn" style="--x:82.14;--y:72.96;--r:2.9" aria-label="next file"></button>
 	</div>
+	<button class="hit" id="disp" style="--x:75;--y:84.31;--r:3.57" aria-label="show or hide screen info"></button>
+	<button class="hit" id="menu" style="--x:88.43;--y:83.24;--r:3.57" aria-label="first file"></button>
+	<button class="hit" id="play" style="--x:76.43;--y:41.68;--r:3.93" aria-label="play video from the start"></button>
 	<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+</div>
+<div class="mbar">
+	<button class="m-prev" aria-label="previous file">◀</button>
+	<button class="m-disp" aria-label="show or hide screen info">disp</button>
+	<button class="m-next" aria-label="next file">▶</button>
 </div>
 
 <script>
@@ -310,6 +285,21 @@ function fit() {
 	});
 }
 addEventListener('resize', fit); fit();
+
+// ===== экран 800×600 натянуть на стекло фото: перспективное преобразование (matrix3d) =====
+// углы стекла в пикселях снимка 1400×943 (чуть внутрь, чтобы осталась чёрная рамка экрана): TL, TR, BR, BL
+const GLASS = [[161, 318], [945, 303], [919, 836], [163, 864]];
+function placeLcd() {
+	const k = cam.clientWidth / 1400;
+	const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = GLASS.map(([x, y]) => [x * k, y * k]);
+	const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+	const det = dx1 * dy2 - dx2 * dy1;
+	const g = (dx3 * dy2 - dx2 * dy3) / det, h = (dx1 * dy3 - dx3 * dy1) / det;
+	const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+	const W = 800, H = 600;
+	lcd.style.transform = `matrix3d(${[a / W, d / W, 0, g / W, b / H, e / H, 0, h / H, 0, 0, 1, 0, x0, y0, 0, 1].join(',')})`;
+}
+addEventListener('resize', placeLcd); placeLcd();
 
 // ===== видео: свой отрезок по кругу, пока кадр на экране; без звука =====
 let loopRaf = 0;
@@ -405,8 +395,8 @@ addEventListener('wheel', (e) => {
 	if (Math.abs(acc) > 40) { step(Math.sign(acc)); acc = 0; lockUntil = now + 650; }
 }, { passive: false });
 
-function press(sel) { const b = $(sel); if (!b) return; b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 140); }
-function step(d) { press(d > 0 ? '.dpad .rt' : '.dpad .lf'); go(at() + d); }
+function press(sel) { document.querySelectorAll(sel).forEach((b) => { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 140); }); }
+function step(d) { press(d > 0 ? '.dpad .rt, .m-next' : '.dpad .lf, .m-prev'); go(at() + d); }
 
 addEventListener('keydown', (e) => {
 	if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -415,7 +405,7 @@ addEventListener('keydown', (e) => {
 	else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); step(-1); }
 	else if (k === 'Home') { e.preventDefault(); go(0); }
 	else if (k === 'End') { e.preventDefault(); go(N - 1); }
-	else if (k === 'd' || k === 'D') { press('#ok'); disp(); }
+	else if (k === 'd' || k === 'D') { press('#disp, .m-disp'); disp(); }
 });
 
 let ts = null;
@@ -427,10 +417,10 @@ addEventListener('touchend', (e) => {
 	if (Math.abs(d) > 40) step(Math.sign(d));
 }, { passive: true });
 
-document.querySelectorAll('.dpad .rt, .dpad .dn').forEach((b) => b.addEventListener('click', () => go(at() + 1)));
-document.querySelectorAll('.dpad .lf, .dpad .up').forEach((b) => b.addEventListener('click', () => go(at() - 1)));
+document.querySelectorAll('.dpad .rt, .dpad .dn, .m-next').forEach((b) => b.addEventListener('click', () => go(at() + 1)));
+document.querySelectorAll('.dpad .lf, .dpad .up, .m-prev').forEach((b) => b.addEventListener('click', () => go(at() - 1)));
 function disp() { lcd.classList.toggle('nodisp'); }
-$('#ok').addEventListener('click', disp);
+document.querySelectorAll('#ok, #disp, .m-disp').forEach((b) => b.addEventListener('click', disp));
 $('#menu').addEventListener('click', () => go(0));
 $('#play').addEventListener('click', () => { const m = MEDIA[cur]; if (m?.v) startVideo(m); });
 

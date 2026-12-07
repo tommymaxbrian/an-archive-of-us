@@ -81,3 +81,7 @@ OFL разрешает свободно использовать и встраи
 ## Карта Валенсии (OpenStreetMap)
 
 `static/media/map/valencia-gta.svg` нарисована по данным OpenStreetMap: © участники OpenStreetMap, лицензия ODbL (https://www.openstreetmap.org/copyright). Подпись «© OpenStreetMap contributors» показывается на карте. Собрана скриптом `scripts/gta-map.mjs` (2026-12-06).
+
+## Камера на странице «Балкон»
+
+`static/media/balcony/camera.webp` — вырезанное фото «Canon Ixus 70 back», автор David Gerard (Wikimedia Commons, User:David Gerard, 2008), **общественное достояние** (Public domain): https://commons.wikimedia.org/wiki/File:Canon_Ixus_70_back.jpg. Фон убран, логотип производителя закрашен, уменьшено до 1400 px (2026-12-07).
