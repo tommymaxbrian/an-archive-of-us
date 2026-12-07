@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 /*
- * Отдельная страница «Балкон» (static/balcony/index.html) — обычный HTML вне SvelteKit,
+ * Окно «Балкон» (static/balcony/index.html) — обычный HTML вне SvelteKit,
  * поэтому общая фикстура (ждёт data-ready) не подходит: ошибки ловим здесь сами.
  */
-test('балкон: открывается, все фото и видео на месте, без ошибок', async ({ page }) => {
+test('балкон: окно с листами, колесо и клавиши листают, видео без звука, всё на месте', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -15,26 +15,34 @@ test('балкон: открывается, все фото и видео на �
 	});
 
 	await page.goto('./balcony/');
-	await expect(page.locator('#intro .title')).toBeVisible();
+	const cnt = page.locator('#cnt');
+	await expect(cnt).toHaveText('01/05');
+	await expect(page.locator('#s1')).toHaveClass(/on/);
 
-	// прокрутить до конца, чтобы подгрузились все кадры и видео
-	const h = await page.evaluate(() => document.body.scrollHeight);
-	for (let y = 0; y < h; y += 900) {
-		await page.evaluate((y) => scrollTo(0, y), y);
-		await page.waitForTimeout(60);
+	// обычной прокрутки нет
+	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+
+	// листаем до конца: колесо (на телефоне — кнопка), потом клавиши
+	const box = await page.locator('#win').boundingBox();
+	if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	for (let i = 2; i <= 5; i++) {
+		if (test.info().project.name === 'mobile') await page.locator('#next').click();
+		else await page.mouse.wheel(0, 120);
+		await expect(cnt).toHaveText(`0${i}/05`);
+		await page.waitForTimeout(950); // пауза от случайных пропусков
 	}
-	await page.waitForTimeout(1500);
+	await page.keyboard.press('ArrowUp');
+	await expect(cnt).toHaveText('04/05');
+	await page.keyboard.press('Home');
+	await expect(cnt).toHaveText('01/05');
+
+	// все видео — без звука и без плеера
+	const vids = await page.evaluate(() => [...document.querySelectorAll('video')].map((v) => [v.muted, v.controls]));
+	for (const [muted, controls] of vids) { expect(muted).toBe(true); expect(controls).toBe(false); }
 
 	const broken = await page.evaluate(() =>
-		[...document.images].filter((i) => i.getAttribute('src') && (!i.complete || i.naturalWidth === 0)).map((i) => i.src)
+		[...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src)
 	);
 	expect(broken).toEqual([]);
-
-	// магнитофон: четыре кассеты, переключение работает
-	await page.locator('#tapes').scrollIntoViewIfNeeded();
-	await expect(page.locator('#tList .tp')).toHaveCount(4);
-	await page.locator('#tList .tp').nth(2).click();
-	await expect(page.locator('#tList .tp').nth(2)).toHaveAttribute('aria-pressed', 'true');
-
 	expect(errors).toEqual([]);
 });
