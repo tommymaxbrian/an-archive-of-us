@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+const artifactTapes = (JSON.parse(readFileSync('content/archive/artifacts.json', 'utf8')) as { tapes: Record<string, string> }).tapes;
 
 /*
  * Архив по макету v0.4: одна страница, экраны переключаются внутри неё.
@@ -14,7 +15,7 @@ async function passIntro(page: Page) {
 	await expect(page.getByText('PORT INTRO').first()).toBeVisible();
 	for (let i = 0; i < 3; i++) await page.getByTestId('next').click();
 	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toBeVisible();
-	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toContainText('SEASHELL');
+	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toContainText('00_PORT');
 	await page.getByTestId('back').click();
 }
 
@@ -33,9 +34,9 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.getByTestId('enter')).toBeVisible();
 	});
 
-	test('кассета порта даёт ракушку и папку, затем вопрос «куда дальше»', async ({ page }) => {
+	test('кассета порта даёт папку (ракушка пока убрана), затем вопрос «куда дальше»', async ({ page }) => {
 		await passIntro(page);
-		await expect(page.locator('[data-art="shell"]')).toBeVisible();
+		await expect(page.locator('[data-art]')).toHaveCount(0);
 		await expect(page.locator('[data-folder="port"]')).toContainText('00_PORT');
 		await expect(page.getByTestId('popup')).toContainText('Where do we go first?');
 		// закрыли вопрос — он остаётся наверху
@@ -70,8 +71,12 @@ test.describe('Экраны', () => {
 		await expect(card).toContainText('CLUB');
 		await card.getByRole('button', { name: 'SET WAYPOINT' }).click();
 		await expect(page.locator('[data-place="spook"] .wp')).toHaveCount(1);
+		// в спуке лежит кассета hard techno — уведомление с иконкой
+		await expect(page.locator('[data-found="tape_hardtechno"] img')).toBeVisible();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.locator('[data-icon="map"]')).toBeVisible();
+		// предмет на полке, иконка загрузилась
+		await expect.poll(() => page.locator('[data-art="tape_hardtechno"] img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
 	});
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
@@ -269,7 +274,10 @@ test.describe('Готовые страницы: панорама комнаты 
 
 test.describe('Радио', () => {
 	// кассеты собираются из папок при сборке (scripts/tapes.mjs); без папок радио пустое — тогда тест пропускается
-	const tapes = (JSON.parse(readFileSync('src/lib/archive/tapes.generated.json', 'utf8')) as { tapes: { id: string; name: string; tracks: { title: string; src: string }[] }[] }).tapes;
+	const tapes = (JSON.parse(readFileSync('src/lib/archive/tapes.generated.json', 'utf8')) as { tapes: { id: string; name: string; tracks: { title: string; src: string }[] }[] }).tapes
+		// кассеты-артефакты закрыты, пока не найдены (content/archive/artifacts.json → tapes); как в радио — по алфавиту
+		.filter((t) => t.tracks.length && !Object.values(artifactTapes).includes(t.name))
+		.sort((a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }));
 
 	test('настоящее радио: кассета, все треки, ◁◁/▷▷, громкость, смена экранов, выброс', async ({ page }) => {
 		test.skip(!tapes.length, 'в content/radio/playlist нет подключённых кассет');
@@ -361,14 +369,14 @@ test.describe('Настройки и сохранение', () => {
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await page.getByTestId('enter').click();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
-		await expect(page.locator('[data-art="shell"]')).toBeVisible();
+		await expect(page.locator('[data-folder="port"]')).not.toHaveClass(/dim/);
 		await page.getByRole('button', { name: '↺ RESTART' }).click();
 		await expect(page.getByTestId('enter')).toBeVisible();
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await page.getByTestId('enter').click();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
-		await expect(page.locator('[data-art="shell"]')).toHaveCount(0);
+		await expect(page.locator('[data-folder="port"]')).toHaveClass(/dim/);
 	});
 });
 

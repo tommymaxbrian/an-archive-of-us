@@ -1,0 +1,91 @@
+<!--
+	«ARTIFACT FOUND»: короткое уведомление с иконкой найденного предмета поверх любого экрана
+	(карта, комната, история). Стиль — docs/STYLE-PROMPT.md: чёрная плашка, тонкая рамка цветом акцента,
+	уголки видоискателя, мелкий моно-текст. Список ui.found наполняет grant() в state.svelte.ts.
+-->
+<script lang="ts">
+	import { artifactImg, artifacts, glyphs } from '../data.ts';
+	import { ui } from '../state.svelte.ts';
+	import Glyph from './Glyph.svelte';
+</script>
+
+<div class="found" aria-live="polite">
+	{#each ui.found as a (a)}
+		<div class="plate pop" role="status" data-found={a}>
+			<span class="corner tl"></span><span class="corner br"></span>
+			<div class="ic">
+				{#if artifactImg(a)}<img src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={36} color="var(--acc)" width={1} />{/if}
+			</div>
+			<div>
+				<div class="k">artifact found → shelf</div>
+				<div class="n px">{artifacts[a]}</div>
+			</div>
+		</div>
+	{/each}
+</div>
+
+<style>
+	.found {
+		/* поверх любых сцен (у них z-index до 150) */
+		position: fixed;
+		top: 64px;
+		left: 50%;
+		translate: -50% 0;
+		z-index: 200;
+		display: grid;
+		gap: 8px;
+		pointer-events: none;
+	}
+	.plate {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 260px;
+		padding: 10px 18px 10px 12px;
+		background: rgba(8, 9, 9, 0.92);
+		border: 1px solid var(--acc);
+		color: #e5e5e2;
+	}
+	.corner {
+		position: absolute;
+		width: 9px;
+		height: 9px;
+		border: 0 solid #e5e5e2;
+	}
+	.tl {
+		top: -4px;
+		left: -4px;
+		border-top-width: 1px;
+		border-left-width: 1px;
+	}
+	.br {
+		bottom: -4px;
+		right: -4px;
+		border-bottom-width: 1px;
+		border-right-width: 1px;
+	}
+	.ic {
+		width: 56px;
+		height: 56px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+	}
+	.ic img {
+		max-width: 56px;
+		max-height: 56px;
+		image-rendering: pixelated;
+	}
+	.k {
+		font: 10px/1.2 var(--font-mono, monospace);
+		letter-spacing: 0.14em;
+		color: var(--acc);
+	}
+	.n {
+		font-size: 22px;
+		line-height: 1.1;
+		margin-top: 2px;
+	}
+</style>

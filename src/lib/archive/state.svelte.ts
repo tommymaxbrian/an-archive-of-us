@@ -8,6 +8,8 @@ import { browser } from '$app/env';
 import {
 	again,
 	artifacts,
+	artifactTapes,
+	artifactTriggers,
 	fill,
 	folders,
 	icons,
@@ -71,7 +73,9 @@ function fresh() {
 		giftSent: false,
 		asked: false,
 		/** окно поверх панорамы комнаты: телевизор (мультики) или приставка (мини-игры) */
-		roomApp: '' as '' | 'tv' | 'ps'
+		roomApp: '' as '' | 'tv' | 'ps',
+		/** только что найденные артефакты — короткое уведомление с иконкой поверх любого экрана */
+		found: [] as string[]
 	};
 }
 
@@ -135,6 +139,26 @@ function unlockIcon(id: string) {
 }
 const add = (list: string[], v: string) => !list.includes(v) && list.push(v);
 
+/* ---------- артефакты за события (content/archive/artifacts.json → triggers) ---------- */
+/** Событие случилось (place:<id>, room:<метка>, story:<id>, drive:<куда>) — выдать его артефакты, если они ещё не найдены */
+export function grant(event: string) {
+	for (const a of artifactTriggers[event] ?? []) {
+		if (ui.arts.includes(a)) continue;
+		ui.arts.push(a);
+		sys('ARTIFACT FOUND: ' + artifacts[a]);
+		ui.found.push(a);
+		setTimeout(() => {
+			const i = ui.found.indexOf(a);
+			if (i >= 0) ui.found.splice(i, 1);
+		}, 4800);
+	}
+}
+/** Кассета (имя папки) ещё закрыта: у неё есть артефакт, и он не найден */
+export function tapeLocked(name: string): boolean {
+	const art = Object.keys(artifactTapes).find((k) => artifactTapes[k] === name);
+	return !!art && !ui.arts.includes(art);
+}
+
 /* ---------- истории ---------- */
 export function play(id: string) {
 	Object.assign(ui, { mode: 'story', st: { id, i: 0, end: false }, drunk: 0, pop: null, win: null, hud: { speed: 0, dist: 0, road: true, arrived: false } });
@@ -152,6 +176,7 @@ export function finishStory() {
 		add(ui.folders, r.folder);
 		sys('NEW FOLDER: ' + folders[r.folder].name);
 	}
+	grant('story:' + st.id);
 }
 export function advance() {
 	const st = ui.st;

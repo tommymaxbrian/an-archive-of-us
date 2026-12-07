@@ -1,5 +1,5 @@
 {
-	"$comment": "Артефакты полки: ключ → название. Ключ совпадает с именем глифа в glyphs.json.",
+	"$comment": "Артефакты полки. artifacts: ключ → название. Старые (shell, key, ticket…) рисуются глифом из glyphs.json, новые — PNG-иконкой из images (делает scripts/artifact-icons.mjs из фото в content/artifacts/). tapes: артефакт-кассета → папка в content/radio/playlist/; пока кассета не найдена, её нет в радио. triggers: событие → какие артефакты оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине). Артефакт без события (capybara, sticker, tape_trickster, tape_retro) пока не выдаётся — условие придёт позже.",
 	"artifacts": {
 		"shell": "SEASHELL",
 		"key": "CAR KEY",
@@ -7,6 +7,51 @@
 		"bracelet": "BRACELET",
 		"painting": "PAINTING",
 		"cassette": "CASSETTE",
-		"wristband": "WRISTBAND"
+		"wristband": "WRISTBAND",
+		"portrait": "PORTRAIT",
+		"skull": "SKULL W/ CIGARETTE",
+		"sticker": "JOYSTICK SKIN",
+		"vape": "VAPE",
+		"capybara": "CAPYBARA",
+		"towel": "TOWEL",
+		"panties": "PANTIES",
+		"flag": "BANDERA",
+		"tape_trickster": "TAPE: TRICKSTER",
+		"tape_postpunk": "TAPE: POST PUNK",
+		"tape_russian": "TAPE: RUSSIAN PARTY",
+		"tape_retro": "TAPE: RETRO",
+		"tape_hardtechno": "TAPE: HARD TECHNO"
+	},
+	"images": {
+		"portrait": "media/artifacts/portrait.png",
+		"skull": "media/artifacts/skull.png",
+		"sticker": "media/artifacts/sticker.png",
+		"vape": "media/artifacts/vape.png",
+		"capybara": "media/artifacts/capybara.png",
+		"towel": "media/artifacts/towel.png",
+		"panties": "media/artifacts/panties.png",
+		"flag": "media/artifacts/flag.png",
+		"tape_trickster": "media/artifacts/tape_trickster.png",
+		"tape_postpunk": "media/artifacts/tape_postpunk.png",
+		"tape_russian": "media/artifacts/tape_russian.png",
+		"tape_retro": "media/artifacts/tape_retro.png",
+		"tape_hardtechno": "media/artifacts/tape_hardtechno.png"
+	},
+	"tapes": {
+		"tape_trickster": "trickster in da haus",
+		"tape_postpunk": "90s punk",
+		"tape_russian": "2k17 russian party",
+		"tape_retro": "retro",
+		"tape_hardtechno": "hard techno"
+	},
+	"triggers": {
+		"place:dia-noche": ["vape"],
+		"place:st-patrick": ["towel"],
+		"place:fatalist": ["flag"],
+		"place:indiana": ["tape_russian"],
+		"place:spook": ["tape_hardtechno"],
+		"room:постер с черепом": ["skull"],
+		"story:bday": ["tape_postpunk"],
+		"drive:barcelona": ["panties"]
 	}
 }

@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { gtaMap, mapAspect, places, texts } from '../data.ts';
-	import { toArchive } from '../state.svelte.ts';
+	import { grant, toArchive } from '../state.svelte.ts';
 
 	type Kind = 'bar' | 'club' | 'trip';
 	const KIND: Record<Kind, { label: string; color: string; icon: string }> = {
@@ -25,6 +25,10 @@
 	let waypoint = $state<string | null>(null);
 	let legend = $state(false);
 	const cur = $derived(places.find((p) => p.id === sel));
+	// заглянула в место — может, там лежит артефакт (content/archive/artifacts.json → triggers)
+	$effect(() => {
+		if (sel) grant('place:' + sel);
+	});
 
 	// размер карты на экране при z = 1: закрывает весь экран (как пауза-карта в игре)
 	const base = $derived(Math.max(size.w / mapAspect, size.h));

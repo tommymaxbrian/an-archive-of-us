@@ -1,6 +1,6 @@
 <!-- Полка с найденными предметами (артефактами) -->
 <script lang="ts">
-	import { artifacts, glyphs } from '../data.ts';
+	import { artifactImg, artifacts, glyphs } from '../data.ts';
 	import { artifactThought, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 
@@ -12,7 +12,7 @@
 	<div class="row">
 		{#each ui.arts as a (a)}
 			<button class="pop ico item" aria-label={artifacts[a]} data-art={a} onclick={() => artifactThought(a)}>
-				<Glyph d={glyphs[a]} size={38} color="#E4FF3A" width={1} class="float" />
+				{#if artifactImg(a)}<img class="float png" src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={38} color="#E4FF3A" width={1} class="float" />{/if}
 				<span class="px" style="font-size: 13px; line-height: 1">{artifacts[a]}</span>
 			</button>
 		{/each}
@@ -55,6 +55,11 @@
 		background: #000;
 		border: 1px solid var(--line);
 		color: #e8e8e8;
+	}
+	.png {
+		max-width: 52px;
+		max-height: 44px;
+		image-rendering: pixelated;
 	}
 	.slot {
 		width: 86px;

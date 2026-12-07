@@ -1,6 +1,6 @@
 <!-- Полноэкранная история («кассета»): слайды-фото, 360°-панорамы или 3D-поездка; в конце — награда -->
 <script lang="ts">
-	import { artifacts, folders, glyphs, img, panoramas, stories, texts } from '../data.ts';
+	import { artifactImg, artifacts, folders, glyphs, img, panoramas, stories, texts } from '../data.ts';
 	import { advance, openReward, setPlace, sleepOff, storyChoose, toArchive, ui } from '../state.svelte.ts';
 	import { stations } from '../data.ts';
 	import type { EngineHandle } from '../engines/helpers.ts';
@@ -137,7 +137,7 @@
 					<div class="dot" style="font-size: 34px; line-height: 1">{S.title}</div>
 					{#if r.art}
 						<div style="display: flex; align-items: center; gap: 14px; padding: 12px 18px; border: 1px solid #e4ff3a">
-							<Glyph d={glyphs[r.art]} size={46} color="#E4FF3A" width={1} class="float" />
+							{#if artifactImg(r.art)}<img class="float" src={artifactImg(r.art)} alt="" style="max-width: 56px; max-height: 56px; image-rendering: pixelated" />{:else}<Glyph d={glyphs[r.art]} size={46} color="#E4FF3A" width={1} class="float" />{/if}
 							<div style="text-align: left"><div class="px" style="font-size: 16px; color: #e4ff3a">ARTIFACT FOUND → SHELF</div><div style="font-size: 14px; margin-top: 2px">{artifacts[r.art]}</div></div>
 						</div>
 					{/if}

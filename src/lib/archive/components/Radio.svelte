@@ -8,12 +8,15 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { texts } from '../data.ts';
-	import { progress, ui } from '../state.svelte.ts';
+	import { progress, tapeLocked, ui } from '../state.svelte.ts';
 	import { audio, audioState } from '#lib/audio/audio.svelte.ts';
 	import { settings } from '#lib/storage/settings.svelte.ts';
 	import { media } from '#lib/utils/media.ts';
-	import { currentTape, currentTrack, deck, isPlaying, loadDeck, next, playTrack, prev, setTape, stopTape, tapes, toggle } from '../tapes.svelte.ts';
+	import { currentTape, currentTrack, deck, isPlaying, loadDeck, next, playTrack, prev, setTape, stopTape, tapes as allTapes, toggle } from '../tapes.svelte.ts';
 	import CassetteDeck from './CassetteDeck.svelte';
+
+	// кассеты-артефакты появляются в радио только после находки (content/archive/artifacts.json → tapes)
+	const tapes = $derived(allTapes.filter((t) => !tapeLocked(t.name)));
 
 	const RACK = 3; // сколько кассет стоит на полочке; остальные — в выдвижном списке
 

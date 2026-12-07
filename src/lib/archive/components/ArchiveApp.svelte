@@ -6,12 +6,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ringPage, roomIcon, themes, type ThemeId } from '../data.ts';
-	import { clearTimers, loadProgress, reopenPending, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
+	import { clearTimers, grant, loadProgress, reopenPending, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
 	import Boot from './Boot.svelte';
 	import Club from './Club.svelte';
 	import Console from './Console.svelte';
 	import DeskLeft from './DeskLeft.svelte';
 	import Final from './Final.svelte';
+	import Found from './Found.svelte';
 	import Embed from './Embed.svelte';
 	import RoomPS from './RoomPS.svelte';
 	import RoomTV from './RoomTV.svelte';
@@ -77,12 +78,13 @@
 	{#if ui.mode === 'final'}<Final />{/if}
 	{#if ui.mode === 'room' && roomIcon}
 		<!-- панорама комнаты; у метки «телевизор» — выбор: плойка (мини-игры) или телек (мультики) -->
-		<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} onframe={(doc) => hookTv(doc, (app) => (ui.roomApp = app))} />
+		<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} onframe={(doc) => hookTv(doc, (app) => (ui.roomApp = app), (t) => grant('room:' + t))} />
 		{#if ui.roomApp === 'tv'}<RoomTV />{:else if ui.roomApp === 'ps'}<RoomPS />{/if}
 	{/if}
 	{#if ui.mode === 'ring' && ringPage}<Embed src={ringPage.src} title={ringPage.title} testid="ring-3d" place="top" back={{ label: '← BACK', go: () => (ui.mode = 'final') }} />{/if}
 	{#if ui.lb}<Lightbox lb={ui.lb} />{/if}
 	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}
+	{#if ui.found.length}<Found />{/if}
 </div>
 
 <style>

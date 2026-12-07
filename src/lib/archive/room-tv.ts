@@ -16,8 +16,8 @@ const CSS = `
 @media (hover:hover){.aaou-pick button:hover{background:var(--acc);color:var(--acc-ink)}}
 `;
 
-/** Подключить выбор к странице панорамы; вернуть функцию уборки */
-export function hookTv(doc: Document, pick: (app: RoomApp) => void): () => void {
+/** Подключить выбор к странице панорамы; вернуть функцию уборки. onSpot — открыта любая метка (её заголовок): для артефактов вроде черепа */
+export function hookTv(doc: Document, pick: (app: RoomApp) => void, onSpot?: (title: string) => void): () => void {
 	const card = doc.getElementById('card');
 	if (!card) return () => {};
 	const style = doc.createElement('style');
@@ -26,8 +26,10 @@ export function hookTv(doc: Document, pick: (app: RoomApp) => void): () => void 
 
 	const add = () => {
 		// карточка пересобирается целиком при каждом открытии — проверяем, чья она, и есть ли уже кнопки
-		if (card.hidden || card.querySelector('.aaou-pick')) return;
-		if (card.querySelector('h2')?.textContent !== room.spot) return;
+		if (card.hidden) return;
+		const title = card.querySelector('h2')?.textContent ?? '';
+		if (title) onSpot?.(title);
+		if (card.querySelector('.aaou-pick') || title !== room.spot) return;
 		const box = doc.createElement('div');
 		box.className = 'aaou-pick';
 		for (const id of ['ps', 'tv'] as const) {

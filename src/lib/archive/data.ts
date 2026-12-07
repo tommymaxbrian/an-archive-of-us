@@ -109,6 +109,15 @@ export const panoramas = mediaJson.panoramas.map((p) => ({ label: p.label, src: 
 export const themes = themesJson.themes as Record<ThemeId, Theme>;
 export const glyphs = glyphsJson.glyphs as Record<string, string>;
 export const artifacts = artifactsJson.artifacts as Record<string, string>;
+/** PNG-иконки новых артефактов (у старых — глиф) */
+export const artifactImg = (id: string): string => {
+	const src = (artifactsJson.images as Record<string, string>)[id];
+	return src ? media(src) : '';
+};
+/** артефакт-кассета → имя папки кассеты (пока не найдена — её нет в радио) */
+export const artifactTapes = artifactsJson.tapes as Record<string, string>;
+/** событие (place:…, room:…, story:…, drive:…) → какие артефакты оно даёт */
+export const artifactTriggers = artifactsJson.triggers as Record<string, string[]>;
 export const folders = foldersJson.folders as Record<string, Folder>;
 export const folderIds = Object.keys(folders);
 export const stories = storiesJson.stories as Record<string, Story>;

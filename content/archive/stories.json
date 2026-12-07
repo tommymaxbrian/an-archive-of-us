@@ -23,7 +23,6 @@
 				}
 			],
 			"reward": {
-				"art": "shell",
 				"folder": "port"
 			},
 			"after": "path"
@@ -104,7 +103,7 @@
 				}
 			],
 			"reward": {
-				"art": "painting",
+				"art": "portrait",
 				"folder": "bday"
 			}
 		},
