@@ -1,7 +1,7 @@
 /**
  * DIA NOCHE — экранные эффекты одним проходом шейдера:
  * алкоголь — волна, двоение, размытие, «провалы»; трава — сдвиг цветов (хроматика), оттенок, пульс, шлейф.
- * Плюс лёгкая постеризация с дизером — «картинка PS2». Шлейф — через два буфера по очереди.
+ * Сама картинка — чистая, со сглаживанием (MSAA): без пикселизации и «VHS» поверх 3D. Шлейф — через два буфера по очереди.
  */
 import * as T from 'three';
 
@@ -63,15 +63,13 @@ void main() {
 	vec2 d = vUv - 0.5;
 	c *= 1.0 - dot(d, d) * vignette * 2.2;
 	c *= 1.0 - dark;
-	// постеризация 5 бит на канал с упорядоченным дизером — как у старых консолей
-	float dith = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-	c = floor(c * 31.0 + 0.5 + dith * 0.6) / 31.0;
 	gl_FragColor = vec4(c, 1.0);
 }`;
 
 export function makePost(r: T.WebGLRenderer) {
 	const opts = { minFilter: T.LinearFilter, magFilter: T.LinearFilter };
-	const scene = new T.WebGLRenderTarget(4, 4, { ...opts, depthBuffer: true });
+	// сцена — со сглаживанием краёв (4× MSAA, если видеокарта умеет)
+	const scene = new T.WebGLRenderTarget(4, 4, { ...opts, depthBuffer: true, samples: r.capabilities.isWebGL2 ? 4 : 0 });
 	const ping = [new T.WebGLRenderTarget(4, 4, opts), new T.WebGLRenderTarget(4, 4, opts)];
 	const mat = new T.ShaderMaterial({
 		uniforms: {

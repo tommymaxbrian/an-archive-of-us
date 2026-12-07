@@ -34,7 +34,8 @@ export function loop(h: EngineHandle, fn: (dt: number, t: number) => void) {
 	let last = performance.now();
 	const f = (t: number) => {
 		if (h.dead) return;
-		const dt = Math.min(0.05, (t - last) / 1000);
+		// первый кадр rAF бывает «раньше» performance.now() — время кадра не бывает отрицательным
+		const dt = Math.max(0, Math.min(0.05, (t - last) / 1000));
 		last = t;
 		fn(dt, t / 1000);
 		h.raf = requestAnimationFrame(f);

@@ -5,13 +5,14 @@
 	Правила и состояние — logic.svelte.ts; тексты — content/games/dia-noche/texts.json.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import T from '#content/games/dia-noche/texts.json';
 	import Engine from '#lib/archive/components/Engine.svelte';
 	import { coarse } from '#lib/archive/engines/helpers.ts';
 	import { audio } from '#lib/audio/audio.svelte.ts';
 	import { settings, prefersReducedMotion } from '#lib/storage/settings.svelte.ts';
 	import { bridge } from './bridge.ts';
-	import { choose, game, level, moodIndex, pause, reset, restart, resume, shout, start, task } from './logic.svelte.ts';
+	import { checklist, choose, game, level, moodIndex, pause, reset, restart, resume, shout, start, task } from './logic.svelte.ts';
 
 	let { onexit }: { onexit?: () => void } = $props();
 
@@ -19,8 +20,11 @@
 	let showControls = $state(false);
 
 	$effect(() => {
-		reset();
-		game.fx = prefersReducedMotion() ? 0.35 : 1;
+		// untrack: эффект не должен зависеть от полей игры, иначе любая их перемена сбросит вечер
+		untrack(() => {
+			reset();
+			game.fx = prefersReducedMotion() ? 0.35 : 1;
+		});
 		return () => {
 			audio.ambience(false);
 			reset();
@@ -53,7 +57,9 @@
 		onexit?.();
 	}
 	function onkey(e: KeyboardEvent) {
-		// клавиши, пока фокус на кнопках интерфейса (меню паузы)
+		// клавиши, пока фокус на кнопках интерфейса (меню паузы).
+		// Нажатие на самом холсте уже обработал движок (он и поставил паузу) — иначе Esc сразу снял бы её.
+		if (e.target instanceof HTMLCanvasElement) return;
 		if (e.key === 'Escape' && game.mode === 'pause') {
 			e.preventDefault();
 			cont();
@@ -62,12 +68,21 @@
 	const yesno = (b: boolean) => (b ? T.ending.yes : T.ending.no);
 	const mm = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 	const carryText = $derived(game.carry ? T.carry[game.carry].replace('{n}', String(game.dishes)) : '');
+	const fmt = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+
+	// кубик: пока крутится — мелькают числа (только анимация); итог — настоящий бросок из логики
+	let spin = $state(0);
+	$effect(() => {
+		if (!game.roll || game.roll.done) return;
+		const id = setInterval(() => (spin = 1 + Math.floor(Math.random() * 100)), 55);
+		return () => clearInterval(id);
+	});
 </script>
 
 <svelte:window onkeydown={onkey} />
 
 <div class="dn" role="application" aria-label="DIA NOCHE: LAST CALL" data-testid="dianoche">
-	<Engine kind="dianoche" label="DIA NOCHE: LAST CALL — бар от первого лица" style="width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;outline:none" />
+	<Engine kind="dianoche" label="DIA NOCHE: LAST CALL — бар от первого лица" style="width:100%;height:100%;display:block;touch-action:none;outline:none" />
 
 	{#if hud}
 		<div class="hud" aria-live="off">
@@ -82,7 +97,16 @@
 			{#if game.high > 0.5}
 				<div class="row"><span class="k">{T.hud.high}</span><span class="bar high">{#each Array(10) as _, i (i)}<i class:on={game.high >= (i + 1) * 10 - 0.01}></i>{/each}</span></div>
 			{/if}
-			<div class="row"><span class="k">{T.hud.bartender}</span><span class="mood m{moodIndex()}">{T.mood[moodIndex()]}</span></div>
+			<div class="row">
+				<span class="k">{T.hud.approval}</span>
+				{#key game.apprFlash.id}
+					<span class="appr" class:up={game.apprFlash.d > 0} class:down={game.apprFlash.d < 0} data-testid="dn-approval" data-value={Math.round(game.approval)}>
+						<span class="afill" style="width:{game.approval}%"></span>
+					</span>
+				{/key}
+				<b class="anum">{Math.round(game.approval)}<small>/100</small></b>
+				<span class="mood m{moodIndex()}">{T.mood[moodIndex()]}</span>
+			</div>
 			{#if carryText}<div class="row"><span class="k">{T.hud.carry}</span><span class="carry">{carryText}</span></div>{/if}
 		</div>
 		<div class="task" data-testid="dn-task">▸ {task()}</div>
@@ -98,7 +122,23 @@
 	{#if game.mode === 'dialog' && game.dialog}
 		<div class="dlg" data-testid="dn-dialog">
 			{#if game.dialog.who}<div class="name n-{game.dialog.who}">{T.names[game.dialog.who as keyof typeof T.names]}</div>{/if}
-			<p class="say">{game.dialog.text}</p>
+			{#if game.roll}
+				{@const R = game.roll}
+				<div class="dice" data-testid="dn-dice" data-done={R.done} data-chance={R.chance} data-roll={R.done ? R.value : ''} data-ok={R.done ? R.ok : ''}>
+					<div class="dt">{T.dice.title}</div>
+					<div class="dl">{fmt(T.dice.approval, { a: R.approval })}</div>
+					<div class="dl big-c">{fmt(T.dice.chance, { c: R.chance })} <small>· {fmt(T.dice.rule, { c: R.chance })}</small></div>
+					<div class="track" aria-hidden="true">
+						<span class="win" style="width:{R.chance}%"></span>
+						{#if R.done}<span class="mark" class:ok={R.ok} style="left:{R.value - 0.5}%"></span>{/if}
+					</div>
+					<div class="die" class:rolling={!R.done} class:ok={R.done && R.ok} class:no={R.done && !R.ok}>
+						{R.done ? fmt(T.dice.roll, { r: R.value }) : `${T.dice.rolling} ${spin}`}
+					</div>
+					{#if R.done}<div class="verdict" class:ok={R.ok}>{R.value} {R.ok ? '≤' : '>'} {R.chance} → {R.ok ? T.dice.success : T.dice.fail}</div>{/if}
+				</div>
+			{/if}
+			{#if game.dialog.text}<p class="say">{game.dialog.text}</p>{/if}
 			<div class="choices">
 				{#each game.dialog.choices as c, i (i)}
 					<button class="ch" class:sel={game.dialog.sel === i} onclick={() => pick(i)} onpointerenter={() => game.dialog && (game.dialog.sel = i)}>
@@ -139,6 +179,13 @@
 				<button class="big" onclick={cont}>{T.pause.resume}</button>
 				<button class="small" aria-expanded={showControls} onclick={() => (showControls = !showControls)}>{T.pause.controls}</button>
 				{#if showControls}<ul class="ctl">{#each touch ? T.title.controlsTouch : T.title.controls as c (c)}<li>{c}</li>{/each}</ul>{/if}
+				<div class="check" data-testid="dn-checklist">
+					<div class="ct">{T.checklist.title}</div>
+					<ul>
+						{#each checklist() as c (c.id)}<li class:done={c.done} data-item={c.id}>{c.done ? '✓' : '·'} {c.label}</li>{/each}
+					</ul>
+					<div class="cn">{T.checklist.note}</div>
+				</div>
 				<label class="sl">{T.pause.sfx}<input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume} oninput={(e) => audio.setSfxVolume(+e.currentTarget.value)} /></label>
 				<label class="sl">{T.pause.ambience}<input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} oninput={(e) => audio.setMusicVolume(+e.currentTarget.value)} /></label>
 				<label class="sl">{T.pause.fx} · {Math.round(game.fx * 100)}%<input type="range" min="0" max="1" step="0.05" bind:value={game.fx} /></label>
@@ -167,6 +214,7 @@
 				<dt>{T.ending.stats.liza}</dt><dd>{yesno(game.f.lizaHelped)}</dd>
 				<dt>{T.ending.stats.lucas}</dt><dd>{game.f.lucasDrinks ? `${yesno(true)} ×${game.f.lucasDrinks}` : yesno(false)}</dd>
 				<dt>{T.ending.stats.yarik}</dt><dd>{yesno(game.f.yarikSmoked)}</dd>
+				<dt>{T.ending.stats.artur}</dt><dd>{yesno(game.f.arturDone)}</dd>
 				<dt>{T.ending.stats.time}</dt><dd>{mm(game.t)}</dd>
 			</dl>
 			<div class="btns">
@@ -268,6 +316,154 @@
 	}
 	.carry {
 		color: var(--dn-cyan);
+	}
+	/* одобрение бармена: полоса с числом, вспыхивает при изменении */
+	.appr {
+		position: relative;
+		width: 104px;
+		height: 11px;
+		background: #2a2448;
+		overflow: hidden;
+	}
+	.afill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		background: linear-gradient(90deg, var(--dn-red), #ffb03a 40%, var(--dn-acid));
+		transition: width 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+	}
+	.appr.up {
+		animation: flash-up 0.9s ease-out;
+	}
+	.appr.down {
+		animation: flash-down 0.9s ease-out;
+	}
+	.anum {
+		font-family: var(--font-px);
+		font-size: 18px;
+		line-height: 1;
+	}
+	.anum small {
+		font-size: 12px;
+		color: var(--dn-mute);
+	}
+	@keyframes flash-up {
+		0%,
+		40% {
+			box-shadow: 0 0 0 2px var(--dn-acid);
+		}
+	}
+	@keyframes flash-down {
+		0%,
+		40% {
+			box-shadow: 0 0 0 2px var(--dn-red);
+		}
+	}
+	/* кубик бесплатного напитка */
+	.dice {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 4px 0 8px;
+		padding: 8px 10px;
+		border: 1px dashed var(--dn-line);
+		font-size: 12px;
+	}
+	.dt {
+		font-family: var(--font-px);
+		font-size: 20px;
+		color: var(--dn-pink);
+		letter-spacing: 1px;
+	}
+	.dl {
+		color: var(--dn-mute);
+	}
+	.big-c {
+		color: var(--dn-acid);
+		font-size: 14px;
+	}
+	.big-c small {
+		color: var(--dn-mute);
+		font-size: 11px;
+	}
+	.track {
+		position: relative;
+		height: 10px;
+		background: rgba(255, 75, 62, 0.35);
+	}
+	.track .win {
+		position: absolute;
+		inset: 0 auto 0 0;
+		background: rgba(228, 255, 58, 0.55);
+	}
+	.track .mark {
+		position: absolute;
+		top: -4px;
+		bottom: -4px;
+		width: 3px;
+		background: var(--dn-red);
+		box-shadow: 0 0 0 1px #000;
+	}
+	.track .mark.ok {
+		background: #fff;
+	}
+	.die {
+		align-self: flex-start;
+		padding: 2px 10px;
+		background: #000;
+		border: 2px solid var(--dn-text);
+		font-family: var(--font-px);
+		font-size: 26px;
+		letter-spacing: 1px;
+	}
+	.die.rolling {
+		animation: shake 0.12s linear infinite;
+	}
+	.die.ok {
+		border-color: var(--dn-acid);
+		color: var(--dn-acid);
+	}
+	.die.no {
+		border-color: var(--dn-red);
+		color: var(--dn-red);
+	}
+	.verdict {
+		font-family: var(--font-px);
+		font-size: 22px;
+		color: var(--dn-red);
+	}
+	.verdict.ok {
+		color: var(--dn-acid);
+	}
+	@keyframes shake {
+		50% {
+			transform: translate(1px, -1px) rotate(-2deg);
+		}
+	}
+	:global(:root[data-motion='reduced']) .die.rolling {
+		animation: none;
+	}
+	/* список дел в паузе */
+	.check {
+		padding: 8px 10px;
+		border: 1px solid var(--dn-line);
+		font-size: 12px;
+	}
+	.check ul {
+		margin: 4px 0;
+		padding: 0;
+		list-style: none;
+	}
+	.check li.done {
+		color: var(--dn-acid);
+	}
+	.ct {
+		font-family: var(--font-px);
+		font-size: 18px;
+		color: var(--dn-pink);
+	}
+	.cn {
+		color: var(--dn-mute);
+		font-size: 11px;
 	}
 	.task {
 		position: absolute;
@@ -382,6 +578,10 @@
 	.name.n-lucas {
 		background: var(--dn-cyan);
 	}
+	.name.n-crowd,
+	.name.n-dj {
+		background: var(--dn-mute);
+	}
 	.name.n-yarik,
 	.name.n-artur {
 		background: var(--dn-acid);
@@ -432,16 +632,23 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		/* safe: если меню выше экрана (телефон), оно прокручивается, а не обрезается сверху */
+		justify-content: safe center;
 		gap: 12px;
 		padding: 16px;
 		background: rgba(4, 2, 12, 0.55);
 		overflow-y: auto;
 	}
+	/* блоки экранов (пауза, финал) не сжимаются: на низком экране они прокручиваются, а не наезжают друг на друга */
+	.screen > * {
+		flex-shrink: 0;
+	}
 	.title-screen {
 		background: linear-gradient(180deg, rgba(4, 2, 12, 0.3), rgba(4, 2, 12, 0.85));
 	}
 	.panel {
+		/* не сжиматься: иначе на низком экране ползунки наезжают на кнопки */
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;

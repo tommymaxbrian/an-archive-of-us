@@ -1,40 +1,54 @@
 /**
  * DIA NOCHE: LAST CALL — движок (three.js, вид от первого лица).
  * Правила — в #lib/games/dia-noche/logic.svelte.ts; здесь: сцена, ходьба и столкновения,
- * «на что смотрю» и E, поведение людей (Лиза идёт за игроком, Лукас приходит позже),
- * опьянение (качка, занос, вязкий поворот) и «трава» (цвета, шлейф, замедление), падение в конце.
- * Картинка рисуется в низком разрешении (~420 строк) и растягивается — как на PS2.
+ * «на что смотрю» и E, поведение людей (бармен, пятеро друзей, ~12 гостей бара), Лиза идёт за игроком,
+ * Лукас приходит позже и сам подходит в финале; опьянение (качка, занос, вязкий поворот)
+ * и «трава» (цвета, шлейф, замедление), падение в конце.
+ * Картинка — чистая, со сглаживанием, до ~720 строк (стиль GTA III / Vice City, без пикселизации).
  */
 import * as T from 'three';
 import { audio, audioState } from '#lib/audio/audio.svelte.ts';
 import { media } from '#lib/utils/media.ts';
 import { bridge } from '#lib/games/dia-noche/bridge.ts';
 import { CFG } from '#lib/games/dia-noche/config.ts';
-import { breakThing, choose, game, interact, lizaArrived, pause, promptFor, setArea, shout, showEnding, think, tick } from '#lib/games/dia-noche/logic.svelte.ts';
+import { breakThing, choose, game, interact, lizaArrived, nearLighter, pause, promptFor, resume, setArea, shout, showEnding, think, tick } from '#lib/games/dia-noche/logic.svelte.ts';
 import { type EngineHandle, disposeScene, keys, loop } from '../helpers.ts';
-import { type Look, type Person, addCigarette, addGlass, makePerson } from './people.ts';
+import { type Look, type Person, addBottle, addCigarette, addGlass, makePerson } from './people.ts';
 import { type FX, makePost } from './post.ts';
-import { areaAt, buildWorld, type Col } from './world.ts';
+import { PLACES, areaAt, buildWorld, type Col } from './world.ts';
 
 const PHOTO = 'media/characters/dia-noche/';
+const TEST = typeof location !== 'undefined' && location.search.includes('dntest');
 
-/** Внешность пятерых друзей (лица — фото) и людей вокруг */
+/**
+ * Внешность: пятеро друзей (лица — фото, вырез [x, y, w, h]: глаза ≈35% сверху, рот ≈68%),
+ * бармен и гости бара (простые лица, разные фигуры, одежда, причёски).
+ */
 const LOOKS: Record<string, Look> = {
-	bartender: { skin: '#d9a888', hair: '#151515', top: '#141414', pants: '#222226', style: 'bun', apron: '#3a1a14' },
-	yarik: { skin: '#e3b9a0', hair: '#5a4636', top: '#15161a', pants: '#2a2c33', style: 'slick', photo: { src: PHOTO + 'yarik.jpg', crop: [0.19, 0.25, 0.64, 0.56] } },
-	masha: { skin: '#efc3aa', hair: '#e2ad84', top: '#e8e8e8', jacket: '#18181c', pants: '#151518', style: 'bob', female: true, photo: { src: PHOTO + 'masha.jpg', crop: [0.25, 0.23, 0.53, 0.58] } },
-	artur: { skin: '#d9b49a', hair: '#2a2220', top: '#3a2630', pants: '#23232b', style: 'short', photo: { src: PHOTO + 'arturchik.jpg', crop: [0.15, 0.2, 0.68, 0.74] } },
-	liza: { skin: '#eec6b0', hair: '#3b2a22', top: '#121212', pants: '#2d3550', style: 'long', female: true, glassesOnHead: true, photo: { src: PHOTO + 'liza.jpg', crop: [0.14, 0.27, 0.76, 0.62] } },
-	lucas: { skin: '#c99a78', hair: '#151515', top: '#e8e8e8', pants: '#3a4a68', style: 'cap', photo: { src: PHOTO + 'lucas.jpg', crop: [0.12, 0.22, 0.78, 0.66] } },
-	dj: { skin: '#c49a7a', hair: '#1a1a1a', top: '#2a2a3a', pants: '#1a1a22', style: 'short', headphones: true },
-	dancer: { skin: '#e0b090', hair: '#7a4a2a', top: '#e83a8a', pants: '#2a2a4a', style: 'short' },
-	couple1: { skin: '#e8c0a0', hair: '#c89a5a', top: '#3a6a8a', pants: '#2a2a2a', style: 'long', female: true },
-	couple2: { skin: '#b88a6a', hair: '#151515', top: '#8a8a3a', pants: '#2a2a3a', style: 'short' }
+	bartender: { skin: '#d9a888', hair: '#151515', top: '#141414', pants: '#222226', style: 'bun', apron: '#3a1a14', sleeves: 'short', beard: true, w: 1.05 },
+	yarik: { skin: '#e3b9a0', hair: '#5a4636', top: '#15161a', pants: '#2a2c33', style: 'slick', sleeves: 'long', photo: { src: PHOTO + 'yarik.jpg', crop: [0.223, 0.272, 0.631, 0.611] } },
+	masha: { skin: '#efc3aa', hair: '#e8b088', top: '#ececec', jacket: '#18181c', pants: '#151518', style: 'bob', female: true, photo: { src: PHOTO + 'masha.jpg', crop: [0.26, 0.231, 0.519, 0.673] } },
+	artur: { skin: '#d9b49a', hair: '#2a2220', top: '#3a2630', pants: '#23232b', style: 'short', sleeves: 'long', photo: { src: PHOTO + 'arturchik.jpg', crop: [0.13, 0.16, 0.66, 0.89] } },
+	liza: { skin: '#eec6b0', hair: '#3b2a22', top: '#121212', pants: '#2d3550', style: 'long', female: true, glassesOnHead: true, sleeves: 'long', photo: { src: PHOTO + 'liza.jpg', crop: [0.063, 0.191, 0.878, 0.909] } },
+	lucas: { skin: '#c99a78', hair: '#151515', top: '#e8e8e8', pants: '#3a4a68', style: 'cap', h: 1.03, photo: { src: PHOTO + 'lucas.jpg', crop: [0.224, 0.164, 0.668, 0.748] } },
+	dj: { skin: '#c49a7a', hair: '#1a1a1a', top: '#2a2a3a', pants: '#1a1a22', style: 'bald', headphones: true, beard: true },
+	crowd1: { skin: '#e8c0a0', hair: '#c89a5a', top: '#3a6a8a', pants: '#2a2a2a', style: 'long', female: true, h: 0.96 },
+	crowd2: { skin: '#b88a6a', hair: '#151515', top: '#8a8a3a', pants: '#2a2a3a', style: 'short', belly: 1.25, w: 1.1 },
+	crowd3: { skin: '#f0c8b0', hair: '#7a3a1a', top: '#d8d0c0', jacket: '#6a2a2a', pants: '#20202a', style: 'curly', female: true },
+	crowd4: { skin: '#8a5a3a', hair: '#0a0a0a', top: '#e8e8e8', pants: '#4a4a52', style: 'bald', beard: true, h: 1.06, w: 1.08 },
+	crowd5: { skin: '#e0b090', hair: '#2a2a2a', top: '#1e6a5a', pants: '#2a2a4a', style: 'cap', h: 0.95 },
+	crowd6: { skin: '#e8b898', hair: '#e8d090', top: '#e83a8a', pants: '#1a1a2a', style: 'bob', female: true },
+	crowd7: { skin: '#d8a888', hair: '#3a2a1a', top: '#4a4a8a', pants: '#2a2a2a', style: 'slick', sleeves: 'long', h: 1.04 },
+	crowd8: { skin: '#f0d0b8', hair: '#a85a2a', top: '#f0e0a0', pants: '#3a5a8a', style: 'bun', female: true, h: 0.94 },
+	crowd9: { skin: '#c89070', hair: '#1a1a1a', top: '#8a2a2a', pants: '#1a1a1a', style: 'short', w: 0.95 },
+	crowd10: { skin: '#e8c4a8', hair: '#5a3a2a', top: '#2a2a2a', jacket: '#7a6a4a', pants: '#2a3a4a', style: 'short', beard: true, belly: 1.15 },
+	crowd11: { skin: '#f2d0b8', hair: '#151515', top: '#5a2a6a', pants: '#151515', style: 'long', female: true },
+	crowd13: { skin: '#e0b8a0', hair: '#4a3a2a', top: '#3a8a4a', pants: '#3a3a3a', style: 'slick', sleeves: 'short' }
 };
 
 interface NPC {
 	id: string;
-	/** что открывает E (у пары — общее 'couple') */
+	/** что открывает E (у гостей — свой id, у друзей — имя) */
 	act: string;
 	p: Person;
 	mark: T.Mesh;
@@ -42,7 +56,7 @@ interface NPC {
 }
 
 export function run(el: HTMLCanvasElement, h: EngineHandle) {
-	/* ---------- рендер в низком разрешении ---------- */
+	/* ---------- рендер ---------- */
 	const r = new T.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance' });
 	h.cl.push(() => {
 		r.dispose();
@@ -55,8 +69,8 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	const scene = new T.Scene();
 	h.cl.push(() => disposeScene(scene));
 	scene.background = new T.Color('#0d0b22');
-	scene.fog = new T.Fog('#120d26', 16, 55);
-	const cam = new T.PerspectiveCamera(72, 1, 0.05, 140);
+	scene.fog = new T.Fog('#120d26', 18, 60);
+	const cam = new T.PerspectiveCamera(70, 1, 0.05, 140);
 	cam.rotation.order = 'YXZ';
 	scene.add(cam);
 	let cw = 0;
@@ -67,7 +81,9 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		if (w === cw && hh === ch) return;
 		cw = w;
 		ch = hh;
-		r.setPixelRatio(Math.min(1, 420 / hh));
+		// чёткая картинка: родное разрешение экрана, но не больше ~720 строк (держим скорость)
+		// в автотестах (?dntest, 3D рисуется без видеокарты) — 300 строк, чтобы тесты шли быстрее
+		r.setPixelRatio(Math.min(window.devicePixelRatio || 1, (TEST ? 300 : 720) / hh));
 		r.setSize(w, hh, false);
 		cam.aspect = w / hh;
 		cam.updateProjectionMatrix();
@@ -81,7 +97,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	/* ---------- люди ---------- */
 	const npcs: NPC[] = [];
 	const markMat = new T.MeshBasicMaterial({ color: '#e4ff3a' });
-	const add = (id: string, act: string, x: number, z: number, rot: number, pose: Person['pose'], seat = 0.46) => {
+	const add = (id: string, x: number, z: number, rot: number, pose: Person['pose'], seat = 0.46, act = id) => {
 		const p = makePerson(LOOKS[id], media);
 		p.g.position.set(x, 0, z);
 		p.g.rotation.y = rot;
@@ -95,19 +111,35 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		npcs.push(n);
 		return n;
 	};
-	const bartender = add('bartender', 'bartender', 6.2, 0.75, 0, 'tend');
-	const yarik = add('yarik', 'yarik', 6.6, 13.5, Math.PI, 'smoke');
+	const towards = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+	const E = Math.PI / 2;
+	const bartender = add('bartender', 7.25, 2.5, E, 'tend');
+	const yarik = add('yarik', 4.55, 11.35, towards(4.55, 11.35, 6.1, 13.3), 'smoke');
 	addCigarette(yarik.p);
-	const masha = add('masha', 'masha', 12.55, 7.7, -Math.PI / 2, 'sit', 0.45);
-	const artur = add('artur', 'artur', 4.7, 6.85, Math.PI, 'foos');
-	const liza = add('liza', 'liza', 7.3, 2.45, Math.PI, 'sit', 0.77);
+	const masha = add('masha', 10.0, 9.62, Math.PI, 'sit', 0.43);
+	addGlass(masha.p, '#b02040');
+	const artur = add('artur', 2.0, 7.92, 0, 'foos');
+	const liza = add('liza', 8.92, 3.5, -E + 1.25, 'sit', 0.73);
 	addGlass(liza.p, '#c02040');
-	const lucas = add('lucas', 'lucas', 15.2, -7.6, 0, 'walk');
+	const lucas = add('lucas', PLACES.lucasEnter.x, PLACES.lucasEnter.z, -E, 'walk');
+	addBottle(lucas.p, '#3a6a2a');
 	lucas.p.g.visible = false;
-	add('dj', 'dj', 0.45, 6.5, Math.PI / 2, 'dj');
-	add('dancer', 'dancer', 2.4, 6.4, Math.PI / 2, 'dance');
-	add('couple1', 'couple', 0.35, 11.8, Math.PI / 2, 'sit');
-	add('couple2', 'couple', 1.65, 11.8, -Math.PI / 2, 'sit');
+	add('dj', 12.45, 5.4, -E, 'dj');
+	// гости бара (12): у стойки, на диванах, у автомата, танцуют, болтают, на террасе, один ходит
+	const crowd = (id: string, x: number, z: number, rot: number, pose: Person['pose'], seat = 0.46) => add(id, x, z, rot, pose, seat);
+	addGlass(crowd('crowd1', 8.92, 0.8, -E, 'drink', 0.73).p);
+	crowd('crowd2', 8.92, 1.7, -E + 0.4, 'sitTalk', 0.73);
+	crowd('crowd3', 10.2, 0.62, 0.15, 'sitTalk', 0.43);
+	addBottle(crowd('crowd4', 11.4, 0.62, -0.2, 'drink', 0.43).p);
+	crowd('crowd5', 11.95, 1.55, E, 'arcade');
+	crowd('crowd6', 9.6, 6.5, 0.4, 'dance');
+	addGlass(crowd('crowd7', 10.25, 4.7, towards(10.25, 4.7, 10.75, 5.35), 'talk').p, '#e8a02a');
+	addGlass(crowd('crowd8', 10.75, 5.35, towards(10.75, 5.35, 10.25, 4.7), 'drink').p, '#d8d0a0');
+	crowd('crowd9', 2.0, 9.15, Math.PI, 'foos');
+	addGlass(crowd('crowd10', 11.35, 13.55, towards(11.35, 13.55, 11.95, 13.95), 'drink').p);
+	crowd('crowd11', 11.95, 13.95, towards(11.95, 13.95, 11.35, 13.55), 'talk');
+	const walker = crowd('crowd13', 9.5, 3.4, 0, 'walk');
+	addGlass(walker.p);
 
 	/* ---------- то, что в руках ---------- */
 	const hand = new T.Group();
@@ -121,22 +153,22 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		hand.add(o);
 		return o;
 	};
-	const hVinyl = handMesh(new T.CylinderGeometry(0.15, 0.15, 0.01, 14), handMat('#111'));
+	const hVinyl = handMesh(new T.CylinderGeometry(0.15, 0.15, 0.01, 24), handMat('#111'));
 	hVinyl.rotation.set(1.2, 0, 0.3);
-	const hLabel = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.012, 10), handMat('#ff8a2a'));
+	const hLabel = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.012, 16), handMat('#ff8a2a'));
 	hLabel.renderOrder = 11;
 	hVinyl.add(hLabel);
 	const hGlasses = [0, 1, 2, 3].map((i) => {
-		const g = handMesh(new T.BoxGeometry(0.06, 0.11, 0.06), handMat('#9ab8d8', 0.7));
-		g.position.set(-0.05 + (i % 2) * 0.07, (i > 1 ? 0.11 : 0) - 0.02, 0);
+		const g = handMesh(new T.CylinderGeometry(0.035, 0.028, 0.11, 14), handMat('#9ab8d8', 0.7));
+		g.position.set(-0.05 + (i % 2) * 0.075, (i > 1 ? 0.11 : 0) - 0.02, 0);
 		return g;
 	});
-	const hLighter = handMesh(new T.BoxGeometry(0.03, 0.07, 0.015), handMat('#ff3a2a'));
-	const hGlass = handMesh(new T.BoxGeometry(0.06, 0.11, 0.06), handMat('#e8b04a', 0.85));
-	const sipGlass = handMesh(new T.BoxGeometry(0.08, 0.14, 0.08), handMat('#e8b04a', 0.85));
+	const hLighter = handMesh(new T.CylinderGeometry(0.016, 0.016, 0.07, 10), handMat('#ff3a2a'));
+	const hGlass = handMesh(new T.CylinderGeometry(0.035, 0.028, 0.11, 14), handMat('#e8b04a', 0.85));
+	const sipGlass = handMesh(new T.CylinderGeometry(0.045, 0.036, 0.14, 16), handMat('#e8b04a', 0.85));
 
 	/* ---------- игрок ---------- */
-	const pl = { x: 8.2, z: 13.2, yaw: 0, pitch: -0.04, ty: 0, tp: -0.04, vx: 0, vz: 0, step: 0, bob: 0 };
+	const pl = { x: PLACES.start.x, z: PLACES.start.z, yaw: 0, pitch: 0.02, ty: 0, tp: 0.02, vx: 0, vz: 0, step: 0, bob: 0 };
 	const START = { ...pl };
 	const k = keys(el, h);
 	const crumbs: { x: number; z: number }[] = [];
@@ -178,6 +210,12 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 					}
 				}
 		}
+	};
+	/** Свободна ли точка (никаких столкновений) */
+	const free = (x: number, z: number, rad: number) => {
+		const o = { x, z };
+		collide(o, rad, false);
+		return Math.hypot(o.x - x, o.z - z) < 1e-3;
 	};
 
 	/** Видно ли точку (нет стены между глазом и целью) — проверка по плану сверху */
@@ -252,7 +290,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	};
 	const dialogMove = (d: number) => {
 		const D = game.dialog;
-		if (!D) return;
+		if (!D || !D.choices.length) return;
 		D.sel = (D.sel + d + D.choices.length) % D.choices.length;
 	};
 	h.onKey = (code) => {
@@ -267,6 +305,10 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			else if (code === 'ArrowDown' || code === 'KeyS') dialogMove(1);
 			else if (code === 'ArrowUp' || code === 'KeyW') dialogMove(-1);
 			else if (code === 'Escape') pause();
+		} else if (game.mode === 'pause' && code === 'Escape') {
+			// второй Esc (фокус на холсте) — обратно в игру
+			resume();
+			requestLock();
 		}
 	};
 	const onWheel = (e: WheelEvent) => {
@@ -276,7 +318,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	};
 	el.addEventListener('wheel', onWheel, { passive: false });
 	// клик: захватить мышь; в захвате — «действие» / выбор в диалоге
-	let drag: { id: number; x: number; y: number; kind: 'look' | 'stick' } | null = null;
+	let drag: { id: number; x: number; y: number } | null = null;
 	const stick = { x: 0, y: 0, id: -1, ox: 0, oy: 0 };
 	const onDown = (e: PointerEvent) => {
 		if (game.mode === 'title' || game.mode === 'ending' || game.mode === 'blackout' || game.mode === 'pause') return;
@@ -286,7 +328,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 				stick.id = e.pointerId;
 				stick.ox = e.clientX;
 				stick.oy = e.clientY;
-			} else drag = { id: e.pointerId, x: e.clientX, y: e.clientY, kind: 'look' };
+			} else drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
 			return;
 		}
 		if (locked) {
@@ -295,7 +337,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			return;
 		}
 		requestLock();
-		drag = { id: e.pointerId, x: e.clientX, y: e.clientY, kind: 'look' };
+		drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
 	};
 	const onPMove = (e: PointerEvent) => {
 		if (e.pointerId === stick.id) {
@@ -336,16 +378,24 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	h.cl.push(() => {
 		bridge.lock = bridge.interact = bridge.focus = () => {};
 	});
-	// для автотестов: ?dntest — телепорт игрока
-	if (location.search.includes('dntest'))
+	// для автотестов: ?dntest — телепорт, взгляд на точку, позиции людей и мест
+	if (TEST)
 		(window as unknown as Record<string, unknown>).__dianoche = {
-			tp: (x: number, z: number, yaw: number, pitch = 0) => Object.assign(pl, { x, z, yaw, ty: yaw, pitch, tp: pitch }),
+			tp: (x: number, z: number, yaw: number, pitch = 0) => Object.assign(pl, { x, z, yaw, ty: yaw, pitch, tp: pitch, vx: 0, vz: 0 }),
+			/** встать в (x, z) и смотреть на точку (tx, ty, tz) */
+			look: (x: number, z: number, tx: number, ty: number, tz: number) => {
+				const yaw = Math.atan2(-(tx - x), -(tz - z));
+				const pitch = Math.atan2(ty - CFG.move.eye, Math.hypot(tx - x, tz - z));
+				Object.assign(pl, { x, z, yaw, ty: yaw, pitch, tp: pitch, vx: 0, vz: 0 });
+			},
 			game,
+			places: PLACES,
 			me: () => ({ x: pl.x, z: pl.z, yaw: pl.yaw }),
 			pos: (id: string) => {
 				const n = npcs.find((q) => q.id === id);
-				return n ? { x: n.p.g.position.x, z: n.p.g.position.z, visible: n.p.g.visible } : null;
-			}
+				return n ? { x: n.p.g.position.x, z: n.p.g.position.z, rot: n.p.g.rotation.y, pose: n.p.pose, visible: n.p.g.visible, head: n.p.head.getWorldPosition(new T.Vector3()).toArray() } : null;
+			},
+			npcCount: () => npcs.filter((n) => n.id.startsWith('crowd')).length
 		};
 
 	/* ---------- состояние мира, которое зависит от правил ---------- */
@@ -355,7 +405,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	let lastT = 0;
 	let lastSips = 0;
 	let sipT = 0;
-	let lucasWalk = false;
+	let lucasWalk = 0;
 	let lizaHome = 'stool';
 	let lizaWander = 0;
 	let lizaPause = 0;
@@ -364,12 +414,26 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	let focusLoss = 0;
 	let focusNext = 10;
 	let ambNext = 0;
+	let walkI = 0;
+	let walkPause = 0;
 	const lizaPath: [number, number][] = [
-		[7.3, 3.3],
-		[5.5, 4.4],
-		[7.9, 5.1],
-		[9.6, 4.0],
-		[6.4, 3.7]
+		[9.5, 4.0],
+		[6.8, 6.6],
+		[8.6, 8.0],
+		[9.8, 2.0]
+	];
+	// маршрут гостя, который ходит между стойкой и террасой (по свободным проходам)
+	const walkPath: [number, number][] = [
+		[9.5, 3.4],
+		[9.3, 6.0],
+		[6.6, 8.2],
+		[6.1, 9.6],
+		[6.1, 11.0],
+		[7.0, 12.9],
+		[6.1, 11.0],
+		[6.1, 9.6],
+		[6.6, 8.2],
+		[9.3, 6.0]
 	];
 
 	const resetWorld = () => {
@@ -386,10 +450,10 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		});
 		shards.length = 0;
 		lucas.p.g.visible = false;
-		lucas.p.g.position.set(15.2, 0, -7.6);
-		lucasWalk = false;
-		liza.p.g.position.set(7.3, 0, 2.45);
-		liza.p.g.rotation.y = Math.PI;
+		lucas.p.g.position.set(PLACES.lucasEnter.x, 0, PLACES.lucasEnter.z);
+		lucasWalk = 0;
+		liza.p.g.position.set(8.92, 0, 3.5);
+		liza.p.g.rotation.y = -E + 1.25;
 		lizaHome = 'stool';
 		lizaWander = 0;
 		yarik.p.pose = 'smoke';
@@ -404,6 +468,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			else if (s.id === 'hook') s.obj.visible = f.vinylFixed;
 			else if (s.id === 'lighter') s.obj.visible = !(game.carry === 'lighter' || f.lighterFound);
 			else if (s.id === 'toiletGlass') s.obj.visible = !(game.carry === 'glass' || f.glassDone);
+			else if (s.id === 'mystery') s.obj.visible = !f.mysteryDrunk;
 			else if (s.id.startsWith('glass')) s.obj.visible = !picked.has(s.id);
 		}
 		world.ghost.visible = game.carry === 'vinyl';
@@ -420,10 +485,10 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	};
 
 	const shatter = (x: number, z: number) => {
-		for (let i = 0; i < 6; i++) {
-			const s = new T.Mesh(new T.BoxGeometry(0.05, 0.01, 0.03), new T.MeshLambertMaterial({ color: '#9ab8d8' }));
+		for (let i = 0; i < 7; i++) {
+			const s = new T.Mesh(new T.TetrahedronGeometry(0.025, 0), new T.MeshPhongMaterial({ color: '#9ab8d8', shininess: 90 }));
 			s.position.set(x + (Math.random() - 0.5) * 0.6, 0.01, z + (Math.random() - 0.5) * 0.6);
-			s.rotation.y = Math.random() * 3;
+			s.rotation.set(Math.random() * 3, Math.random() * 3, 0);
 			scene.add(s);
 			shards.push(s);
 		}
@@ -453,32 +518,60 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		n.p.g.rotation.y += diff * Math.min(1, dt * 3);
 	};
 
+	/** Лукас в финале подходит к игроку: ищем свободное место рядом, чуть впереди */
+	const lucasApproach = () => {
+		for (const da of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, Math.PI]) {
+			for (const dist of [1.2, 1.6]) {
+				const a = pl.yaw + da;
+				const x = pl.x - Math.sin(a) * dist;
+				const z = pl.z - Math.cos(a) * dist;
+				if (free(x, z, 0.3) && sees(pl.x, pl.z, x, z)) {
+					lucas.p.g.position.set(x, 0, z);
+					lucas.p.g.rotation.y = towards(x, z, pl.x, pl.z);
+					return;
+				}
+			}
+		}
+	};
+	let lucasCame = false;
+
 	const people = (dt: number, t: number) => {
 		const f = game.f;
 		const me = new T.Vector3(pl.x, 1.6, pl.z);
-		// бармен ходит вдоль стойки и подходит, если игрок рядом
+		// бармен ходит за стойкой и подходит, если игрок у стойки
 		{
-			const near = pl.z < 3.6 && pl.x > 3 && pl.x < 10;
-			const tx = near ? Math.max(4.3, Math.min(8.7, pl.x)) : 6.5 + Math.sin(t * 0.15) * 2.1;
-			const arrived = walkTo(bartender, tx, 0.75, near ? 1.6 : 0.6, dt);
+			const near = pl.x > 8.3 && pl.x < 10.6 && pl.z < 5.6;
+			const tz = near ? Math.max(0.6, Math.min(4.8, pl.z)) : 2.6 + Math.sin(t * 0.15) * 2.0;
+			const arrived = walkTo(bartender, 7.25, tz, near ? 1.6 : 0.6, dt);
 			bartender.p.pose = arrived || near ? 'tend' : 'walk';
-			if (arrived) face(bartender, bartender.p.g.position.x, 3, dt);
+			if (arrived) face(bartender, 9, bartender.p.g.position.z, dt);
 		}
 		// Ярик: курит; после «травы» — расслабленный
 		yarik.p.pose = f.yarikSmoked ? 'relaxed' : 'smoke';
-		// Лиза: стул у стойки → бродит пьяная → идёт за игроком → туалет → стул у окна → к Лукасу
+		// гость, который ходит туда-сюда (останавливается, если игрок прямо перед ним)
+		{
+			const W = walker.p.g.position;
+			const blocked = Math.hypot(pl.x - W.x, pl.z - W.z) < 0.9;
+			if (walkPause > 0) {
+				walkPause -= dt;
+				walker.p.pose = 'drink';
+			} else if (blocked) walker.p.pose = 'stand';
+			else {
+				const [x, z] = walkPath[walkI % walkPath.length];
+				walker.p.pose = 'walk';
+				if (walkTo(walker, x, z, 0.9, dt)) {
+					walkI++;
+					if (walkI % 5 === 0) walkPause = 6 + Math.random() * 6;
+				}
+			}
+		}
+		// Лиза: стул у стойки → бродит пьяная → идёт за игроком → туалет → диван у Маши
 		const L = liza.p.g.position;
-		if (f.lucasIntro || lizaHome === 'lucas') {
-			if (walkTo(liza, lucas.p.g.position.x - 0.2, lucas.p.g.position.z + 0.85, 1.2, dt)) {
-				liza.p.pose = 'stand';
-				face(liza, lucas.p.g.position.x, lucas.p.g.position.z, dt);
-			} else liza.p.pose = 'walk';
-		} else if (f.lizaFollow) {
+		if (f.lizaFollow) {
 			// идёт по «хлебным крошкам» игрока, чтобы проходить в двери
 			const last = crumbs[crumbs.length - 1];
 			if (!last || Math.hypot(last.x - pl.x, last.z - pl.z) > 0.4) crumbs.push({ x: pl.x, z: pl.z });
 			const dMe = Math.hypot(pl.x - L.x, pl.z - L.z);
-			const drunkWalk = f.lizaFollow === 'toilet';
 			if (dMe > 11) {
 				liza.p.pose = 'wasted';
 				if (t > lagNext) {
@@ -488,36 +581,33 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			} else if (dMe > 1.3 && crumbs.length) {
 				const c = crumbs[0];
 				if (Math.hypot(c.x - L.x, c.z - L.z) < 0.35) crumbs.shift();
-				walkTo(liza, c.x + Math.sin(t * 3) * (drunkWalk ? 0.12 : 0), c.z, (dMe > 3 ? 2.6 : 1.5) * (drunkWalk ? 0.9 : 1.1), dt);
+				walkTo(liza, c.x + Math.sin(t * 3) * 0.12, c.z, (dMe > 3 ? 2.6 : 1.5) * 0.9, dt);
 				const o = { x: L.x, z: L.z };
 				collide(o, 0.22, false);
 				L.x = o.x;
 				L.z = o.z;
-				liza.p.pose = drunkWalk ? 'wasted' : 'walk';
+				liza.p.pose = 'wasted';
 			} else {
-				liza.p.pose = drunkWalk ? 'wasted' : 'stand';
+				liza.p.pose = 'wasted';
 				while (crumbs.length > 1 && Math.hypot(crumbs[0].x - L.x, crumbs[0].z - L.z) < 1.5) crumbs.shift();
 			}
-			// дошли?
-			if (drunkWalk && areaAt(pl.x, pl.z) === 'toilet' && dMe < 2.4) {
+			// дошли до туалета
+			if (areaAt(pl.x, pl.z) === 'toilet' && dMe < 2.4) {
 				lizaArrived();
-				L.set(1.0, 0, 1.1);
+				L.set(1.0, 0, 6.4);
 				lizaHome = 'toilet';
-			} else if (!drunkWalk && lucas.p.g.visible && Math.hypot(lucas.p.g.position.x - L.x, lucas.p.g.position.z - L.z) < 2.6 && Math.hypot(lucas.p.g.position.x - pl.x, lucas.p.g.position.z - pl.z) < 4) {
-				lizaArrived();
-				lizaHome = 'lucas';
 			}
 		} else if (lizaHome === 'toilet') {
 			liza.p.pose = 'wasted';
-			// после сценки в туалете садится у окна
+			// после сценки в туалете садится на диван рядом с Машей
 			if (f.lizaHelped && game.mode === 'play') {
-				L.set(8.7, 0, 6.3);
-				liza.p.g.rotation.y = Math.PI / 2;
-				lizaHome = 'chair';
+				L.set(11.2, 0, 9.62);
+				liza.p.g.rotation.y = Math.PI;
+				lizaHome = 'sofa';
 			}
-		} else if (lizaHome === 'chair') {
-			liza.p.pose = 'sit';
-			liza.p.seat = 0.46;
+		} else if (lizaHome === 'sofa') {
+			liza.p.pose = 'sitTalk';
+			liza.p.seat = 0.43;
 		} else if (f.lizaWasted) {
 			crumbs.length = 0;
 			liza.p.pose = 'wasted';
@@ -531,27 +621,35 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			}
 		} else {
 			liza.p.pose = 'sit';
-			liza.p.seat = 0.77;
+			liza.p.seat = 0.73;
 		}
 		if (f.lizaFollow && crumbs.length === 0) crumbs.push({ x: pl.x, z: pl.z });
-		// Лукас: появляется, только когда Маша рассказала
+		// Лукас: появляется, когда Ярик рассказал; заходит с улицы через вход с пластинками
 		if (f.lucasArrived && !lucas.p.g.visible) {
 			lucas.p.g.visible = true;
-			lucasWalk = true;
+			lucasWalk = 1;
 		}
-		if (lucasWalk) {
-			if (walkTo(lucas, 14.45, -2.3, 1.1, dt)) {
-				lucasWalk = false;
-				lucas.p.pose = 'stand';
-			} else lucas.p.pose = 'walk';
-		} else if (lucas.p.g.visible && !f.lucasIntro) face(lucas, pl.x, pl.z, dt);
-		else if (f.lucasIntro) face(lucas, L.x, L.z, dt);
-		// головы к игроку, отметки «!»
+		if (f.lucasFinal === 'coming' && !lucasCame) {
+			lucasCame = true;
+			lucasWalk = 0;
+			lucasApproach();
+		}
+		if (f.lucasFinal === '') lucasCame = false;
+		if (lucasWalk === 1) {
+			lucas.p.pose = 'walk';
+			if (walkTo(lucas, 13.7, 2.8, 1.1, dt)) lucasWalk = 2;
+		} else if (lucasWalk === 2) {
+			lucas.p.pose = 'walk';
+			if (walkTo(lucas, PLACES.lucasSpot.x, PLACES.lucasSpot.z, 1.1, dt)) lucasWalk = 0;
+		} else if (lucas.p.g.visible) {
+			lucas.p.pose = f.lucasFinal === 'done' ? 'talk' : Math.hypot(lucas.p.g.position.x - pl.x, lucas.p.g.position.z - pl.z) < 4 ? 'talk' : 'drink';
+			face(lucas, pl.x, pl.z, dt);
+		}
+		// отметки «!»: кому есть что сказать
 		const marks: Record<string, boolean> = {
-			masha: f.lucasPending,
-			liza: (f.lizaWasted && !f.lizaHelped && !f.lizaFollow) || (f.lucasArrived && !f.lucasIntro && !f.lizaFollow && f.lizaHelped),
-			yarik: game.carry === 'lighter',
-			lucas: f.lucasIntro && f.lucasDrinks < CFG.friends.lucas
+			yarik: f.lucasPending,
+			liza: f.lizaWasted && !f.lizaHelped && !f.lizaFollow,
+			artur: (!f.arturStarted && game.t > 110) || (game.carry === 'lighter' && !f.arturDone)
 		};
 		for (const n of npcs) {
 			if (!n.p.g.visible) {
@@ -559,7 +657,9 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 				continue;
 			}
 			const d = Math.hypot(n.p.g.position.x - pl.x, n.p.g.position.z - pl.z);
-			n.p.lookAt = d < 4 && n.id !== 'dj' && n.id !== 'dancer' ? me : null;
+			// дальних людей анимируем реже — экономим кадр
+			if (d > 14 && Math.random() < 0.6) continue;
+			n.p.lookAt = d < 3.5 && n.id !== 'dj' && n.id !== 'crowd6' ? me : null;
 			n.p.update(dt, t);
 			n.mark.visible = !!marks[n.id];
 			if (n.mark.visible) {
@@ -571,13 +671,14 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	};
 
 	/* ---------- эффекты ---------- */
-	const fx: FX = { wave: 0, double: 0, blur: 0, chroma: 0, hue: 0, pulse: 0, trail: 0, vignette: 0.3, dark: 0, sat: 1.12 };
+	const fx: FX = { wave: 0, double: 0, blur: 0, chroma: 0, hue: 0, pulse: 0, trail: 0, vignette: 0.22, dark: 0, sat: 1.08 };
 	const noise = (t: number) => Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91 + 1.3) * 0.3 + Math.sin(t * 1.73 + 2.1) * 0.1;
 
 	/* ---------- главный цикл ---------- */
 	let titleT = 0;
 	let lastArea = '';
 	let stepAcc = 0;
+	let lighterNext = 0;
 	loop(h, (dtReal, t) => {
 		fit();
 		const D = (game.drunk / 100) * game.fx;
@@ -642,10 +743,10 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			void audio.sfx('step');
 		}
 
-		/* --- поворот головы с «вязкостью» --- */
+		/* --- поворот головы с «вязкостью»; в диалоге — смотрим на собеседника --- */
 		if (game.mode === 'dialog' && game.dialog) {
-			const who = npcs.find((n) => n.act === game.dialog!.who && n.p.g.visible);
-			if (who) {
+			const who = npcs.find((n) => n.p.g.visible && (n.id === game.talkTo || n.act === game.talkTo)) ?? npcs.find((n) => n.p.g.visible && n.act === game.dialog!.who);
+			if (who && Math.hypot(who.p.g.position.x - pl.x, who.p.g.position.z - pl.z) < 6) {
 				who.p.head.getWorldPosition(tmp);
 				pl.ty = Math.atan2(-(tmp.x - pl.x), -(tmp.z - pl.z));
 				pl.tp = Math.atan2(tmp.y + 0.1 - CFG.move.eye, Math.hypot(tmp.x - pl.x, tmp.z - pl.z));
@@ -654,7 +755,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		if (game.mode === 'title') {
 			titleT += dtReal;
 			pl.ty = Math.sin(titleT * 0.15) * 0.5;
-			pl.tp = 0.05;
+			pl.tp = 0.08;
 		}
 		let dy = pl.ty - pl.yaw;
 		dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -669,7 +770,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		const sway = CFG.fx.sway * D * 1.8;
 		let eye = CFG.move.eye + bob;
 		let roll = Math.sin(t * 0.9) * sway + Math.sin(t * 0.37) * sway * 0.6;
-		let yawOff = Math.sin(t * 0.41) * sway * 0.8;
+		const yawOff = Math.sin(t * 0.41) * sway * 0.8;
 		let pitchOff = Math.sin(t * 0.63) * sway * 0.5;
 		if (game.mode === 'blackout' || game.mode === 'ending') {
 			blackT += dtReal;
@@ -690,11 +791,18 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		if (game.mode !== 'title' && audioState.unlocked && (area !== lastArea || t > ambNext)) {
 			lastArea = area;
 			ambNext = t + 1;
-			audio.ambience(game.mode !== 'ending', area === 'inside' ? 0 : area === 'toilet' ? 0.45 : 0.72);
+			// в отключке музыка глохнет
+			audio.ambience(game.mode !== 'ending', game.mode === 'blackout' ? 0.9 : area === 'inside' ? 0 : area === 'toilet' ? 0.45 : 0.72);
 		}
 
 		/* --- люди --- */
 		people(dt, t);
+
+		/* --- жига рядом: голос подсказывает заглянуть под стул --- */
+		if (playing && t > lighterNext && Math.hypot(pl.x - PLACES.lighter.x, pl.z - PLACES.lighter.z) < 2.2) {
+			lighterNext = t + 1;
+			nearLighter();
+		}
 
 		/* --- хрупкие вещи: пьяный игрок задевает --- */
 		for (const b of world.breakables) {
@@ -729,7 +837,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			for (const n of npcs) {
 				if (!n.p.g.visible) continue;
 				n.p.head.getWorldPosition(tmp);
-				test(n.act, tmp.clone().setY(tmp.y - 0.25), 0.5);
+				test(n.act, tmp.clone().setY(tmp.y - 0.25), 0.36);
 			}
 		}
 		target = best;
@@ -757,15 +865,15 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			focusLoss = 0.7;
 		}
 		focusLoss = Math.max(0, focusLoss - dtReal);
-		fx.wave = Math.max(0, D - 0.25) * 1.5 + Hh * 0.6;
+		fx.wave = Math.max(0, D - 0.3) * 1.5 + Hh * 0.6;
 		fx.double = D > CFG.fx.doubleFrom ? (D - CFG.fx.doubleFrom) * 4 : 0;
 		fx.blur = (D > CFG.fx.blurFrom ? (D - CFG.fx.blurFrom) * 2.2 : 0) + Hh * 0.45 + focusLoss * 0.8;
-		fx.chroma = Hh * 0.006 + D * 0.0012;
+		fx.chroma = Hh * 0.006 + D * 0.001;
 		fx.hue = Hh * Math.sin(t * 0.25) * 0.7;
 		fx.pulse = Hh * 0.16 * Math.pow(Math.max(0, Math.sin(t * 1.9)), 6);
 		fx.trail = Math.min(0.78, Hh * 0.85);
-		fx.vignette = 0.3 + D * 0.5 + focusLoss * 0.8;
-		fx.sat = 1.12 + Hh * 0.5;
+		fx.vignette = 0.22 + D * 0.5 + focusLoss * 0.8;
+		fx.sat = 1.08 + Hh * 0.5;
 		if (game.mode === 'ending') fx.blur = 1;
 		post.render(scene, cam, fx, t);
 

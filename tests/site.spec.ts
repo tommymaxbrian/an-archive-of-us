@@ -419,3 +419,307 @@ test.describe('Ресурсы', () => {
 		guard.errors.length = 0; // 404 сам по себе пишет ошибку загрузки — это ожидаемо
 	});
 });
+
+test.describe('Игра DIA NOCHE: LAST CALL', () => {
+	type Pos = { x: number; z: number; rot: number; head: number[]; visible: boolean };
+	type Hook = {
+		look: (x: number, z: number, tx: number, ty: number, tz: number) => void;
+		pos: (id: string) => Pos | null;
+		npcCount: () => number;
+		game: { mode: string; drunk: number; money: number; approval: number; t: number; carry: string | null; dishes: number; dialog: { who: string; text: string; choices: { label: string }[] } | null; roll: { approval: number; chance: number; value: number; ok: boolean; done: boolean } | null; f: Record<string, unknown> };
+	};
+	const H = () => (window as unknown as { __dianoche: Hook }).__dianoche;
+
+	/** Помощники: встать и смотреть на точку / на человека, пока движок не скажет «смотришь на X» */
+	const helpers = (page: Page) => {
+		const canvas = page.locator('canvas[data-scene="dianoche"]');
+		const st = () => page.evaluate(() => JSON.parse(JSON.stringify((window as unknown as { __dianoche: Hook }).__dianoche.game)) as Hook['game']);
+		const aimAt = async (to: number[], want: RegExp) => {
+			await expect
+				.poll(
+					async () => {
+						await page.evaluate((a) => (window as unknown as { __dianoche: Hook }).__dianoche.look(a[0], a[1], a[2], a[3], a[4]), to);
+						return canvas.getAttribute('data-target');
+					},
+					{ timeout: 40_000 }
+				)
+				.toMatch(want);
+		};
+		const aimNpc = async (id: string, dist = 1.1, da = 0) => {
+			await expect
+				.poll(
+					async () => {
+						await page.evaluate(
+							([id, dist, da]) => {
+								const d = (window as unknown as { __dianoche: Hook }).__dianoche;
+								const p = d.pos(id as string)!;
+								const a = p.rot + (da as number);
+								// бармен ходит за стойкой — к нему всегда подходим спереди стойки
+								if (id === 'bartender') d.look(9.75, 2.6, p.head[0], p.head[1] - 0.1, p.head[2]); // свободное место у стойки
+								else d.look(p.x + Math.sin(a) * (dist as number), p.z + Math.cos(a) * (dist as number), p.head[0], p.head[1] - 0.1, p.head[2]);
+							},
+							[id, dist, da]
+						);
+						return canvas.getAttribute('data-target');
+					},
+					{ timeout: 40_000 }
+				)
+				.toBe(id);
+		};
+		const press = async (key: string) => {
+			await canvas.focus();
+			await page.keyboard.press(key);
+		};
+		/** Выбрать вариант в диалоге по тексту */
+		const pick = async (re: RegExp) => {
+			await expect.poll(async () => ((await st()).dialog?.choices ?? []).findIndex((c) => re.test(c.label)), { timeout: 20_000 }).toBeGreaterThanOrEqual(0);
+			const i = ((await st()).dialog?.choices ?? []).findIndex((c) => re.test(c.label));
+			await press('Digit' + (i + 1));
+		};
+		/** Пролистать реплики/сценки и закрыть диалог (последний вариант — «пока / дальше») */
+		const closeAll = async () => {
+			for (let i = 0; i < 80; i++) {
+				const g = await st();
+				if (g.mode !== 'dialog') return;
+				const n = g.dialog?.choices.length ?? 0;
+				if (n) await press('Digit' + n);
+				await page.waitForTimeout(200);
+			}
+		};
+		const talk = async (id: string, dist = 1.1, da = 0) => {
+			// люди двигаются — если E пришлось «мимо», наводимся ещё раз
+			for (let i = 0; i < 4; i++) {
+				await aimNpc(id, dist, da);
+				await press('KeyE');
+				for (let k = 0; k < 10 && (await st()).mode !== 'dialog'; k++) await page.waitForTimeout(150);
+				if ((await st()).mode === 'dialog') break;
+			}
+			expect((await st()).mode).toBe('dialog');
+		};
+		return { canvas, st, aimAt, aimNpc, press, pick, closeAll, talk };
+	};
+
+	test('бар: покупка у бармена, бросок на халяву честный, одобрение видно, Маша не знает Лукаса', async ({ page }) => {
+		test.setTimeout(240_000); // 3D рисуется программно — медленно
+		await page.goto('dia-noche/?dntest');
+		const { canvas, st, aimAt, press, pick, closeAll, talk } = helpers(page);
+		await expect(canvas).toBeAttached();
+		await page.getByTestId('dn-start').click();
+		await expect(page.getByTestId('dn-money')).toHaveText('€20.00');
+		await expect(canvas).toHaveAttribute('data-mode', 'play');
+		await expect(canvas).toHaveAttribute('data-lucas', 'hidden', { timeout: 30_000 });
+		// фоновые гости есть (8–12 по заданию)
+		expect(await page.evaluate(() => (window as unknown as { __dianoche: Hook }).__dianoche.npcCount())).toBeGreaterThanOrEqual(8);
+		// одобрение бармена — число и полоска
+		await expect(page.getByTestId('dn-approval')).toHaveAttribute('data-value', '40');
+		// у стойки, лицом к бармену
+		await aimAt([9.75, 2.6, 7.25, 1.6, 2.6], /^(bartender|counter)$/);
+		await expect(page.getByTestId('dn-prompt')).toBeVisible();
+		await press('KeyE');
+		await expect(page.getByTestId('dn-dialog')).toBeVisible();
+		await pick(/Пиво/);
+		await expect(page.getByTestId('dn-money')).toHaveText('€17.00');
+		await expect(page.getByTestId('dn-drunk')).toHaveAttribute('data-value', '5');
+		await closeAll();
+		// бросок: шанс = clamp(10 + одобрение·0.7) — показан до броска, итог совпадает с правилом
+		await press('KeyE');
+		await pick(/бесплатно/);
+		const dice = page.getByTestId('dn-dice');
+		await expect(dice).toBeVisible();
+		await expect(dice).toHaveAttribute('data-chance', '38');
+		await expect(dice).toHaveAttribute('data-done', 'true', { timeout: 40_000 });
+		const roll = Number(await dice.getAttribute('data-roll'));
+		const ok = (await dice.getAttribute('data-ok')) === 'true';
+		expect(roll).toBeGreaterThanOrEqual(1);
+		expect(roll).toBeLessThanOrEqual(100);
+		expect(ok).toBe(roll <= 38);
+		await closeAll();
+		// Маша не знает Лукаса и никогда не сообщает о нём
+		await talk('masha', 1.2);
+		const m = (await st()).dialog!;
+		expect(m.text).not.toMatch(/Лукас/);
+		expect(m.choices.some((c) => /Лукас/.test(c.label))).toBe(false);
+		await closeAll();
+		// пауза по ESC: список дел и обратно
+		await press('Escape');
+		await expect(page.getByTestId('dn-pause')).toBeVisible();
+		await expect(page.getByTestId('dn-checklist')).toBeVisible();
+		await expect(page.getByTestId('dn-pause').getByRole('button', { name: /ПРОДОЛЖИТЬ/ })).toBeVisible();
+		await press('Escape'); // второй Esc — обратно в игру
+		await expect(canvas).toHaveAttribute('data-mode', 'play');
+	});
+
+	test('весь вечер: все задания → Ярик про Лукаса → Лукас сам угощает → отключка и «ВЫ АЛКАШ»', async ({ page, browserName }, info) => {
+		test.skip(info.project.name === 'mobile', 'длинный проход — один раз, на компьютере');
+		void browserName;
+		test.setTimeout(600_000);
+		await page.goto('dia-noche/?dntest');
+		const { canvas, st, aimAt, press, pick, closeAll, talk } = helpers(page);
+		await page.getByTestId('dn-start').click();
+		await expect(canvas).toHaveAttribute('data-mode', 'play');
+
+		// Артурчик: жига
+		await talk('artur', 1.2, 1.2);
+		expect((await st()).dialog!.text).toMatch(/жигу/);
+		await pick(/Посмотрю/);
+		await closeAll();
+		await aimAt([13.0, 10.9, 13.32, 0.04, 11.78], /^lighter$/);
+		await press('KeyE');
+		await expect.poll(async () => (await st()).carry).toBe('lighter');
+		await talk('artur', 1.2, 1.2);
+		await pick(/жигу/);
+		await closeAll();
+		let g = await st();
+		expect(g.f.arturDone).toBe(true);
+		expect(g.drunk).toBe(13); // ровно один джин-тоник
+
+		// пластинка у входа с пластинками
+		await aimAt([13.9, 2.2, 13.85, 0.04, 1.25], /^vinyl$/);
+		await press('KeyE');
+		await aimAt([13.85, 1.9, 13.3, 0.8, 0.95], /^hook$/);
+		await press('KeyE');
+		await closeAll();
+		await expect(page.getByTestId('dn-approval')).toHaveAttribute('data-value', '50');
+
+		// посуда: 4 стакана с террасы → бармену
+		for (const [i, [x, z]] of [
+			[7.75, 11.55],
+			[10.35, 12.25],
+			[12.45, 11.75],
+			[9.05, 13.85]
+		].entries()) {
+			await aimAt([x + 0.05, z - 0.8, x, 0.81, z], new RegExp(`^glass${i + 1}$`));
+			await press('KeyE');
+			await closeAll();
+			await expect.poll(async () => (await st()).dishes).toBe(i + 1);
+		}
+		await talk('bartender', 2.4);
+		await closeAll();
+		expect((await st()).f.dishesDone).toBe(true);
+
+		// анекдот
+		await talk('bartender', 2.4);
+		await pick(/анекдот/);
+		await pick(/./);
+		await closeAll();
+		expect((await st()).f.jokeDone).toBe(true);
+
+		// Ярик: сначала коктейль (платит ровно за один), потом курим
+		await talk('yarik');
+		await pick(/коктейл/i);
+		await closeAll();
+		expect((await st()).drunk).toBe(26);
+		await talk('yarik');
+		expect(((await st()).dialog?.choices ?? []).some((c) => /коктейл/i.test(c.label))).toBe(false);
+		await pick(/покурим/i);
+		await pick(/Погнали/);
+		await closeAll();
+		g = await st();
+		expect(g.f.yarikSmoked).toBe(true);
+
+		// стакан неизвестной жидкости — это пиво
+		await aimAt([11.05, 2.45, 11.05, 0.58, 1.5], /^mystery$/);
+		await press('KeyE');
+		await closeAll();
+		expect((await st()).f.mysteryDrunk).toBe(true);
+		expect((await st()).drunk).toBe(31);
+
+		// Лиза напилась (для теста — проматываем время) → проводить в туалет
+		await page.evaluate(() => ((window as unknown as { __dianoche: Hook }).__dianoche.game.t = 430));
+		await expect.poll(async () => (await st()).f.lizaWasted, { timeout: 30_000 }).toBe(true);
+		await talk('liza', 0.9);
+		await pick(/./);
+		await closeAll();
+		expect((await st()).f.lizaFollow).toBe('toilet');
+		// идём к туалету по точкам, ждём Лизу на каждой
+		for (const [x, z] of [
+			[7.0, 7.4],
+			[5.2, 7.7],
+			[3.9, 7.75],
+			[2.9, 7.75],
+			[2.9, 6.7],
+			[1.7, 6.2]
+		]) {
+			await page.evaluate(([x, z]) => (window as unknown as { __dianoche: Hook }).__dianoche.look(x, z, 1.0, 1.0, 6.2), [x, z]);
+			await expect
+				.poll(
+					async () => {
+						const l = await page.evaluate(() => (window as unknown as { __dianoche: Hook }).__dianoche.pos('liza')!);
+						return Math.hypot(l.x - x, l.z - z) < 1.6 || (await st()).f.lizaFollow !== 'toilet';
+					},
+					{ timeout: 60_000 }
+				)
+				.toBe(true);
+		}
+		await expect.poll(async () => (await st()).mode, { timeout: 30_000 }).toBe('dialog');
+		await closeAll();
+		expect((await st()).f.lizaHelped).toBe(true);
+
+		// через ~20 с Ярик узнаёт, что пришёл Лукас; Маша об этом молчит
+		await page.evaluate(() => ((window as unknown as { __dianoche: Hook }).__dianoche.game.t += 25));
+		await expect.poll(async () => (await st()).f.lucasPending, { timeout: 30_000 }).toBe(true);
+		await talk('masha', 1.2);
+		expect((await st()).dialog!.text).not.toMatch(/Лукас/);
+		await closeAll();
+		await expect(canvas).toHaveAttribute('data-lucas', 'hidden');
+		await talk('yarik');
+		expect((await st()).dialog!.text).toMatch(/Лукас/);
+		await closeAll();
+		expect((await st()).f.lucasArrived).toBe(true);
+		await expect(canvas).toHaveAttribute('data-lucas', 'shown');
+		// Маша может только удивиться: она Лукаса не знает
+		await talk('masha', 1.2);
+		await pick(/Лукас/);
+		await expect.poll(async () => (await st()).dialog?.text ?? '').toMatch(/Какой ещё Лукас/);
+		await closeAll();
+		// у Лукаса нельзя попросить выпить
+		await talk('lucas', 1.2);
+		expect(((await st()).dialog?.choices ?? []).some((c) => /выпить|угости|налей|коктейл|пив/i.test(c.label))).toBe(false);
+		await closeAll();
+
+		// пьём на свои: 6 вин по €3 → €2 и 85 — дальше всё зависит от Лукаса
+		for (let i = 0; i < 6; i++) {
+			if ((await st()).mode === 'dialog') break; // Лукас уже идёт
+			await talk('bartender', 2.4);
+			await pick(/Вино/);
+			await closeAll();
+		}
+		g = await st();
+		expect(g.drunk).toBeLessThan(100);
+		// Лукас сам подходит и угощает до отключки
+		await expect.poll(async () => (await st()).f.lucasFinal, { timeout: 60_000 }).not.toBe('');
+		for (let i = 0; i < 120 && !['blackout', 'ending'].includes((await st()).mode); i++) {
+			if ((await st()).mode !== 'dialog') {
+				await page.waitForTimeout(300);
+				continue;
+			}
+			await press('Digit1');
+			await page.waitForTimeout(300);
+		}
+		await expect(page.getByTestId('dn-ending')).toBeVisible({ timeout: 60_000 });
+		await expect(page.getByTestId('dn-ending')).toContainText('ACHIEVEMENT UNLOCKED');
+		await expect(page.getByTestId('dn-ending')).toContainText('ВЫ АЛКАШ');
+		g = await st();
+		expect(g.drunk).toBeGreaterThanOrEqual(100);
+		expect(g.f.lucasDrinks).toBeGreaterThanOrEqual(1);
+		// в безголовом браузере программная отрисовка не успевает за анимацией «ачивки» — жмём кнопку событием (живой клик проверен глазами)
+		await page.getByTestId('dn-again').dispatchEvent('click');
+		await expect(page.getByTestId('dn-money')).toHaveText('€20.00');
+	});
+
+	test('карта: кнопка ▶ PLAY LAST CALL в карточке dia noche открывает игру, ✕ закрывает', async ({ page }) => {
+		test.setTimeout(90_000);
+		await passIntro(page);
+		await choosePath(page, /GO OUT/i);
+		await page.locator('[data-icon="map"]').click();
+		const legend = page.getByRole('button', { name: 'LEGEND' });
+		if (await legend.isVisible()) await legend.click();
+		await page.locator('.legend').getByRole('button', { name: 'dia noche' }).click();
+		await page.getByTestId('play-dianoche').click();
+		await expect(page.getByTestId('dianoche')).toBeVisible();
+		await expect(page.getByTestId('dn-start')).toBeVisible();
+		await page.getByRole('button', { name: '✕ ВЫЙТИ' }).click();
+		await expect(page.getByTestId('dianoche')).toHaveCount(0);
+		await expect(page.getByTestId('place-card')).toBeVisible();
+	});
+});

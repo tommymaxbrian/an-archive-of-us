@@ -1,5 +1,5 @@
 /**
- * DIA NOCHE — текстуры, нарисованные кодом на маленьких холстах (32–128 px), как в играх PS2.
+ * DIA NOCHE — текстуры, нарисованные кодом на холстах 64–256 px, как в играх PS2/PC начала 2000-х.
  * Никаких файлов, кроме фото лиц друзей (static/media/characters/dia-noche/).
  * Цвета без перевода в линейное пространство — свет считается «по-старому», как на PS2.
  */
@@ -24,7 +24,11 @@ export function canvasTex(w: number, h: number, draw: Draw, rx = 1, ry = 1, near
 	t.wrapS = t.wrapT = T.RepeatWrapping;
 	t.repeat.set(rx, ry);
 	if (nearest) t.magFilter = t.minFilter = T.NearestFilter;
-	else t.minFilter = T.LinearMipmapLinearFilter;
+	else {
+		t.minFilter = T.LinearMipmapLinearFilter;
+		// анизотропия — пол и стены под углом не «рябят»
+		t.anisotropy = 4;
+	}
 	return t;
 }
 
@@ -49,14 +53,21 @@ export function grime(c: CanvasRenderingContext2D, w: number, h: number, a = 0.0
 
 /** Стена зала: светло-серая, снизу тёмная панель (как на фото) */
 export const wallIn = () =>
-	canvasTex(64, 64, (c, w, h) => {
-		c.fillStyle = '#b9b3b8';
+	canvasTex(128, 128, (c, w, h) => {
+		const g = c.createLinearGradient(0, 0, 0, h * 0.64);
+		g.addColorStop(0, '#c2bcc2');
+		g.addColorStop(1, '#aea8b0');
+		c.fillStyle = g;
 		c.fillRect(0, 0, w, h);
-		c.fillStyle = '#3c3a42';
+		grime(c, w, h * 0.64, 0.06, 500);
+		// тёмная панель внизу и светлая планка
+		c.fillStyle = '#3a3842';
 		c.fillRect(0, h * 0.64, w, h * 0.36);
-		c.fillStyle = '#56535c';
-		c.fillRect(0, h * 0.64, w, 2);
-		grime(c, w, h, 0.1, 300);
+		c.fillStyle = '#5a5762';
+		c.fillRect(0, h * 0.64, w, 3);
+		c.fillStyle = 'rgba(0,0,0,.25)';
+		for (let x = 0; x < w; x += 32) c.fillRect(x, h * 0.66, 1, h * 0.34);
+		grime(c, w, h, 0.05, 300);
 	});
 
 /** Полоса красных подтёков под потолком (фишка Dia Noche), с прозрачностью */
@@ -72,20 +83,29 @@ export const drips = () =>
 	});
 
 export const floorWood = () =>
-	canvasTex(64, 64, (c, w, h) => {
-		for (let y = 0; y < h; y += 8) {
-			const off = (y / 8) % 2 ? 20 : 0;
-			for (let x = -off; x < w; x += 40) {
-				const l = 70 + rand() * 25;
-				c.fillStyle = `rgb(${l + 30},${l + 8},${l - 12})`;
-				c.fillRect(x, y, 40, 8);
-				c.fillStyle = 'rgba(0,0,0,.35)';
-				c.fillRect(x, y, 1, 8);
+	canvasTex(128, 128, (c, w, h) => {
+		for (let y = 0; y < h; y += 16) {
+			const off = (y / 16) % 2 ? 40 : 0;
+			for (let x = -off; x < w; x += 80) {
+				const l = 72 + rand() * 26;
+				c.fillStyle = `rgb(${l + 34},${l + 10},${l - 14})`;
+				c.fillRect(x, y, 80, 16);
+				// волокна
+				c.strokeStyle = 'rgba(40,20,5,.18)';
+				for (let k = 0; k < 4; k++) {
+					c.beginPath();
+					const yy = y + 2 + rand() * 12;
+					c.moveTo(x, yy);
+					c.bezierCurveTo(x + 25, yy + rand() * 3 - 1.5, x + 50, yy + rand() * 3 - 1.5, x + 80, yy);
+					c.stroke();
+				}
+				c.fillStyle = 'rgba(0,0,0,.4)';
+				c.fillRect(x, y, 1, 16);
 			}
-			c.fillStyle = 'rgba(0,0,0,.4)';
+			c.fillStyle = 'rgba(0,0,0,.45)';
 			c.fillRect(0, y, w, 1);
 		}
-		grime(c, w, h, 0.1, 200);
+		grime(c, w, h, 0.08, 300);
 	});
 
 export const ceilingTiles = () =>
@@ -175,23 +195,31 @@ export const bottles = () =>
 
 /** Пластинка: чёрный диск, цветная яблочко-этикетка */
 export const vinylTex = (label: string) =>
-	canvasTex(32, 32, (c, w) => {
+	canvasTex(64, 64, (c, w) => {
 		c.fillStyle = '#0b0b0d';
 		c.beginPath();
 		c.arc(w / 2, w / 2, w / 2, 0, 7);
 		c.fill();
-		c.strokeStyle = '#26262c';
-		for (let r = 6; r < 15; r += 2) {
+		for (let r = 11; r < 31; r += 1.5) {
+			c.strokeStyle = r % 3 < 1.5 ? '#202026' : '#141418';
 			c.beginPath();
 			c.arc(w / 2, w / 2, r, 0, 7);
 			c.stroke();
 		}
+		// блик
+		c.strokeStyle = 'rgba(255,255,255,.12)';
+		c.lineWidth = 3;
+		c.beginPath();
+		c.arc(w / 2, w / 2, 22, -0.9, -0.3);
+		c.stroke();
 		c.fillStyle = label;
 		c.beginPath();
-		c.arc(w / 2, w / 2, 5, 0, 7);
+		c.arc(w / 2, w / 2, 10, 0, 7);
 		c.fill();
 		c.fillStyle = '#000';
-		c.fillRect(w / 2 - 1, w / 2 - 1, 2, 2);
+		c.beginPath();
+		c.arc(w / 2, w / 2, 1.5, 0, 7);
+		c.fill();
 	});
 
 /** Вывеска: красно-чёрный круг и надпись */
@@ -306,52 +334,198 @@ export function screenTex() {
 	return { t, draw };
 }
 
-/** Простое «игровое» лицо для фоновых людей */
-export const plainFace = (skin: string, hair = '#222') =>
-	canvasTex(
-		16,
-		16,
-		(c, w, h) => {
-			c.fillStyle = skin;
-			c.fillRect(0, 0, w, h);
+/*
+ * Лица. Голова — сфера, передняя часть которой получает UV «как маска»:
+ * глаза на высоте ~35% картинки сверху, рот ~68%, щёки — по краям. Картинка 128×176 (пропорции лица).
+ */
+const FW = 128;
+const FH = 176;
+
+/** Края лица плавно уходят в цвет кожи — шва с остальной головой не видно */
+function feather(c: CanvasRenderingContext2D, skin: string) {
+	const edge = (x0: number, y0: number, x1: number, y1: number) => {
+		const g = c.createLinearGradient(x0, y0, x1, y1);
+		g.addColorStop(0, skin);
+		g.addColorStop(1, 'rgba(0,0,0,0)');
+		return g;
+	};
+	const e = 14;
+	c.fillStyle = edge(0, 0, e, 0);
+	c.fillRect(0, 0, e, FH);
+	c.fillStyle = edge(FW, 0, FW - e, 0);
+	c.fillRect(FW - e, 0, e, FH);
+	c.fillStyle = edge(0, FH, 0, FH - e);
+	c.fillRect(0, FH - e, FW, e);
+}
+
+/** Простое «игровое» лицо для бармена и людей вокруг: брови, глаза, нос, рот, лёгкие тени */
+export const plainFace = (skin: string, hair = '#222', beard = false) =>
+	canvasTex(FW, FH, (c, w, h) => {
+		c.fillStyle = skin;
+		c.fillRect(0, 0, w, h);
+		// мягкие тени: глазницы, под скулами, под носом
+		const shade = (x: number, y: number, rx: number, ry: number, a: number) => {
+			const g = c.createRadialGradient(x, y, 1, x, y, Math.max(rx, ry));
+			g.addColorStop(0, `rgba(60,20,10,${a})`);
+			g.addColorStop(1, 'rgba(60,20,10,0)');
+			c.fillStyle = g;
+			c.beginPath();
+			c.ellipse(x, y, rx, ry, 0, 0, 7);
+			c.fill();
+		};
+		const ey = h * 0.355;
+		shade(w * 0.31, ey, 17, 11, 0.28);
+		shade(w * 0.69, ey, 17, 11, 0.28);
+		shade(w * 0.5, h * 0.565, 10, 6, 0.3);
+		shade(w * 0.2, h * 0.6, 12, 22, 0.12);
+		shade(w * 0.8, h * 0.6, 12, 22, 0.12);
+		// брови
+		c.fillStyle = hair;
+		c.fillRect(w * 0.2, ey - 15, 22, 5);
+		c.fillRect(w * 0.6, ey - 15, 22, 5);
+		// глаза: белок, радужка, блик
+		for (const x of [w * 0.31, w * 0.69]) {
+			c.fillStyle = '#efe8e0';
+			c.beginPath();
+			c.ellipse(x, ey, 10, 5, 0, 0, 7);
+			c.fill();
+			c.fillStyle = '#3a2618';
+			c.beginPath();
+			c.arc(x, ey, 4.5, 0, 7);
+			c.fill();
+			c.fillStyle = '#fff';
+			c.fillRect(x + 1, ey - 3, 2, 2);
+			c.strokeStyle = 'rgba(30,10,5,.7)';
+			c.lineWidth = 2;
+			c.beginPath();
+			c.ellipse(x, ey, 10, 5, 0, Math.PI, 0);
+			c.stroke();
+		}
+		// нос — блик и ноздри
+		c.fillStyle = 'rgba(255,240,220,.25)';
+		c.fillRect(w * 0.48, h * 0.4, 5, 20);
+		c.fillStyle = 'rgba(70,25,15,.5)';
+		c.fillRect(w * 0.43, h * 0.55, 5, 3);
+		c.fillRect(w * 0.53, h * 0.55, 5, 3);
+		// рот
+		c.fillStyle = '#8a3a34';
+		c.beginPath();
+		c.ellipse(w * 0.5, h * 0.68, 15, 4, 0, 0, 7);
+		c.fill();
+		c.fillStyle = 'rgba(30,5,5,.6)';
+		c.fillRect(w * 0.5 - 14, h * 0.68 - 1, 28, 2);
+		if (beard) {
 			c.fillStyle = hair;
-			c.fillRect(0, 0, w, 3);
-			c.fillStyle = '#1a1010';
-			c.fillRect(4, 6, 2, 2);
-			c.fillRect(10, 6, 2, 2);
-			c.fillStyle = 'rgba(0,0,0,.35)';
-			c.fillRect(4, 5, 3, 1);
-			c.fillRect(9, 5, 3, 1);
-			c.fillRect(7, 8, 2, 3);
-			c.fillStyle = '#7a3030';
-			c.fillRect(5, 12, 6, 1);
-		},
-		1,
-		1,
-		true
-	);
+			c.globalAlpha = 0.75;
+			c.beginPath();
+			c.ellipse(w * 0.5, h * 0.8, w * 0.42, h * 0.17, 0, 0, Math.PI);
+			c.fill();
+			c.fillRect(w * 0.08, h * 0.62, w * 0.84, h * 0.2);
+			c.globalAlpha = 1;
+			c.fillStyle = '#8a3a34';
+			c.fillRect(w * 0.5 - 12, h * 0.68 - 2, 24, 5);
+		}
+		grime(c, w, h, 0.05, 160);
+	});
 
 /**
- * Лицо друга из фото: вырезаем лицо (crop — доли картинки), уменьшаем до 64×64
- * и чуть «постеризуем» — получается текстура уровня PS2. Пока фото грузится — простое лицо.
+ * Лицо друга из фото: вырезаем лицо (crop — доли картинки [x, y, w, h], глаза ≈35% сверху, рот ≈68%),
+ * без «постеризации» — чёткая текстура уровня игр 2004 года. Края уходят в цвет кожи;
+ * onSkin получает средний цвет щёк — им красится остальная голова, шеи и руки.
  */
-export function photoFace(src: string, crop: [number, number, number, number], skin: string) {
+export function photoFace(src: string, crop: [number, number, number, number], skin: string, onSkin?: (c: string) => void) {
 	const cv = document.createElement('canvas');
-	cv.width = cv.height = 64;
+	cv.width = FW;
+	cv.height = FH;
 	const c = cv.getContext('2d')!;
 	c.fillStyle = skin;
-	c.fillRect(0, 0, 64, 64);
+	c.fillRect(0, 0, FW, FH);
 	const t = new T.CanvasTexture(cv);
+	t.minFilter = T.LinearMipmapLinearFilter;
+	t.anisotropy = 4;
 	const img = new Image();
 	img.onload = () => {
 		const [x, y, w, h] = crop;
-		c.drawImage(img, x * img.width, y * img.height, w * img.width, h * img.height, 0, 0, 64, 64);
-		const d = c.getImageData(0, 0, 64, 64);
-		for (let i = 0; i < d.data.length; i += 4)
-			for (let k = 0; k < 3; k++) d.data[i + k] = Math.min(255, Math.round((d.data[i + k] * 1.08) / 16) * 16);
-		c.putImageData(d, 0, 0);
+		// часть выреза может выходить за фото — рисуем только то, что есть
+		const sx = Math.max(0, x * img.width);
+		const sy = Math.max(0, y * img.height);
+		const ex = Math.min(img.width, (x + w) * img.width);
+		const ey = Math.min(img.height, (y + h) * img.height);
+		const kx = FW / (w * img.width);
+		const ky = FH / (h * img.height);
+		c.drawImage(img, sx, sy, ex - sx, ey - sy, (sx - x * img.width) * kx, (sy - y * img.height) * ky, (ex - sx) * kx, (ey - sy) * ky);
+		// цвет кожи: самый светлый из трёх участков (две щеки и лоб) — тень и фон не мешают
+		const avg = (x0: number, y0: number) => {
+			const d = c.getImageData(FW * x0, FH * y0, FW * 0.1, FH * 0.06).data;
+			const s = [0, 0, 0];
+			for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k];
+			return s.map((v) => Math.round(v / (d.length / 4)));
+		};
+		const [r, g, b] = [avg(0.24, 0.48), avg(0.66, 0.48), avg(0.45, 0.2)].sort((p, q) => q[0] + q[1] + q[2] - (p[0] + p[1] + p[2]))[0];
+		const cs = `rgb(${r},${g},${b})`;
+		feather(c, cs);
+		onSkin?.(cs);
 		t.needsUpdate = true;
 	};
 	img.src = src;
 	return t;
 }
+
+/** Табличка с надписью (PRIVADO, WC) */
+export const signTex = (text: string, color: string) =>
+	canvasTex(128, 48, (c, w, h) => {
+		c.fillStyle = '#f2efe8';
+		c.fillRect(0, 0, w, h);
+		c.strokeStyle = color;
+		c.lineWidth = 4;
+		c.strokeRect(3, 3, w - 6, h - 6);
+		c.fillStyle = color;
+		c.font = 'bold 26px sans-serif';
+		c.textAlign = 'center';
+		c.textBaseline = 'middle';
+		c.fillText(text, w / 2, h / 2 + 1);
+	});
+
+/** Мишень дартса: сектора чёрный/кремовый, кольца красный/зелёный */
+export const dartsTex = () =>
+	canvasTex(128, 128, (c, w) => {
+		const r = w / 2;
+		c.fillStyle = '#111';
+		c.fillRect(0, 0, w, w);
+		for (let i = 0; i < 20; i++) {
+			const a0 = (i / 20) * Math.PI * 2 - Math.PI / 20;
+			const a1 = a0 + Math.PI / 10;
+			const seg = (r0: number, r1: number, col: string) => {
+				c.fillStyle = col;
+				c.beginPath();
+				c.arc(r, r, r1, a0, a1);
+				c.arc(r, r, r0, a1, a0, true);
+				c.fill();
+			};
+			seg(6, 50, i % 2 ? '#e8dcc0' : '#151515');
+			seg(46, 50, i % 2 ? '#2a8a3a' : '#c81e24');
+			seg(28, 31, i % 2 ? '#2a8a3a' : '#c81e24');
+		}
+		c.fillStyle = '#2a8a3a';
+		c.beginPath();
+		c.arc(r, r, 6, 0, 7);
+		c.fill();
+		c.fillStyle = '#c81e24';
+		c.beginPath();
+		c.arc(r, r, 3, 0, 7);
+		c.fill();
+	});
+
+/** Рольставень соседней витрины */
+export const shutterTex = () =>
+	canvasTex(64, 64, (c, w, h) => {
+		c.fillStyle = '#5a5c62';
+		c.fillRect(0, 0, w, h);
+		for (let y = 0; y < h; y += 4) {
+			c.fillStyle = 'rgba(255,255,255,.12)';
+			c.fillRect(0, y, w, 1);
+			c.fillStyle = 'rgba(0,0,0,.3)';
+			c.fillRect(0, y + 3, w, 1);
+		}
+		grime(c, w, h, 0.12, 200);
+	});
