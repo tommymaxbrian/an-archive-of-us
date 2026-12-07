@@ -4,154 +4,154 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>balcony</title>
-<!-- BALCONY v3 — окно-архив балкона (docs/BALCONY.md).
-     Одно окно по центру, внутри 5 листов. Колесо / стрелки / свайп — следующий лист, анимации идут сами.
-     Медиа: ../media/balcony/. Шрифты: ../fonts/ (VT323 — экранные надписи камеры, IBM Plex Mono — заголовок окна).
-     Все видео без звука, без плеера. Листы и подписи — в разметке ниже, отрезки видео — в data-a / data-b. -->
+<!-- BALCONY v4 — режим просмотра старой компактной цифровой камеры (docs/BALCONY.md, D-025).
+     На экране камеры по одному кадру: фото или видео (видео без звука, по кругу, пока не перелистнёшь).
+     Колесо / стрелки / свайп / кнопки камеры — следующий или предыдущий файл.
+     Список файлов — массив MEDIA внизу. Медиа: ../media/balcony/. Шрифт экрана: ../fonts/vt323 (OFL). -->
 <style>
 @font-face { font-family: 'VT323'; src: url('../fonts/vt323-latin-400-normal.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Plex Mono'; font-weight: 400; src: url('../fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Plex Mono'; font-weight: 500; src: url('../fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); }
 
 :root {
-	--bg: #050505; --win: #0b0b0b; --bar: #101010;
-	--line: rgba(229,229,226,.16); --line2: rgba(229,229,226,.32);
-	--tx: #e9e8e3; --mut: #8a8c8c; --faint: #55595a;
-	--red: #ff4b3e; --stamp: #ff9a3c;
+	--bg: #050505;
+	--osd: #f2f4ee; --osd-g: #7cf07a; --osd-y: #ffd75e; --red: #ff4b3e;
 	--ease: cubic-bezier(.65,0,.35,1); --out: cubic-bezier(.2,.8,.2,1);
-	--W: min(1120px, 94vw); --H: min(720px, 88vh, 88svh);
+	/* размер камеры: влезает и по ширине, и по высоте */
+	--camW: min(1000px, 94vw, calc((100vh - 70px) * 1.62), calc((100svh - 70px) * 1.62));
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--tx); }
-body { font: 400 11px/1.4 'Plex Mono', ui-monospace, monospace; letter-spacing: .08em; touch-action: none; -webkit-font-smoothing: antialiased; }
-img, video { display: block; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-offset: 2px; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
+body { display: grid; place-items: center; touch-action: none; -webkit-font-smoothing: antialiased; font: 500 10px/1 'Plex Mono', ui-monospace, monospace; color: #8a8c8c; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-offset: 3px; }
 
-/* фон: почти чёрный, еле видимый фрактальный шум — заметен только вблизи */
+/* фон: почти чёрный, еле заметная текстура и мягкий свет под камерой */
 #bgtex { position: fixed; inset: 0; pointer-events: none; opacity: .028;
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='5' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .55 0 0 0 0 .52 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
 	background-size: 600px 600px; }
-#grain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .035; mix-blend-mode: screen; }
+#pool { position: fixed; left: 50%; top: 54%; width: 120vmax; height: 80vmax; transform: translate(-50%, -50%); pointer-events: none;
+	background: radial-gradient(closest-side, rgba(200,205,210,.06), transparent); }
 
-/* окно */
-#win { position: fixed; left: 50%; top: 50%; width: var(--W); height: var(--H); transform: translate(-50%, -50%);
-	display: grid; grid-template-rows: 30px 1fr 30px; background: var(--win); border: 1px solid var(--line);
-	box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.8); opacity: 0; animation: winIn .7s var(--out) .1s forwards; }
-@keyframes winIn { from { opacity: 0; transform: translate(-50%, -48%) scale(.985); } to { opacity: 1; transform: translate(-50%, -50%); } }
-.tbar, .fbar { display: flex; align-items: center; gap: 10px; padding: 0 10px; background: var(--bar); color: var(--mut); text-transform: uppercase; white-space: nowrap; }
-.tbar { border-bottom: 1px solid var(--line); }
-.fbar { border-top: 1px solid var(--line); }
-.tbar .ttl { color: var(--tx); font-weight: 500; letter-spacing: .18em; }
-.tbar .sp, .fbar .sp { flex: 1; }
-.tbar svg { width: 14px; height: 14px; flex: none; }
-.tbar .x { display: grid; place-items: center; width: 30px; height: 30px; margin-right: -10px; color: var(--mut); text-decoration: none; font-size: 13px; border-left: 1px solid var(--line); }
-@media (hover: hover) { .tbar .x:hover { color: var(--tx); background: #181818; } .nav:hover { color: var(--tx); } }
-.nav { width: 30px; height: 30px; display: grid; place-items: center; color: var(--mut); font-size: 14px; }
-.nav:disabled { opacity: .25; cursor: default; }
-.dots { display: flex; gap: 6px; }
-.dots i { width: 14px; height: 2px; background: var(--line2); transition: background .4s; }
-.dots i.on { background: var(--tx); }
-.hint { color: var(--faint); text-transform: lowercase; letter-spacing: .06em; transition: opacity .6s; }
+.back { position: fixed; left: 18px; top: 14px; z-index: 5; color: #6d7172; text-decoration: none; letter-spacing: .14em; text-transform: uppercase; padding: 8px 4px; }
+@media (hover: hover) { .back:hover { color: #cfd1cf; } }
 
-/* рабочая область окна и листы */
-#body { position: relative; overflow: hidden; background: #070707; }
-.sheet { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s var(--ease), visibility 0s .45s; }
-.sheet.on { opacity: 1; visibility: visible; transition: opacity .45s var(--ease), visibility 0s; }
-#trk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; opacity: 0; }
-#flash { position: absolute; inset: 0; z-index: 21; pointer-events: none; background: #fff; opacity: 0; }
+/* ===== корпус камеры (вид сзади) ===== */
+.cam { position: relative; width: var(--camW); border-radius: calc(var(--camW) * .034); padding: calc(var(--camW) * .03);
+	background:
+		repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
+		linear-gradient(180deg, #d3d4d4 0%, #b9bbbc 18%, #a7a9ab 55%, #8f9193 100%);
+	box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 3px rgba(0,0,0,.35), inset 2px 0 2px rgba(255,255,255,.2),
+		0 40px 70px -20px rgba(0,0,0,.9), 0 6px 14px rgba(0,0,0,.6);
+	display: grid; grid-template-columns: 1fr calc(var(--camW) * .2); gap: calc(var(--camW) * .03); align-items: center;
+	opacity: 0; animation: camIn .8s var(--out) .05s forwards; }
+@keyframes camIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* шов корпуса и мелкая гравировка */
+.cam::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 1.6%; height: 1px; background: rgba(0,0,0,.1); box-shadow: 0 1px 0 rgba(255,255,255,.3); }
+.eng { position: absolute; color: rgba(40,42,44,.55); text-shadow: 0 1px 0 rgba(255,255,255,.35); letter-spacing: .16em; font-size: calc(var(--camW) * .0105); text-transform: uppercase; }
 
-/* экранные надписи камеры (OSD) */
-.osd { position: absolute; z-index: 5; font-family: 'VT323', monospace; font-size: 20px; line-height: 1; letter-spacing: .06em; color: #f4f4ef; pointer-events: none;
-	text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000; }
-.osd .r { color: var(--red); animation: blink 1.4s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.stamp { position: absolute; z-index: 4; font-family: 'VT323', monospace; font-size: 17px; color: var(--stamp); letter-spacing: .08em; pointer-events: none;
-	text-shadow: 0 0 4px rgba(255,120,40,.55); opacity: .9; }
+/* рамка экрана */
+.bezel { position: relative; background: #0b0b0c; border-radius: calc(var(--camW) * .012); padding: calc(var(--camW) * .016);
+	box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 2px 6px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.4), 0 -1px 0 rgba(0,0,0,.25); }
+.lcd { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #020304; }
+.lcd .backlight { position: absolute; inset: 0; background: #0b1115; opacity: 0; transition: opacity .6s; }
+.lcd.on .backlight { opacity: 1; }
 
-/* «отпечаток»: фото или видео с глубиной */
-.pr { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: var(--ar); background: #111;
-	transform: translate3d(calc(var(--px, 0) * var(--d, 6px)), calc(var(--py, 0) * var(--d, 6px)), 0) rotate(var(--rot, 0deg));
-	transition: transform .9s var(--out);
-	box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 14px 30px -10px rgba(0,0,0,.85), 0 2px 6px rgba(0,0,0,.6); }
-.pr > img, .pr > video { width: 100%; height: 100%; object-fit: cover; }
-.pr .gr { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .35; background-size: 160px 160px; }
-.pr .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.45)); }
-.pr .dev { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
-.pr.miss::after { content: 'no signal'; position: absolute; inset: 0; display: grid; place-items: center; font: 18px 'VT323', monospace; color: var(--faint); background: #0c0c0c; }
+/* кадр внутри экрана (размер считает скрипт: целиком, без обрезки) */
+.frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; }
+.frame.cur { display: block; }
+.frame > img, .frame > video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.frame.miss::after { content: 'file error'; position: absolute; inset: 0; display: grid; place-items: center; font: 22px 'VT323', monospace; color: var(--osd); background: #0b1115; }
 
-/* обработки — у каждого кадра своя «камера» */
-.t-flash  { filter: url(#f-flash); }
-.t-ccd    { filter: url(#f-ccd); }
-.t-hard   { filter: url(#f-hard); }
-.t-fade   { filter: url(#f-fade); }
-.v-day    { filter: contrast(1.05) saturate(.86) sepia(.14) brightness(1.02); }
-.v-night  { filter: brightness(1.15) contrast(1.06) saturate(.9); }
-.v-dark   { filter: brightness(3.1) contrast(1.18) saturate(1.2); }
-.v-nshot  { filter: url(#f-nshot); }
+/* обработки — у каждого кадра своя «камера» (фильтры в SVG ниже) */
+.t-flash { filter: url(#f-flash); } .t-ccd { filter: url(#f-ccd); } .t-hard { filter: url(#f-hard); } .t-fade { filter: url(#f-fade); }
+.v-day { filter: contrast(1.05) saturate(.88) sepia(.12); }
+.v-night { filter: brightness(1.12) contrast(1.05) saturate(.92); }
+.v-dark { filter: brightness(3.1) contrast(1.18) saturate(1.2); }
+.v-nshot { filter: url(#f-nshot); }
 
-/* сканлайны поверх видео */
-.scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+/* поверх кадра: смена кадра, шум, сетка пикселей, блик */
+#stage { position: absolute; inset: 0; transition: filter .25s ease-out; }
+#stage.blink { filter: brightness(1.9) contrast(.9); transition: none; }
+#stage.dark { filter: brightness(0); transition: none; }
+.shut { position: absolute; left: 0; right: 0; height: 50.5%; background: #020304; z-index: 3; transform: scaleY(0); transition: transform .09s ease-in; }
+.shut.t { top: 0; transform-origin: top; } .shut.b { bottom: 0; transform-origin: bottom; }
+.lcd.closing .shut { transform: scaleY(1); }
+#nz { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; opacity: .05; mix-blend-mode: screen; pointer-events: none; }
+.pix { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .14; mix-blend-mode: multiply;
+	background: repeating-linear-gradient(90deg, rgba(0,0,0,.5) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px); }
+.tint { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(130% 120% at 50% 45%, rgba(120,190,255,.05), rgba(0,0,0,.28)); mix-blend-mode: screen; }
+.glare { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.02) 32%, transparent 33%); }
 
-/* 01 — место: видео во всё окно */
-#s1 .full { position: absolute; inset: 0; }
-#s1 video { width: 100%; height: 100%; object-fit: cover; }
-#s1.on .full { animation: powerOn .9s var(--out); }
-@keyframes powerOn { 0% { clip-path: inset(49.6% 0 49.6% 0); filter: brightness(3); } 35% { clip-path: inset(49.6% 0 49.6% 0); filter: brightness(3); } 100% { clip-path: inset(0); filter: none; } }
+/* ===== надписи экрана (OSD) ===== */
+.osd { position: absolute; inset: 0; z-index: 7; pointer-events: none; font-family: 'VT323', monospace; color: var(--osd); font-size: calc(var(--camW) * .022); line-height: 1;
+	text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; opacity: 0; transition: opacity .3s; }
+.lcd.on .osd { opacity: 1; }
+.lcd.nodisp .osd .opt { opacity: 0; }
+.osd > * { position: absolute; display: flex; align-items: center; gap: .45em; }
+.osd .tl { left: 3.2%; top: 3.6%; } .osd .tr { right: 3.2%; top: 3.6%; } .osd .bl { left: 3.2%; bottom: 3.8%; } .osd .br { right: 3.2%; bottom: 3.8%; }
+.ico { display: inline-grid; place-items: center; height: 1.05em; min-width: 1.25em; padding: 0 .15em; border: 1px solid var(--osd-g); color: var(--osd-g); font-size: .82em; box-shadow: 0 0 0 1px #000; }
+.ico.fill { background: var(--osd-g); color: #062; }
+.bat { display: inline-block; width: 1.5em; height: .8em; border: 1px solid var(--osd); box-shadow: 0 0 0 1px #000; position: relative; }
+.bat::before { content: ''; position: absolute; right: -.25em; top: 25%; height: 50%; width: .16em; background: var(--osd); }
+.bat::after { content: ''; position: absolute; left: 1px; top: 1px; bottom: 1px; width: 62%; background: var(--osd); }
+#flashIco { color: var(--osd-y); }
+#busy { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.3em; letter-spacing: .1em; opacity: 0; transition: opacity .2s; }
+.lcd.loading #busy { opacity: 1; }
 
-/* 02 — вид: окна напротив и красная рамка автофокуса */
-#s2 .pr { cursor: crosshair; overflow: hidden; }
-/* кадр целиком; на телефоне окно уже — показываем середину кадра, рамка остаётся на своих окнах */
-#s2 .iw { position: absolute; top: 0; height: 100%; left: 50%; aspect-ratio: 1280/720; transform: translateX(-50%); }
-#s2 .iw img { width: 100%; height: 100%; }
-#af { position: absolute; z-index: 6; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none;
-	transition: left .55s var(--ease), top .55s var(--ease), width .55s var(--ease), height .55s var(--ease), opacity .3s; }
-#af.on { opacity: 1; }
-#af i { position: absolute; width: 9px; height: 9px; border: 1.5px solid var(--red); filter: drop-shadow(0 0 3px rgba(255,75,62,.6)); }
-#af i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; } #af i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; }
-#af i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; } #af i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
-#af.hunt { animation: hunt .5s steps(2) 2; }
+/* рамка автофокуса (на снимке окон напротив) */
+.af { position: absolute; z-index: 2; opacity: 0; pointer-events: none; transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease), opacity .25s; }
+.af.on { opacity: 1; }
+.af i { position: absolute; width: 8px; height: 8px; border: 1.5px solid var(--red); }
+.af i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; } .af i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; }
+.af i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; } .af i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+.af.hunt { animation: hunt .45s steps(2) 2; }
 @keyframes hunt { 50% { transform: scale(1.35); } }
-#af.lock i { border-width: 2px; }
-#af em { position: absolute; left: calc(100% + 6px); top: -3px; font: 16px 'VT323', monospace; font-style: normal; color: var(--red); text-shadow: 0 0 1px #000, 1px 1px 0 #000; opacity: 0; transition: opacity .2s; }
-#af.lock em { opacity: 1; }
 
-/* 05 — последний взгляд */
-#s5 .full { position: absolute; inset: 0; overflow: hidden; }
-#s5 .full img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 16s linear; }
-#s5.on .full img { transform: scale(1.1); }
-#s5 .leak { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0;
-	background: radial-gradient(40% 70% at 104% 30%, rgba(255,120,60,.55), transparent 70%), radial-gradient(30% 40% at 100% 85%, rgba(255,200,120,.25), transparent 70%); }
-#s5.on .leak { animation: leak 9s var(--ease) 1.2s infinite alternate; }
-@keyframes leak { 0% { opacity: 0; } 40% { opacity: .9; } 100% { opacity: .35; } }
-#s5 .end { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: flex; gap: 10px; opacity: 0; transition: opacity .8s 2.6s; z-index: 6; }
-#s5.on .end { opacity: 1; }
-#s5 .end a, #s5 .end button { font: 18px 'VT323', monospace; letter-spacing: .08em; color: var(--tx); text-decoration: none; background: rgba(0,0,0,.55); border: 1px solid var(--line2); padding: 8px 14px; min-height: 40px; display: inline-flex; align-items: center; }
-@media (hover: hover) { #s5 .end a:hover, #s5 .end button:hover { border-color: var(--red); } }
+/* ===== органы управления ===== */
+.ctrl { display: grid; justify-items: center; gap: calc(var(--camW) * .03); }
+.wt { display: flex; width: 78%; height: calc(var(--camW) * .036); border-radius: 99px; overflow: hidden;
+	background: linear-gradient(180deg, #8d8f91, #b9bbbd); box-shadow: inset 0 1px 2px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.5); padding: 2px; gap: 2px; }
+.wt span { flex: 1; display: grid; place-items: center; border-radius: 99px; background: linear-gradient(180deg, #dfe0e0, #a8aaac); color: #3d3f41; font-size: calc(var(--camW) * .012); box-shadow: inset 0 1px 0 #fff; }
+.dpad { position: relative; width: 84%; aspect-ratio: 1; border-radius: 50%;
+	background: radial-gradient(circle at 50% 40%, #e3e4e4, #a3a5a7 70%, #8b8d8f);
+	box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.45), 0 0 0 calc(var(--camW) * .004) #7f8183; }
+.dpad button { position: absolute; display: grid; place-items: center; color: #4a4c4e; font-size: calc(var(--camW) * .014); width: 34%; height: 34%; }
+.dpad .up { left: 33%; top: 0; } .dpad .dn { left: 33%; bottom: 0; } .dpad .lf { left: 0; top: 33%; } .dpad .rt { right: 0; top: 33%; }
+.dpad .ok { left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #f0f0f0, #b3b5b7);
+	box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.5); font-size: calc(var(--camW) * .011); letter-spacing: .1em; }
+.dpad button.press, .dpad button:active { transform: translateY(1px); filter: brightness(.88); }
+.rb-row { display: flex; gap: calc(var(--camW) * .03); }
+.rb { display: grid; justify-items: center; gap: 5px; }
+.rb b { display: grid; place-items: center; width: calc(var(--camW) * .04); height: calc(var(--camW) * .04); min-width: 30px; min-height: 30px; border-radius: 50%;
+	background: radial-gradient(circle at 50% 35%, #e9eaea, #a5a7a9); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.5), 0 0 0 2px #8e9092;
+	color: #3d3f41; font: 400 calc(var(--camW) * .013) 'Plex Mono', monospace; }
+.rb.press b, .rb:active b { transform: translateY(1px); filter: brightness(.88); }
+.rb span { color: rgba(40,42,44,.6); font-size: calc(var(--camW) * .0105); letter-spacing: .14em; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.led { position: absolute; right: 7%; top: 5.2%; width: 6px; height: 6px; border-radius: 50%; background: #4a5a4a; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); transition: background .4s, box-shadow .4s; }
+.cam.on .led { background: #7cf07a; box-shadow: 0 0 6px #7cf07a; }
+.grip { position: absolute; right: 2.4%; top: 30%; bottom: 30%; width: 1.2%; border-radius: 4px;
+	background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, rgba(255,255,255,.25) 2px 4px); opacity: .55; }
 
-/* появление «отпечатков»: вспышка проявляет кадр */
-.sheet .pr { opacity: 0; }
-.sheet.on .pr { animation: prIn .8s var(--out) forwards; animation-delay: var(--dl, .2s); }
-.sheet.on .pr .dev { animation: dev .9s ease-out forwards; animation-delay: var(--dl, .2s); }
-@keyframes prIn { from { opacity: 0; scale: 1.035; } to { opacity: 1; scale: 1; } }
-@keyframes dev { 0% { opacity: .95; } 100% { opacity: 0; } }
-
-/* телефон: окно почти во весь экран, листы — столбиком */
+/* телефон: экран сверху, кнопки под ним */
 @media (max-width: 700px) {
-	:root { --W: calc(100vw - 12px); --H: calc(100svh - 12px); }
-	.pr { left: var(--mx, var(--x)); top: var(--my, var(--y)); width: var(--mw, var(--w)); aspect-ratio: var(--mar, var(--ar)); }
+	:root { --camW: min(94vw, calc((100svh - 60px) * .62)); }
+	.cam { grid-template-columns: 1fr; padding: 4.5%; border-radius: 18px; gap: 5%; }
+	.ctrl { grid-template-columns: auto auto; grid-template-areas: 'dpad wt' 'dpad rb'; align-items: center; gap: 14px 30px; justify-content: center; padding: 4px 0 10px; }
+	.dpad { grid-area: dpad; width: calc(var(--camW) * .34); }
+	.wt { grid-area: wt; width: calc(var(--camW) * .3); height: 30px; } .wt span { font-size: 11px; }
+	.rb-row { grid-area: rb; }
+	.dpad button { font-size: 13px; } .dpad .ok { font-size: 10px; }
+	.rb span, .eng { font-size: 9px; } .rb b { font-size: 12px; }
 	.osd { font-size: 17px; }
-	.tbar .nm, .hint { display: none; }
+	.grip { display: none; }
 }
-:root[data-motion='reduced'] .osd .r, :root[data-motion='reduced'] #s5.on .leak { animation: none; }
-:root[data-motion='reduced'] #s1.on .full, :root[data-motion='reduced'] .sheet.on .pr .dev, :root[data-motion='reduced'] #af.hunt { animation: none; }
-:root[data-motion='reduced'] .sheet.on .pr { animation-duration: .01s; }
-:root[data-motion='reduced'] #s5 .full img { transition: none; }
+:root[data-motion='reduced'] .cam { animation-duration: .01s; }
+:root[data-motion='reduced'] .af.hunt { animation: none; }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-	<!-- дешёвая вспышка: тени чуть холоднее, лёгкое свечение светлого, сдвиг каналов -->
+	<!-- дешёвая вспышка: холодные тени, лёгкое свечение светлого, сдвиг каналов -->
 	<filter id="f-flash" color-interpolation-filters="sRGB" x="-2%" y="-2%" width="104%" height="104%">
 		<feComponentTransfer in="SourceGraphic" result="g">
 			<feFuncR type="table" tableValues="0.02 0.22 0.55 0.86 1" />
@@ -199,329 +199,258 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 			<feFuncB type="table" tableValues="0.14 0.34 0.56 0.76 0.86" />
 		</feComponentTransfer>
 	</filter>
-	<!-- «ночной режим» камкордера для самых тёмных видео: яркость по каналу, зелёный монохром -->
+	<!-- «ночной режим» для самого тёмного видео: яркость, зелёный монохром -->
 	<filter id="f-nshot" color-interpolation-filters="sRGB">
 		<feColorMatrix type="matrix" values=".3 .6 .1 0 0  .3 .6 .1 0 0  .3 .6 .1 0 0  0 0 0 1 0" />
 		<feComponentTransfer>
-			<feFuncR type="gamma" amplitude="1.2" exponent=".42" offset=".0" />
+			<feFuncR type="gamma" amplitude="1.2" exponent=".42" offset="0" />
 			<feFuncG type="gamma" amplitude="1.6" exponent=".42" offset=".03" />
-			<feFuncB type="gamma" amplitude="1.05" exponent=".42" offset=".0" />
+			<feFuncB type="gamma" amplitude="1.05" exponent=".42" offset="0" />
 		</feComponentTransfer>
 	</filter>
 </svg>
 
 <div id="bgtex" aria-hidden="true"></div>
-<canvas id="grain" aria-hidden="true"></canvas>
+<div id="pool" aria-hidden="true"></div>
+<a class="back" href="../">← archive</a>
 
-<div id="win" role="region" aria-roledescription="memory window" aria-label="balcony">
-	<div class="tbar">
-		<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="3.5" width="12" height="8.5" fill="none" stroke="currentColor"/><rect x="4" y="1.5" width="4" height="2" fill="currentColor"/><circle cx="7" cy="7.8" r="2.3" fill="none" stroke="currentColor"/></svg>
-		<span class="ttl">balcony</span>
-		<span class="nm" id="nm">01 · the place</span>
-		<span class="sp"></span>
-		<span id="cnt">01/05</span>
-		<a class="x" href="../" aria-label="close and go back to the archive">✕</a>
+<div class="cam" id="cam" role="region" aria-roledescription="camera" aria-label="balcony — camera playback">
+	<span class="eng" style="left:3.2%;top:.9%">playback</span>
+	<span class="led" aria-hidden="true"></span>
+	<div class="grip" aria-hidden="true"></div>
+
+	<div class="bezel">
+		<div class="lcd" id="lcd">
+			<div class="backlight" aria-hidden="true"></div>
+			<div id="stage"></div>
+			<div class="shut t" aria-hidden="true"></div><div class="shut b" aria-hidden="true"></div>
+			<canvas id="nz" aria-hidden="true"></canvas>
+			<div class="pix" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div><div class="glare" aria-hidden="true"></div>
+			<div class="osd" aria-hidden="true">
+				<div class="tl"><span class="ico fill">▶</span><span class="ico opt" id="kind">▣</span><span class="opt" id="flashIco" hidden>ϟ</span></div>
+				<div class="tr"><span class="opt" id="fno">100-0001</span><span class="bat"></span></div>
+				<div class="bl opt" id="tc"></div>
+				<div class="br opt" id="cnt">1/10</div>
+				<div id="busy">PLAY</div>
+			</div>
+		</div>
 	</div>
 
-	<div id="body">
-		<!-- 01 · место: непрерывный проход из комнаты на балкон -->
-		<section class="sheet" id="s1" data-name="the place" aria-label="the place">
-			<div class="full">
-				<video class="v-day" muted playsinline disablepictureinpicture preload="metadata" poster="../media/balcony/flare.jpg"
-					data-src="../media/balcony/video_2026-12-07_02-13-43.mp4" data-a="5" data-b="17.2" aria-label="walking out onto the balcony at sunset"></video>
-				<div class="scan" aria-hidden="true"></div>
-				<div class="osd" style="left:18px;top:16px"><span class="r">●</span> REC</div>
-				<div class="osd" style="right:18px;top:16px">CAM_01</div>
-				<div class="osd" style="right:18px;bottom:16px" data-tc>0:00:00</div>
-			</div>
-		</section>
-
-		<!-- 02 · вид: окна дома напротив, рамка автофокуса -->
-		<section class="sheet" id="s2" data-name="the view" aria-label="the view">
-			<div class="pr" id="view" style="--x:6%;--y:5%;--w:88%;--ar:1280/720;--d:5px;--rot:-.4deg;--mx:3%;--my:5%;--mw:94%;--mar:2/3">
-				<div class="iw" id="iw">
-					<img class="t-ccd" src="../media/balcony/photo_2026-12-04_15-30-56-2.jpg" alt="lit windows of the building across the yard at night" decoding="async">
-					<div id="af" aria-hidden="true"><i></i><i></i><i></i><i></i><em>AF</em></div>
-				</div>
-				<div class="gr" aria-hidden="true"></div><div class="vig" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-			</div>
-			<div class="osd" style="left:18px;top:16px">PLAY ▶</div>
-			<div class="osd" style="right:18px;top:16px">100-0002</div>
-		</section>
-
-		<!-- 03 · люди -->
-		<section class="sheet" id="s3" data-name="people" aria-label="people">
-			<div class="pr" style="--x:4%;--y:7%;--w:45%;--ar:1280/848;--d:9px;--rot:-1.2deg;--dl:.25s;--mx:3%;--my:3%;--mw:74%">
-				<img class="t-flash" src="../media/balcony/photo_2026-12-07_03-12-28.jpg" alt="two friends on the balcony at night, lit by flash" decoding="async">
-				<div class="gr" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-				<div class="stamp" style="right:10px;bottom:8px">FLASH</div>
-			</div>
-			<div class="pr" style="--x:53%;--y:4%;--w:38%;--ar:1280/848;--d:5px;--rot:1.4deg;--dl:1s;--mx:30%;--my:22%;--mw:67%">
-				<img class="t-flash" src="../media/balcony/photo_2026-12-07_03-12-06.jpg" alt="two people smiling on the balcony at night, lit by flash" decoding="async">
-				<div class="gr" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-				<div class="stamp" style="right:10px;bottom:8px">FLASH</div>
-			</div>
-			<div class="pr" style="--x:24%;--y:59%;--w:31%;--ar:848/464;--d:12px;--rot:.6deg;--dl:1.6s;--mx:3%;--my:48%;--mw:62%">
-				<video class="v-day" muted playsinline disablepictureinpicture preload="none" poster="../media/balcony/reflect.jpg"
-					data-src="../media/balcony/video_2026-12-07_02-12-07.mp4" data-a="0" data-b="4.1" aria-label="reflection in the balcony door"></video>
-				<div class="scan" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-				<div class="osd" style="left:8px;top:7px;font-size:16px"><span class="r">●</span> REC</div>
-			</div>
-			<div class="pr" style="--x:61%;--y:51%;--w:33%;--ar:848/464;--d:7px;--rot:-.8deg;--dl:2.1s;--mx:34%;--my:68%;--mw:63%">
-				<video class="v-night" muted playsinline disablepictureinpicture preload="none" poster="../media/balcony/portrait.jpg"
-					data-src="../media/balcony/video_2026-12-07_02-14-09.mp4" data-a="16.4" data-b="18.5" aria-label="laughing on the balcony at night"></video>
-				<div class="scan" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-				<div class="osd" style="left:8px;top:7px;font-size:16px"><span class="r">●</span> REC</div>
-			</div>
-		</section>
-
-		<!-- 04 · детали -->
-		<section class="sheet" id="s4" data-name="details" aria-label="details">
-			<div class="pr" style="--x:5%;--y:9%;--w:38%;--ar:1280/960;--d:10px;--rot:-1deg;--dl:.25s;--mx:4%;--my:3%;--mw:80%">
-				<img class="t-hard" src="../media/balcony/photo_2026-12-04_15-30-56.jpg" alt="clothespins and a towel on the balcony railing, the yard below" decoding="async">
-				<div class="gr" aria-hidden="true"></div><div class="vig" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-			</div>
-			<div class="pr" style="--x:49%;--y:6%;--w:45%;--ar:848/464;--d:6px;--rot:.7deg;--dl:.9s;--mx:16%;--my:37%;--mw:80%">
-				<video class="v-nshot" muted playsinline disablepictureinpicture preload="none" poster="../media/balcony/hands.jpg"
-					data-src="../media/balcony/video_2026-12-07_02-14-18.mp4" data-a="1" data-b="9" aria-label="hands and bracelets by the railing at night"></video>
-				<div class="scan" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-				<div class="osd" style="left:50%;top:8px;transform:translateX(-50%);font-size:16px">NIGHT</div>
-			</div>
-			<div class="pr" style="--x:40%;--y:55%;--w:44%;--ar:848/464;--d:13px;--rot:-.5deg;--dl:1.5s;--mx:4%;--my:64%;--mw:88%">
-				<video class="v-dark" muted playsinline disablepictureinpicture preload="none" poster="../media/balcony/city.jpg"
-					data-src="../media/balcony/video_2026-12-07_02-14-18.mp4" data-a="25" data-b="37" aria-label="the city at night through the railing, a glass in hand"></video>
-				<div class="scan" aria-hidden="true"></div><div class="dev" aria-hidden="true"></div>
-				<div class="osd" style="right:8px;bottom:7px;font-size:16px" data-tc>0:00:00</div>
-			</div>
-		</section>
-
-		<!-- 05 · последний взгляд -->
-		<section class="sheet" id="s5" data-name="last look" aria-label="last look">
-			<div class="full">
-				<img class="t-fade" src="../media/balcony/photo_2026-12-04_15-30-57-2.jpg" alt="blue hour over the rooftops and antennas" decoding="async">
-				<div class="leak" aria-hidden="true"></div>
-			</div>
-			<div class="osd" style="right:18px;top:16px">END</div>
-			<div class="end">
-				<button id="again">↺ again</button>
-				<a href="../">← archive</a>
-			</div>
-		</section>
-
-		<canvas id="trk" aria-hidden="true"></canvas>
-		<div id="flash" aria-hidden="true"></div>
+	<div class="ctrl">
+		<div class="wt" aria-hidden="true"><span>W</span><span>T</span></div>
+		<div class="dpad">
+			<button class="up" aria-label="previous file">▲</button>
+			<button class="lf" aria-label="previous file">◀</button>
+			<button class="ok" id="ok" aria-label="show or hide screen info">disp</button>
+			<button class="rt" aria-label="next file">▶</button>
+			<button class="dn" aria-label="next file">▼</button>
+		</div>
+		<div class="rb-row">
+			<button class="rb" id="menu" aria-label="first file"><b>≡</b><span>menu</span></button>
+			<button class="rb" id="play" aria-label="playback"><b>▶</b><span>play</span></button>
+		</div>
 	</div>
-
-	<div class="fbar">
-		<button class="nav" id="prev" aria-label="previous sheet">‹</button>
-		<div class="dots" aria-hidden="true"></div>
-		<button class="nav" id="next" aria-label="next sheet">›</button>
-		<span class="sp"></span>
-		<span class="hint" id="hint">scroll ↓</span>
-	</div>
-	<div id="live" class="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+	<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
 </div>
 
 <script>
-// ===== настройки =====
+// ===== файлы на «карте памяти» (порядок = порядок просмотра) =====
+// v — видео: a/b — отрезок в секундах (крутится по кругу), cls — обработка, ar — пропорция кадра
+const M = '../media/balcony/';
+const MEDIA = [
+	{ v: M + 'video_2026-12-07_02-13-43.mp4', a: 5, b: 17.2, ar: 848 / 624, cls: 'v-day', poster: M + 'flare.jpg', alt: 'walking out onto the balcony at sunset' },
+	{ src: M + 'photo_2026-12-04_15-30-56-2.jpg', ar: 1280 / 720, cls: 't-ccd', alt: 'lit windows of the building across the yard at night', af: true },
+	{ src: M + 'photo_2026-12-07_03-12-28.jpg', ar: 1280 / 848, cls: 't-flash', alt: 'two friends on the balcony at night, lit by flash', flash: true },
+	{ src: M + 'photo_2026-12-07_03-12-06.jpg', ar: 1280 / 848, cls: 't-flash', alt: 'two people smiling on the balcony at night, lit by flash', flash: true },
+	{ v: M + 'video_2026-12-07_02-12-07.mp4', a: 0, b: 4.1, ar: 848 / 464, cls: 'v-day', poster: M + 'reflect.jpg', alt: 'reflection in the balcony door' },
+	{ v: M + 'video_2026-12-07_02-14-09.mp4', a: 16.4, b: 18.5, ar: 848 / 464, cls: 'v-night', poster: M + 'portrait.jpg', alt: 'laughing on the balcony at night' },
+	{ src: M + 'photo_2026-12-04_15-30-56.jpg', ar: 1280 / 960, cls: 't-hard', alt: 'clothespins and a towel on the balcony railing, the yard below' },
+	{ v: M + 'video_2026-12-07_02-14-18.mp4', a: 1, b: 9, ar: 848 / 464, cls: 'v-nshot', poster: M + 'hands.jpg', alt: 'hands and bracelets by the railing at night' },
+	{ v: M + 'video_2026-12-07_02-14-18.mp4', a: 25, b: 37, ar: 848 / 464, cls: 'v-dark', poster: M + 'city.jpg', alt: 'the city at night through the railing, a glass in hand' },
+	{ src: M + 'photo_2026-12-04_15-30-57-2.jpg', ar: 1280 / 720, cls: 't-fade', alt: 'blue hour over the rooftops and antennas' }
+];
+// окна дома напротив (проценты кадра) — куда «наводится» автофокус
+const WINDOWS = [{ x: 13, y: 38.5, w: 7.8, h: 5 }, { x: 52.2, y: 48, w: 3.5, h: 9 }, { x: 81, y: 76, w: 5, h: 9 }];
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (reduced) document.documentElement.dataset.motion = 'reduced';
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const $ = (s) => document.querySelector(s);
+const N = MEDIA.length;
+const lcd = $('#lcd'), stage = $('#stage'), cam = $('#cam');
 
-// окна дома напротив (проценты кадра) — куда «наводится» автофокус
-const WINDOWS = [
-	{ x: 13, y: 38.5, w: 7.8, h: 5 },
-	{ x: 52.2, y: 48, w: 3.5, h: 9 },
-	{ x: 81, y: 76, w: 5, h: 9 },
-	{ x: 22.8, y: 90, w: 4, h: 6 },
-	{ x: 53.8, y: 19.5, w: 2, h: 5.5 },
-	{ x: 46.8, y: 71, w: 3.2, h: 4.5 }
-];
-
-const sheets = $$('.sheet');
-const N = sheets.length;
-let cur = -1, busy = false;
-const dots = $('.dots');
-sheets.forEach(() => dots.append(document.createElement('i')));
-
-// ===== зерно: маленький холст, меняется несколько раз в секунду =====
-const gc = $('#grain'), gx = gc.getContext('2d');
-gc.width = 480; gc.height = 270;
-const gimg = gx.createImageData(480, 270);
-function grain() {
-	const d = gimg.data;
-	for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
-	gx.putImageData(gimg, 0, 0);
-}
-grain();
-// та же текстура — фоном для зерна на «отпечатках»
-const tile = document.createElement('canvas'); tile.width = tile.height = 160;
-(function () { const t = tile.getContext('2d'), id = t.createImageData(160, 160); for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (Math.random() - .5) * 150; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } t.putImageData(id, 0, 0); })();
-const tileUrl = `url(${tile.toDataURL()})`;
-$$('.pr .gr').forEach((g) => (g.style.backgroundImage = tileUrl));
-
-// ===== видео: только на текущем листе, свой отрезок по кругу, всегда без звука =====
-const vids = $$('video[data-src]');
-vids.forEach((v) => {
-	v.muted = true; v.defaultMuted = true; v.volume = 0;
-	v.addEventListener('volumechange', () => { if (!v.muted) v.muted = true; });
-	v.addEventListener('loadedmetadata', () => { v.currentTime = +v.dataset.a; });
-	v.addEventListener('timeupdate', () => {
-		const a = +v.dataset.a, b = +v.dataset.b;
-		if (v.currentTime >= b - 0.05 || v.currentTime < a - 0.3) v.currentTime = a;
-		const tc = v.closest('.pr, .full')?.querySelector('[data-tc]');
-		if (tc) { const s = Math.max(0, v.currentTime - a); tc.textContent = `0:00:${String(s | 0).padStart(2, '0')}`; }
-	});
-	v.addEventListener('error', () => v.closest('.pr, .full')?.classList.add('miss'));
+// ===== собрать кадры: фото сразу, видео — при первом показе =====
+const frames = MEDIA.map((m) => {
+	const f = document.createElement('div'); f.className = 'frame';
+	if (m.v) {
+		const v = document.createElement('video');
+		Object.assign(v, { muted: true, defaultMuted: true, playsInline: true, loop: true, preload: 'none', disablePictureInPicture: true });
+		v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('loop', '');
+		v.className = m.cls; v.poster = m.poster; v.setAttribute('aria-label', m.alt);
+		v.addEventListener('volumechange', () => { if (!v.muted) v.muted = true; });
+		v.addEventListener('loadedmetadata', () => { v.currentTime = m.a; });
+		v.addEventListener('error', () => f.classList.add('miss'));
+		f.append(v); m.el = v;
+	} else {
+		const img = new Image(); img.decoding = 'async'; img.src = m.src; img.alt = m.alt; img.className = m.cls;
+		img.addEventListener('error', () => f.classList.add('miss'));
+		f.append(img);
+		if (m.af) { const a = document.createElement('div'); a.className = 'af'; a.innerHTML = '<i></i><i></i><i></i><i></i>'; f.append(a); m.afEl = a; }
+	}
+	stage.append(f);
+	return f;
 });
-$$('img').forEach((i) => i.addEventListener('error', () => i.closest('.pr, .full')?.classList.add('miss')));
-function playIn(sheet) {
-	vids.forEach((v) => {
-		if (sheet.contains(v)) {
-			if (!v.getAttribute('src')) { v.src = v.dataset.src; v.preload = 'auto'; }
-			else v.currentTime = +v.dataset.a;
-			v.play().catch(() => {});
-		} else v.pause();
+
+// кадр — целиком внутри экрана, по своей пропорции (полосы по краям — как на настоящей камере)
+function fit() {
+	const W = lcd.clientWidth, H = lcd.clientHeight;
+	frames.forEach((f, i) => {
+		const ar = MEDIA[i].ar; let w = W, h = W / ar;
+		if (h > H) { h = H; w = H * ar; }
+		f.style.width = Math.round(w) + 'px'; f.style.height = Math.round(h) + 'px';
 	});
 }
-// следующий лист: заранее подтянуть начало видео
-function warm(i) { if (i < N) $$('video[data-src]', sheets[i]).forEach((v) => { if (!v.getAttribute('src')) { v.preload = 'metadata'; v.src = v.dataset.src; } }); }
+addEventListener('resize', fit); fit();
 
-// ===== переход: полосы трекинга + мягкая вспышка =====
-const tk = $('#trk'), tx = tk.getContext('2d'), fl = $('#flash');
-function tracking(ms = 380) {
-	if (reduced) return;
-	const r = tk.getBoundingClientRect(); tk.width = 240; tk.height = Math.round(240 * r.height / r.width) || 140;
-	const t0 = performance.now();
-	tk.style.opacity = '1';
-	(function f(t) {
-		const k = (t - t0) / ms;
-		tx.clearRect(0, 0, tk.width, tk.height);
-		if (k >= 1) { tk.style.opacity = '0'; return; }
-		const bands = 3 + (Math.random() * 4 | 0);
-		for (let b = 0; b < bands; b++) {
-			const y = Math.random() * tk.height, h = 1 + Math.random() * 6;
-			for (let x = 0; x < tk.width; x += 2) {
-				const v = Math.random() * 255 | 0;
-				tx.fillStyle = `rgba(${v},${v},${v},${(0.5 + Math.random() * 0.5) * (1 - k)})`;
-				tx.fillRect(x + (Math.random() * 8 - 4), y, 2 + Math.random() * 6, h);
-			}
-		}
-		requestAnimationFrame(f);
-	})(t0);
+// ===== видео: свой отрезок по кругу, пока кадр на экране; без звука =====
+let loopRaf = 0;
+function loopWatch(m) {
+	cancelAnimationFrame(loopRaf);
+	const v = m.el;
+	const tick = () => {
+		// конец отрезка → снова в начало (сам файл тоже зациклен атрибутом loop)
+		if (v.readyState >= 1 && (v.currentTime >= m.b - 0.06 || v.currentTime < m.a - 0.25)) v.currentTime = m.a;
+		if (v.paused && !document.hidden) v.play().catch(() => {});
+		const s = Math.max(0, v.currentTime - m.a);
+		$('#tc').textContent = `● ${String((s / 60) | 0).padStart(2, '0')}:${String(s % 60 | 0).padStart(2, '0')}`;
+		loopRaf = requestAnimationFrame(tick);
+	};
+	loopRaf = requestAnimationFrame(tick);
 }
-function flash(peak = 0.3) {
-	if (reduced) return;
-	fl.animate([{ opacity: 0 }, { opacity: peak, offset: 0.15 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+function startVideo(m) {
+	const v = m.el;
+	if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = m.v; }
+	else if (v.readyState >= 1 && (v.currentTime < m.a - 0.25 || v.currentTime > m.b)) v.currentTime = m.a;
+	v.play().catch(() => {});
+	loopWatch(m);
 }
+// заранее подгрузить начало следующего видео
+function warm(i) { const m = MEDIA[(i + N) % N]; if (m.v && !m.el.getAttribute('src')) { m.el.preload = 'metadata'; m.el.src = m.v; } }
 
-// ===== смена листа =====
-function go(i, from) {
-	i = Math.max(0, Math.min(N - 1, i));
-	if (i === cur) return;
-	const prev = cur; cur = i;
-	sheets.forEach((s, k) => { s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', String(k !== i)); s.inert = k !== i; });
-	[...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-	$('#cnt').textContent = `${String(i + 1).padStart(2, '0')}/${String(N).padStart(2, '0')}`;
-	$('#nm').textContent = `${String(i + 1).padStart(2, '0')} · ${sheets[i].dataset.name}`;
-	$('#live').textContent = `${i + 1} of ${N}: ${sheets[i].dataset.name}`;
-	$('#prev').disabled = i === 0; $('#next').disabled = i === N - 1;
-	if (prev >= 0) { tracking(); flash(i === 2 ? 0.45 : 0.22); $('#hint').style.opacity = '0'; }
-	playIn(sheets[i]); warm(i + 1);
-	clearTimeout(afT); $('#af').className = '';
-	if (i === 1) afT = setTimeout(() => afRun(0), reduced ? 300 : 1300);
-	if (from !== 'hash') history.replaceState(null, '', '#' + (i + 1));
+// ===== автофокус на снимке окон: ищет, щёлкает, переходит к следующему окну =====
+let afT = [];
+function afRun(m) {
+	afT.forEach(clearTimeout); afT = [];
+	const a = m.afEl; a.className = 'af';
+	WINDOWS.forEach((w, k) => afT.push(setTimeout(() => {
+		Object.assign(a.style, { left: w.x + '%', top: w.y + '%', width: w.w + '%', height: w.h + '%' });
+		a.className = 'af on' + (reduced ? '' : ' hunt');
+	}, 700 + k * 2200)));
+	afT.push(setTimeout(() => (a.className = 'af'), 700 + WINDOWS.length * 2200));
 }
 
-// ===== колесо: одно движение — один лист; инерцию тачпада гасим паузой =====
+// ===== смена кадра: разные «камерные» переходы =====
+const nz = $('#nz'), nx = nz.getContext('2d'); nz.width = 200; nz.height = 150;
+const nimg = nx.createImageData(200, 150);
+function noise() { const d = nimg.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } nx.putImageData(nimg, 0, 0); }
+noise();
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const FX = [
+	async (swap) => { stage.classList.add('dark'); await wait(70); swap(); await wait(16); stage.classList.remove('dark'); stage.classList.add('blink'); await wait(30); stage.classList.remove('blink'); }, // обновление экрана
+	async (swap) => { nz.style.opacity = '.9'; noise(); await wait(50); swap(); noise(); await wait(60); nz.style.opacity = ''; },                                                    // помеха
+	async (swap) => { lcd.classList.add('closing'); await wait(100); swap(); await wait(40); lcd.classList.remove('closing'); },                                                     // «шторка»
+	async (swap) => { stage.classList.add('blink'); await wait(16); swap(); await wait(40); stage.classList.remove('blink'); }                                                      // вспышка экспозиции
+];
+let fxI = 0;
+
+let cur = -1, busy = false;
+function show(i) {
+	cur = i; const m = MEDIA[i];
+	frames.forEach((f, k) => f.classList.toggle('cur', k === i));
+	MEDIA.forEach((o, k) => { if (o.v && k !== i) o.el.pause(); });
+	cancelAnimationFrame(loopRaf); afT.forEach(clearTimeout);
+	$('#fno').textContent = '100-' + String(i + 1).padStart(4, '0');
+	$('#cnt').textContent = `${i + 1}/${N}`;
+	$('#kind').textContent = m.v ? '▶▶' : '▣';
+	$('#flashIco').hidden = !m.flash;
+	$('#tc').textContent = '';
+	$('#live').textContent = `file ${i + 1} of ${N}${m.v ? ', video' : ''}: ${m.alt}`;
+	if (m.v) startVideo(m);
+	if (m.af) afRun(m);
+	warm(i + 1);
+}
+// want — куда листаем; нажатия во время перехода не теряются, а копятся
+let want = -1;
+async function go(i) {
+	want = ((i % N) + N) % N;
+	if (busy) return;
+	busy = true;
+	while (want !== cur) {
+		const t = want;
+		if (reduced || cur < 0) show(t);
+		else await FX[fxI++ % FX.length](() => show(t));
+	}
+	busy = false;
+}
+const at = () => (want < 0 ? cur : want);
+
+// ===== управление: колесо (один жест — один файл), клавиши, свайп, кнопки камеры =====
 let acc = 0, lockUntil = 0, lastWheel = 0;
 addEventListener('wheel', (e) => {
 	e.preventDefault();
 	const now = performance.now();
-	const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+	const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 30 : 1);
 	if (now < lockUntil) { if (now - lastWheel < 180) lockUntil = Math.max(lockUntil, now + 180); lastWheel = now; return; }
 	if (now - lastWheel > 260) acc = 0;
-	lastWheel = now; acc += dy;
-	if (Math.abs(acc) > 40) { go(cur + Math.sign(acc)); acc = 0; lockUntil = now + 850; }
+	lastWheel = now; acc += d;
+	if (Math.abs(acc) > 40) { step(Math.sign(acc)); acc = 0; lockUntil = now + 650; }
 }, { passive: false });
 
-// ===== клавиатура =====
+function press(sel) { const b = $(sel); if (!b) return; b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 140); }
+function step(d) { press(d > 0 ? '.dpad .rt' : '.dpad .lf'); go(at() + d); }
+
 addEventListener('keydown', (e) => {
 	if (e.altKey || e.ctrlKey || e.metaKey) return;
 	const k = e.key;
-	if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(k)) { if (k === ' ' && e.target.closest('button, a')) return; e.preventDefault(); go(cur + 1); }
-	else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); go(cur - 1); }
+	if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(k) || (k === ' ' && !e.target.closest('button, a'))) { e.preventDefault(); step(1); }
+	else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); step(-1); }
 	else if (k === 'Home') { e.preventDefault(); go(0); }
 	else if (k === 'End') { e.preventDefault(); go(N - 1); }
+	else if (k === 'd' || k === 'D') { press('#ok'); disp(); }
 });
 
-// ===== касание: свайп вверх/влево — дальше =====
 let ts = null;
-addEventListener('touchstart', (e) => { const t = e.touches[0]; ts = { x: t.clientX, y: t.clientY, t: performance.now() }; }, { passive: true });
+addEventListener('touchstart', (e) => { const t = e.touches[0]; ts = { x: t.clientX, y: t.clientY }; }, { passive: true });
 addEventListener('touchend', (e) => {
 	if (!ts) return; const t = e.changedTouches[0];
 	const dx = t.clientX - ts.x, dy = t.clientY - ts.y; ts = null;
-	const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
-	if (Math.abs(d) > 45) go(cur + (d < 0 ? 1 : -1));
+	const d = Math.abs(dx) > Math.abs(dy) ? -dx : -dy;
+	if (Math.abs(d) > 40) step(Math.sign(d));
 }, { passive: true });
 
-$('#prev').addEventListener('click', () => go(cur - 1));
-$('#next').addEventListener('click', () => go(cur + 1));
-$('#again').addEventListener('click', () => go(0));
+document.querySelectorAll('.dpad .rt, .dpad .dn').forEach((b) => b.addEventListener('click', () => go(at() + 1)));
+document.querySelectorAll('.dpad .lf, .dpad .up').forEach((b) => b.addEventListener('click', () => go(at() - 1)));
+function disp() { lcd.classList.toggle('nodisp'); }
+$('#ok').addEventListener('click', disp);
+$('#menu').addEventListener('click', () => go(0));
+$('#play').addEventListener('click', () => { const m = MEDIA[cur]; if (m?.v) startVideo(m); });
 
-// ===== параллакс от мыши: «отпечатки» чуть смещаются на разную глубину =====
-const win = $('#win');
-if (!reduced && matchMedia('(hover: hover)').matches) {
-	win.addEventListener('pointermove', (e) => {
-		const r = win.getBoundingClientRect();
-		win.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5) * 2);
-		win.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5) * 2);
-	});
-}
-
-// ===== красная рамка автофокуса: ищет окно, щёлкает, уходит дальше =====
-const af = $('#af'), view = $('#view'), iw = $('#iw');
-const narrow = () => view.clientWidth / view.clientHeight < 1.4;
-const ORDER = () => (narrow() ? [1, 5, 4] : [0, 1, 2]);
-let afT = 0, afI = 0;
-function afTo(i) {
-	const w = WINDOWS[i];
-	af.style.left = w.x + '%'; af.style.top = w.y + '%'; af.style.width = w.w + '%'; af.style.height = w.h + '%';
-	af.className = 'on' + (reduced ? ' lock' : ' hunt');
-	clearTimeout(afT);
-	afT = setTimeout(() => { af.className = 'on lock'; }, reduced ? 0 : 1000);
-}
-function afRun(i) {
-	if (cur !== 1) return;
-	afI = i; afTo(ORDER()[i]);
-	// три окна подряд, потом рамка гаснет; дальше — только по клику
-	afT = setTimeout(() => {
-		if (cur !== 1) return;
-		if (i < 2) afRun(i + 1);
-		else { af.className = 'lock'; }
-	}, 2600);
-}
-view.addEventListener('click', (e) => {
-	const r = iw.getBoundingClientRect();
-	const px = ((e.clientX - r.left) / r.width) * 100, py = ((e.clientY - r.top) / r.height) * 100;
-	let best = 0, bd = 1e9;
-	WINDOWS.forEach((w, i) => { const d = (w.x + w.w / 2 - px) ** 2 + (w.y + w.h / 2 - py) ** 2; if (d < bd) { bd = d; best = i; } });
-	afTo(best);
-	clearTimeout(afT); afT = setTimeout(() => { af.className = 'on lock'; afT = setTimeout(() => (af.className = 'lock'), 2200); }, reduced ? 0 : 1000);
+// ===== шум экрана: редко и только когда вкладка видна =====
+let nt = 0;
+(function loop(t) { if (!reduced && t - nt > 120) { noise(); nt = t; } requestAnimationFrame(loop); })(0);
+document.addEventListener('visibilitychange', () => {
+	const m = MEDIA[cur];
+	if (!m?.v) return;
+	if (document.hidden) { m.el.pause(); cancelAnimationFrame(loopRaf); } else startVideo(m);
 });
 
-// ===== зерно: обновлять редко и только когда вкладка видна =====
-let gt = 0;
-(function loop(t) {
-	if (!reduced && t - gt > 90) { grain(); gt = t; }
-	requestAnimationFrame(loop);
-})(0);
-document.addEventListener('visibilitychange', () => { if (document.hidden) vids.forEach((v) => v.pause()); else if (cur >= 0) playIn(sheets[cur]); });
-
-// старт: номер листа из адреса (#3), иначе первый
-const h = parseInt(location.hash.slice(1), 10);
-go(h >= 1 && h <= N ? h - 1 : 0, 'hash');
+// ===== включение: подсветка, «PLAY», первый файл =====
+(async function power() {
+	await wait(reduced ? 0 : 500);
+	lcd.classList.add('on'); cam.classList.add('on');
+	if (!reduced) { lcd.classList.add('loading'); await wait(650); lcd.classList.remove('loading'); }
+	const h = parseInt(location.hash.slice(1), 10);
+	show(h >= 1 && h <= N ? h - 1 : 0);
+})();
 </script>
 </body>
 </html>

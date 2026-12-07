@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 /*
- * Окно «Балкон» (static/balcony/index.html) — обычный HTML вне SvelteKit,
- * поэтому общая фикстура (ждёт data-ready) не подходит: ошибки ловим здесь сами.
+ * «Балкон» (static/balcony/index.html) — режим просмотра старой цифровой камеры.
+ * Обычный HTML вне SvelteKit, поэтому общая фикстура (ждёт data-ready) не подходит: ошибки ловим здесь сами.
  */
-test('балкон: окно с листами, колесо и клавиши листают, видео без звука, всё на месте', async ({ page }) => {
+test('балкон: камера листает файлы, видео крутится по кругу без звука и без плеера', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -16,33 +16,41 @@ test('балкон: окно с листами, колесо и клавиши �
 
 	await page.goto('./balcony/');
 	const cnt = page.locator('#cnt');
-	await expect(cnt).toHaveText('01/05');
-	await expect(page.locator('#s1')).toHaveClass(/on/);
+	await expect(cnt).toHaveText('1/10');
 
-	// обычной прокрутки нет
+	// обычной прокрутки нет, на экране один кадр
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+	await expect(page.locator('.frame.cur')).toHaveCount(1);
 
-	// листаем до конца: колесо (на телефоне — кнопка), потом клавиши
-	const box = await page.locator('#win').boundingBox();
+	// первый файл — видео: играет сам, без звука, без элементов плеера
+	const vid = page.locator('.frame.cur video');
+	await expect.poll(() => vid.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0), { timeout: 10000 }).toBe(true);
+
+	// листание: колесо (на телефоне — кнопка камеры), стрелки, Home/End
+	const box = await page.locator('.lcd').boundingBox();
 	if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	for (let i = 2; i <= 5; i++) {
-		if (test.info().project.name === 'mobile') await page.locator('#next').click();
-		else await page.mouse.wheel(0, 120);
-		await expect(cnt).toHaveText(`0${i}/05`);
-		await page.waitForTimeout(950); // пауза от случайных пропусков
-	}
-	await page.keyboard.press('ArrowUp');
-	await expect(cnt).toHaveText('04/05');
-	await page.keyboard.press('Home');
-	await expect(cnt).toHaveText('01/05');
+	if (test.info().project.name === 'mobile') await page.getByRole('button', { name: 'next file' }).first().click();
+	else await page.mouse.wheel(0, 120);
+	await expect(cnt).toHaveText('2/10');
+	await page.waitForTimeout(700);
+	await page.keyboard.press('ArrowRight');
+	await expect(cnt).toHaveText('3/10');
+	await page.keyboard.press('End');
+	await expect(cnt).toHaveText('10/10');
+	await page.keyboard.press('ArrowRight'); // по кругу, как на камере
+	await expect(cnt).toHaveText('1/10');
 
-	// все видео — без звука и без плеера
+	// короткое видео (файл 5, 4 с): через 6 с всё ещё на нём и всё ещё играет
+	for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250); }
+	await expect(cnt).toHaveText('5/10');
+	await page.waitForTimeout(6000);
+	await expect(cnt).toHaveText('5/10');
+	expect(await page.locator('.frame.cur video').evaluate((v: HTMLVideoElement) => !v.paused)).toBe(true);
+
 	const vids = await page.evaluate(() => [...document.querySelectorAll('video')].map((v) => [v.muted, v.controls]));
 	for (const [muted, controls] of vids) { expect(muted).toBe(true); expect(controls).toBe(false); }
 
-	const broken = await page.evaluate(() =>
-		[...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src)
-	);
+	const broken = await page.evaluate(() => [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src));
 	expect(broken).toEqual([]);
 	expect(errors).toEqual([]);
 });
