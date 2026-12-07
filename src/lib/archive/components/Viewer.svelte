@@ -85,11 +85,11 @@
 							<div class="perf"></div>
 						</div>
 						<div style="display: flex; gap: 40px; flex-wrap: wrap"><div class="hand" style="font-size: 22px; color: var(--acc)">{texts.archive.noteA}</div><div class="hand" style="font-size: 22px; opacity: 0.85">{texts.archive.noteB}</div></div>
-						<div class="px" style="font-size: 15px; color: var(--dim)">НАВЕДИ — КАДР ПРОЯВИТСЯ В ЦВЕТЕ · КЛИК — НА ВЕСЬ ЭКРАН · ОРИГИНАЛЫ НЕ МЕНЯЮТСЯ</div>
+						<div class="px" style="font-size: 15px; color: var(--dim)">HOVER — THE FRAME DEVELOPS IN COLOUR · CLICK — FULL SCREEN · ORIGINALS UNTOUCHED</div>
 					{:else}
 						<div class="denied">
 							<div class="dot" style="font-size: 30px">ACCESS DENIED</div>
-							<div class="px" style="font-size: 18px; color: var(--dim)">{F.name} — откроется, когда пройдёшь «{F.hint}»</div>
+							<div class="px" style="font-size: 18px; color: var(--dim)">{F.name} — opens after «{F.hint}»</div>
 						</div>
 					{/if}
 				</div>
@@ -193,8 +193,9 @@
 		align-items: flex-start;
 		gap: 8px;
 	}
+	/* тот же шрифт и размер, что у подзаголовка «01 / ONE YEAR …» */
 	.caption .hand {
-		font-size: 24px;
+		font-size: 18px;
 		color: var(--text);
 		padding-top: 14px;
 	}

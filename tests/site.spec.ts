@@ -88,7 +88,7 @@ test.describe('Экраны', () => {
 		await vape.click();
 		const view = page.getByTestId('artifact-view');
 		await expect(view).toContainText('stolen from a random guy');
-		await expect(view).toContainText('strawberry banana');
+		await expect(view).toContainText('never apologised');
 		await view.getByRole('button', { name: 'close' }).click();
 		await expect(view).toHaveCount(0);
 		await expect(vape).not.toContainText('NEW');

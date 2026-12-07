@@ -36,9 +36,9 @@
 				<span class="px tag">[obj.{no}]</span>
 			</div>
 			<div class="text">
-				<div class="dot name">{artifacts[id]}</div>
+				<div class="px name">{artifacts[id]}</div>
 				<p class="about">{about?.text ?? fill(texts.thoughts.artifact, { name: artifacts[id] })}</p>
-				{#if about?.quip}<p class="hand quip">↳ {about.quip}</p>{/if}
+				{#if about?.quip}<p class="px quip">&gt; {about.quip}</p>{/if}
 			</div>
 		</div>
 	</div>
@@ -138,18 +138,19 @@
 		min-width: 0;
 	}
 	.name {
-		font-size: 30px;
+		font-size: 34px;
 		line-height: 1.05;
 	}
 	.about {
 		margin: 14px 0 0;
-		font-size: 15px;
-		line-height: 1.45;
+		font-family: var(--font-px);
+		font-size: 20px;
+		line-height: 1.2;
 	}
 	.quip {
 		margin: 12px 0 0;
-		font-size: 22px;
-		line-height: 1.15;
+		font-size: 20px;
+		line-height: 1.2;
 		color: var(--acc);
 	}
 	@media (max-width: 600px) {

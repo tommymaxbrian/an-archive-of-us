@@ -90,7 +90,7 @@
 		max-width: 52px;
 	}
 	.k {
-		font: 10px/1.2 var(--font-mono, monospace);
+		font: 14px/1.1 var(--font-px);
 		letter-spacing: 0.14em;
 		color: var(--acc);
 	}

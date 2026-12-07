@@ -12,7 +12,7 @@
 		<span style="font-size: 15px">message<span class="blink">!!!</span></span>
 		<button class="px x" aria-label="close message" onclick={() => (ui.pop = null)}>×</button>
 	</div>
-	<div style="padding: 14px 14px 6px; font-size: 13px; line-height: 1.6">{pop.text}</div>
+	<div style="padding: 14px 14px 6px; font-size: 18px; line-height: 1.25">{pop.text}</div>
 	<div style="padding: 6px 14px 14px; display: flex; flex-direction: column; gap: 6px">
 		{#each choices as o (o.act + o.label)}
 			<button class="opt px opt-q" onclick={() => answer(o)}>&gt; {o.label}</button>
@@ -32,7 +32,9 @@
 		border: 1px solid #e8e8e8;
 		box-shadow: 8px 8px 0 #e4ff3a;
 		color: #e8e8e8;
-		font-family: var(--font-mono);
+		/* один шрифт на главной странице — пиксельный, как «01 / ONE YEAR» */
+		font-family: var(--font-px);
+		font-size: 17px;
 	}
 	.x {
 		height: 20px;

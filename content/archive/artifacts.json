@@ -38,19 +38,19 @@
 			"quip": "he painted it as an art school joke. we hung it up as a lifestyle."
 		},
 		"flag": {
-			"text": "the world cup final. a bar, a crowd, this flag.",
-			"quip": "neither of us could name three players. we were still the loudest table."
+			"text": "world cup final. viva españa. argentina, suck it.",
+			"quip": "you knew every single player. the rest of us knew where the bar was. still the loudest table."
 		},
 		"towel": {
 			"text": "a new friend.",
-			"quip": "never talks first, always a little high, never judges. honestly, the best kind."
+			"quip": "always a little high."
 		},
 		"vape": {
 			"text": "stolen from a random guy.",
-			"quip": "strawberry banana. he never noticed. we never apologised."
+			"quip": "he noticed. he just never found out it was us. and no, we never apologised."
 		},
 		"portrait": {
-			"text": "a present for her birthday.",
+			"text": "a birthday present. a portrait in the style of banksy.",
 			"quip": "the sunglasses stay on. even on canvas. especially on canvas."
 		},
 		"panties": {
@@ -58,11 +58,11 @@
 			"quip": "most people bring back a fridge magnet. most people."
 		},
 		"capybara": {
-			"text": "[описание — позже]",
+			"text": "[description — later]",
 			"quip": ""
 		},
 		"sticker": {
-			"text": "[от локи — история позже]",
+			"text": "[from loki — story later]",
 			"quip": ""
 		}
 	},

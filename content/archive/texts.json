@@ -8,29 +8,29 @@
 	"viewer": {
 		"subtitle": "01 / ONE YEAR · 02 / MANY SIDES · 03 / [DATES]",
 		"filmstrip": ["trees", "wires", "bed"],
-		"caption": "[подпись к кадрам — ваш текст]",
-		"captionAccent": "кассеты — истории, папки — фото и видео",
-		"pendingButton": "> тебя ждёт выбор: куда дальше?"
+		"caption": "[caption for the frames — your text]",
+		"captionAccent": "tapes are stories, folders are photos & videos",
+		"pendingButton": "> a choice is waiting: where next?"
 	},
 	"thoughts": {
-		"empty": "…пока тихо. тишина тоже часть архива.",
-		"notYetIcon": "Not yet. Ответь на вопрос в сообщениях — и откроется что-то новое.",
+		"empty": "…quiet for now. silence is part of the archive too.",
+		"notYetIcon": "Not yet. answer the question in your messages and something new will open.",
 		"notYetPin": "Not yet.",
 		"firstQuestion": "Where do we go first?",
 		"nextQuestion": "And now?",
 		"againQuestion": "Would you go through all of it again?",
-		"againAnswer": "[ответная мысль — ваш текст]",
-		"drunk": ["[ещё по одной? мысль]", "[кажется, хватит. мысль]"],
-		"artifact": "[{name}: описание предмета и его история — ваш текст]",
-		"keepHint": "закроешь — вопрос останется наверху и в THOUGHTS.txt"
+		"againAnswer": "[answer thought — your text]",
+		"drunk": ["[one more? — a thought]", "[that is enough. — a thought]"],
+		"artifact": "[{name}: what it is and its story — your text]",
+		"keepHint": "close it — the question stays up top and in THOUGHTS.txt"
 	},
 	"archive": {
 		"date": "[DATE]",
-		"noteA": "↑ [рукописная заметка к кадрам]",
-		"noteB": "[ещё заметка, кружочки, стрелки]",
-		"videoCaption": "[подпись к видео]",
-		"photoCaption": "[подпись к кадру {n}]",
-		"videoPlaceholder": "[ЗДЕСЬ ИГРАЕТ ВИДЕО — ЗАГЛУШКА]",
+		"noteA": "↑ [a note for the frames]",
+		"noteB": "[another note, circles, arrows]",
+		"videoCaption": "[video caption]",
+		"photoCaption": "[caption for frame {n}]",
+		"videoPlaceholder": "[VIDEO PLAYS HERE — PLACEHOLDER]",
 		"videoDate": "[DATE] 00:00:12"
 	},
 	"radio": {
@@ -38,7 +38,7 @@
 		"cassette": "media/radio/cassette.png",
 		"imageNote": "",
 		"track": "[TRACK — ARTIST / TITLE]",
-		"discoveredNote": "архив знает больше, чем показывает"
+		"discoveredNote": "the archive knows more than it shows"
 	},
 	"drive": {
 		"arrivedTitle": "[СОБОР НА ХОЛМЕ]",

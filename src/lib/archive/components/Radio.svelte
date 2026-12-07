@@ -173,7 +173,7 @@
 				{/if}
 			</div>
 			{#if !tapes.length}
-				<div class="px empty">— пусто —</div>
+				<div class="px empty">— empty —</div>
 			{:else}
 				<div class="shelf-row">
 					{#each shelf as t (t.id)}

@@ -24,7 +24,7 @@
 			"icons": [
 				"tape_ride"
 			],
-			"say": "[мысль про дорогу — ваш текст]"
+			"say": "[a thought about the road — your text]"
 		},
 		{
 			"id": "back",
@@ -32,7 +32,7 @@
 			"icons": [
 				"tape_bday"
 			],
-			"say": "[мысль про фотографии — ваш текст]"
+			"say": "[a thought about the photos — your text]"
 		}
 	],
 	"again": [

@@ -17,7 +17,7 @@
 <div class="win left">
 	<div class="strip"><span>C:\US\DESKTOP</span><span class="sq"><span></span><span></span><span></span></span></div>
 	<div class="body">
-		<div class="px sec">// TAPES &amp; APPS — истории на весь экран</div>
+		<div class="px sec">// TAPES &amp; APPS — full-screen stories</div>
 		<div class="icons">
 			{#each desk.list as ic (ic.id)}
 				<button class="ico pop icon" data-icon={ic.id} onclick={() => openIcon(ic.id)}>
@@ -46,7 +46,7 @@
 				</button>
 			{/each}
 		</div>
-		<div class="px sec" style="margin-top: 6px">// FOLDERS — фото и видео</div>
+		<div class="px sec" style="margin-top: 6px">// FOLDERS — photos &amp; videos</div>
 		{#each folderIds as q (q)}
 			{@const F = folders[q]}
 			{@const open = ui.folders.includes(q)}
@@ -60,7 +60,7 @@
 				</div>
 				<span class="fmeta">
 					<span class="px name">{open ? F.name : '▒▒_' + F.name.slice(3)}</span>
-					<span class="px sub">{open ? F.photos.length + 1 + ' FILES · ФОТО + ВИДЕО' : 'LOCKED · ' + F.hint}</span>
+					<span class="px sub">{open ? F.photos.length + 1 + ' FILES · PHOTO + VIDEO' : 'LOCKED · ' + F.hint}</span>
 				</span>
 			</button>
 		{/each}

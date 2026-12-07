@@ -103,6 +103,13 @@
 		font-family: var(--font-mono);
 		font-size: 12px;
 	}
+	/* главная страница — ОДИН шрифт: пиксельный, как подзаголовок «01 / ONE YEAR · 02 / MANY SIDES».
+	   Рукописный и точечный тоже приводим к нему; исключение — логотип AN ARCHIVE OF US */
+	.desk,
+	.desk :global(:is(.hand, .dot):not(.title)) {
+		font-family: var(--font-px);
+		font-weight: 400;
+	}
 	.topbar {
 		position: absolute;
 		left: 0;
