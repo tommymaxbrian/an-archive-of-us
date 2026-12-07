@@ -1,6 +1,8 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * BASE_PATH — подпапка, в которой сайт живёт на хостинге.
@@ -9,8 +11,33 @@ import { defineConfig } from 'vite';
  */
 const base = (process.env.BASE_PATH ?? '').replace(/\/$/, '') as '' | `/${string}`;
 
+/**
+ * Отдельные HTML-страницы в static/ (например static/balcony/index.html):
+ * на GitHub Pages адрес /balcony/ открывает их сам, а dev-сервер — нет (выдаёт 404 SvelteKit).
+ * Здесь dev-сервер и preview подставляют index.html для адреса-папки, если такой файл есть.
+ */
+const staticDirIndex: Plugin = {
+	name: 'static-dir-index',
+	configureServer(server) {
+		server.middlewares.use((req, _res, next) => {
+			const [path, query] = (req.url ?? '').split('?');
+			const rel = path.slice(base.length);
+			if (rel.length > 1 && !rel.includes('.')) {
+				const dir = rel.replace(/^\/|\/$/g, '');
+				if (dir && existsSync(join('static', dir, 'index.html'))) {
+					// без слэша на конце относительные пути страницы (../media/…) сломались бы
+					if (!path.endsWith('/')) { _res.statusCode = 301; _res.setHeader('Location', path + '/' + (query ? '?' + query : '')); return _res.end(); }
+					req.url = path + 'index.html' + (query ? '?' + query : '');
+				}
+			}
+			next();
+		});
+	}
+};
+
 export default defineConfig({
 	plugins: [
+		staticDirIndex,
 		sveltekit({
 			adapter: adapter({
 				pages: 'build',
