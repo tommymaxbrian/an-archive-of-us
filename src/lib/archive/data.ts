@@ -114,6 +114,8 @@ export const artifactImg = (id: string): string => {
 	const src = (artifactsJson.images as Record<string, string>)[id];
 	return src ? media(src) : '';
 };
+/** что это за предмет (text) и сарказм архива ниже (quip) — окно просмотра на полке */
+export const artifactAbout = artifactsJson.about as Record<string, { text: string; quip: string }>;
 /** артефакт-кассета → имя папки кассеты (пока не найдена — её нет в радио) */
 export const artifactTapes = artifactsJson.tapes as Record<string, string>;
 /** событие (place:…, room:…, story:…, drive:…) → какие артефакты оно даёт */

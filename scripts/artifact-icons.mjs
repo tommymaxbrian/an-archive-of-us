@@ -25,12 +25,7 @@ const ITEMS = [
 	{ id: 'capybara', src: A('photo_2026-12-07_03-40-55 (2).jpg'), cut: true, h: 40 },
 	{ id: 'towel', src: join(root, 'static/media/characters/towel.png'), h: 38 },
 	{ id: 'panties', draw: 'panties', h: 26 },
-	{ id: 'flag', draw: 'flag', h: 34 },
-	{ id: 'tape_trickster', draw: 'tape', stripe: '#ff4b3e', h: 22 },
-	{ id: 'tape_postpunk', draw: 'tape', stripe: '#e5e5e2', h: 22 },
-	{ id: 'tape_russian', draw: 'tape', stripe: '#3e8bff', h: 22 },
-	{ id: 'tape_retro', draw: 'tape', stripe: '#ffcf8f', h: 22 },
-	{ id: 'tape_hardtechno', draw: 'tape', stripe: '#c8ff3d', h: 22 }
+	{ id: 'flag', draw: 'flag', h: 34 }
 ];
 
 mkdirSync(OUT, { recursive: true });

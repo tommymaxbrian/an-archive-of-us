@@ -8,7 +8,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { texts } from '../data.ts';
-	import { progress, tapeLocked, ui } from '../state.svelte.ts';
+	import { markHeard, progress, tapeLocked, tapeNew, ui } from '../state.svelte.ts';
 	import { audio, audioState } from '#lib/audio/audio.svelte.ts';
 	import { settings } from '#lib/storage/settings.svelte.ts';
 	import { media } from '#lib/utils/media.ts';
@@ -16,7 +16,8 @@
 	import CassetteDeck from './CassetteDeck.svelte';
 
 	// кассеты-артефакты появляются в радио только после находки (content/archive/artifacts.json → tapes)
-	const tapes = $derived(allTapes.filter((t) => !tapeLocked(t.name)));
+	// новые (найденные, но ещё не вставленные) — первыми, с меткой NEW
+	const tapes = $derived(allTapes.filter((t) => !tapeLocked(t.name)).sort((a, b) => +tapeNew(b.name) - +tapeNew(a.name)));
 
 	const RACK = 3; // сколько кассет стоит на полочке; остальные — в выдвижном списке
 
@@ -53,6 +54,8 @@
 			}
 			await deckEl.insert();
 			setTape(id);
+			const t = allTapes.find((x) => x.id === id);
+			if (t) markHeard(t.name);
 			playTrack(0, 400);
 		} finally {
 			deck.busy = false;
@@ -184,6 +187,7 @@
 						>
 							<span class="pic">{#if deck.tapeId !== t.id}<img src={media(texts.radio.cassette)} alt="" width="366" height="260" />{:else}<span class="px">▶ IN</span>{/if}</span>
 							<span class="name">{t.name}</span>
+							{#if tapeNew(t.name)}<span class="px new">NEW</span>{/if}
 						</button>
 					{/each}
 				</div>
@@ -195,6 +199,7 @@
 							<button class="row" class:in={deck.tapeId === t.id} aria-label="cassette {t.name}" disabled={deck.busy} onclick={() => choose(t.id)}>
 								<span class="px n">{String(i + 1).padStart(2, '0')}</span>
 								<span class="row-name">{t.name}</span>
+								{#if tapeNew(t.name)}<span class="px new">NEW</span>{/if}
 								<span class="px n">{t.tracks.length} TR</span>
 							</button>
 						</div>
@@ -407,7 +412,22 @@
 		border-bottom: 3px solid var(--line);
 		padding-bottom: 4px;
 	}
+	/* метка NEW: кассету нашли, но ещё не вставляли */
+	.new {
+		position: absolute;
+		top: 2px;
+		left: 2px;
+		padding: 0 4px;
+		font-size: 12px;
+		line-height: 14px;
+		background: var(--acc);
+		color: #000;
+	}
+	.row .new {
+		position: static;
+	}
 	.spine {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;

@@ -13,6 +13,7 @@
 	import DeskLeft from './DeskLeft.svelte';
 	import Final from './Final.svelte';
 	import Found from './Found.svelte';
+	import ArtifactView from './ArtifactView.svelte';
 	import Embed from './Embed.svelte';
 	import RoomPS from './RoomPS.svelte';
 	import RoomTV from './RoomTV.svelte';
@@ -84,6 +85,7 @@
 	{#if ui.mode === 'ring' && ringPage}<Embed src={ringPage.src} title={ringPage.title} testid="ring-3d" place="top" back={{ label: '← BACK', go: () => (ui.mode = 'final') }} />{/if}
 	{#if ui.lb}<Lightbox lb={ui.lb} />{/if}
 	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}
+	{#if ui.art}<ArtifactView id={ui.art} />{/if}
 	{#if ui.found.length}<Found />{/if}
 </div>
 

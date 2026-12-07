@@ -55,6 +55,7 @@ test.describe('Заставка и первая история', () => {
 
 test.describe('Экраны', () => {
 	test('карта GO OUT: улицы Валенсии, бары и клубы, карточка места и метка маршрута', async ({ page }) => {
+		test.setTimeout(90_000); // длинный сценарий: карта, два места, полка, просмотр предмета
 		await passIntro(page);
 		await choosePath(page, /GO OUT/i);
 		await page.locator('[data-icon="map"]').click();
@@ -71,12 +72,26 @@ test.describe('Экраны', () => {
 		await expect(card).toContainText('CLUB');
 		await card.getByRole('button', { name: 'SET WAYPOINT' }).click();
 		await expect(page.locator('[data-place="spook"] .wp')).toHaveCount(1);
-		// в спуке лежит кассета hard techno — уведомление с иконкой
-		await expect(page.locator('[data-found="tape_hardtechno"] img')).toBeVisible();
+		// в спуке лежит кассета hard techno — уведомление «новая кассета → радио»
+		await expect(page.locator('[data-found="tape_hardtechno"]')).toContainText('hard techno');
+		// в dia noche — вейп
+		await page.locator('.legend').getByRole('button', { name: 'dia noche' }).click();
+		await expect(page.locator('[data-found="vape"] img')).toBeVisible();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.locator('[data-icon="map"]')).toBeVisible();
-		// предмет на полке, иконка загрузилась
-		await expect.poll(() => page.locator('[data-art="tape_hardtechno"] img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		// кассеты на полку не попадают; вейп — на полке с меткой NEW, иконка загрузилась
+		await expect(page.locator('[data-art="tape_hardtechno"]')).toHaveCount(0);
+		const vape = page.locator('[data-art="vape"]');
+		await expect.poll(() => vape.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		await expect(vape).toContainText('NEW');
+		// рассмотреть: описание и приписка архива; после прочтения NEW пропадает
+		await vape.click();
+		const view = page.getByTestId('artifact-view');
+		await expect(view).toContainText('stolen from a random guy');
+		await expect(view).toContainText('strawberry banana');
+		await view.getByRole('button', { name: 'close' }).click();
+		await expect(view).toHaveCount(0);
+		await expect(vape).not.toContainText('NEW');
 	});
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {

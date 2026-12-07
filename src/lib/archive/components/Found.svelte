@@ -4,8 +4,9 @@
 	уголки видоискателя, мелкий моно-текст. Список ui.found наполняет grant() в state.svelte.ts.
 -->
 <script lang="ts">
-	import { artifactImg, artifacts, glyphs } from '../data.ts';
-	import { ui } from '../state.svelte.ts';
+	import { artifactImg, artifactTapes, artifacts, glyphs, texts } from '../data.ts';
+	import { isTapeArt, ui } from '../state.svelte.ts';
+	import { media } from '#lib/utils/media.ts';
 	import Glyph from './Glyph.svelte';
 </script>
 
@@ -14,11 +15,17 @@
 		<div class="plate pop" role="status" data-found={a}>
 			<span class="corner tl"></span><span class="corner br"></span>
 			<div class="ic">
-				{#if artifactImg(a)}<img src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={36} color="var(--acc)" width={1} />{/if}
+				<!-- кассета — та же картинка, что на полочке под радио -->
+				{#if isTapeArt(a)}<img class="tape" src={media(texts.radio.cassette)} alt="" />{:else if artifactImg(a)}<img src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={36} color="var(--acc)" width={1} />{/if}
 			</div>
 			<div>
-				<div class="k">artifact found → shelf</div>
-				<div class="n px">{artifacts[a]}</div>
+				{#if isTapeArt(a)}
+					<div class="k">new tape → radio</div>
+					<div class="n px">{artifactTapes[a]}</div>
+				{:else}
+					<div class="k">artifact found → shelf</div>
+					<div class="n px">{artifacts[a]}</div>
+				{/if}
 			</div>
 		</div>
 	{/each}
@@ -77,6 +84,10 @@
 		max-width: 56px;
 		max-height: 56px;
 		image-rendering: pixelated;
+	}
+	.ic img.tape {
+		image-rendering: auto;
+		max-width: 52px;
 	}
 	.k {
 		font: 10px/1.2 var(--font-mono, monospace);

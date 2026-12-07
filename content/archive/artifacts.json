@@ -1,5 +1,5 @@
 {
-	"$comment": "Артефакты полки. artifacts: ключ → название. Старые (shell, key, ticket…) рисуются глифом из glyphs.json, новые — PNG-иконкой из images (делает scripts/artifact-icons.mjs из фото в content/artifacts/). tapes: артефакт-кассета → папка в content/radio/playlist/; пока кассета не найдена, её нет в радио. triggers: событие → какие артефакты оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине). Артефакт без события (capybara, sticker, tape_trickster, tape_retro) пока не выдаётся — условие придёт позже.",
+	"$comment": "Артефакты полки. artifacts: ключ → название. Старые (shell, key, ticket…) рисуются глифом из glyphs.json, новые — PNG-иконкой из images (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине). Без события (capybara, sticker, tape_trickster, tape_retro) пока не выдаётся — условие придёт позже.",
 	"artifacts": {
 		"shell": "SEASHELL",
 		"key": "CAR KEY",
@@ -30,12 +30,41 @@
 		"capybara": "media/artifacts/capybara.png",
 		"towel": "media/artifacts/towel.png",
 		"panties": "media/artifacts/panties.png",
-		"flag": "media/artifacts/flag.png",
-		"tape_trickster": "media/artifacts/tape_trickster.png",
-		"tape_postpunk": "media/artifacts/tape_postpunk.png",
-		"tape_russian": "media/artifacts/tape_russian.png",
-		"tape_retro": "media/artifacts/tape_retro.png",
-		"tape_hardtechno": "media/artifacts/tape_hardtechno.png"
+		"flag": "media/artifacts/flag.png"
+	},
+	"about": {
+		"skull": {
+			"text": "van gogh. head of a skeleton with a burning cigarette, 1886.",
+			"quip": "he painted it as an art school joke. we hung it up as a lifestyle."
+		},
+		"flag": {
+			"text": "the world cup final. a bar, a crowd, this flag.",
+			"quip": "neither of us could name three players. we were still the loudest table."
+		},
+		"towel": {
+			"text": "a new friend.",
+			"quip": "never talks first, always a little high, never judges. honestly, the best kind."
+		},
+		"vape": {
+			"text": "stolen from a random guy.",
+			"quip": "strawberry banana. he never noticed. we never apologised."
+		},
+		"portrait": {
+			"text": "a present for her birthday.",
+			"quip": "the sunglasses stay on. even on canvas. especially on canvas."
+		},
+		"panties": {
+			"text": "a gift from our friend after the car trip to barcelona.",
+			"quip": "most people bring back a fridge magnet. most people."
+		},
+		"capybara": {
+			"text": "[описание — позже]",
+			"quip": ""
+		},
+		"sticker": {
+			"text": "[от локи — история позже]",
+			"quip": ""
+		}
 	},
 	"tapes": {
 		"tape_trickster": "trickster in da haus",
@@ -45,13 +74,29 @@
 		"tape_hardtechno": "hard techno"
 	},
 	"triggers": {
-		"place:dia-noche": ["vape"],
-		"place:st-patrick": ["towel"],
-		"place:fatalist": ["flag"],
-		"place:indiana": ["tape_russian"],
-		"place:spook": ["tape_hardtechno"],
-		"room:постер с черепом": ["skull"],
-		"story:bday": ["tape_postpunk"],
-		"drive:barcelona": ["panties"]
+		"place:dia-noche": [
+			"vape"
+		],
+		"place:st-patrick": [
+			"towel"
+		],
+		"place:fatalist": [
+			"flag"
+		],
+		"place:indiana": [
+			"tape_russian"
+		],
+		"place:spook": [
+			"tape_hardtechno"
+		],
+		"room:постер с черепом": [
+			"skull"
+		],
+		"story:bday": [
+			"tape_postpunk"
+		],
+		"drive:barcelona": [
+			"panties"
+		]
 	}
 }

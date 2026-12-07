@@ -75,7 +75,13 @@ function fresh() {
 		/** окно поверх панорамы комнаты: телевизор (мультики) или приставка (мини-игры) */
 		roomApp: '' as '' | 'tv' | 'ps',
 		/** только что найденные артефакты — короткое уведомление с иконкой поверх любого экрана */
-		found: [] as string[]
+		found: [] as string[],
+		/** открытые (прочитанные) артефакты — у остальных на полке метка NEW */
+		read: [] as string[],
+		/** кассеты (имя папки), которые уже вставляли в радио — у новых метка NEW */
+		heard: [] as string[],
+		/** артефакт, открытый на полке для просмотра */
+		art: null as string | null
 	};
 }
 
@@ -83,7 +89,7 @@ export const ui = $state(fresh());
 
 /* ---------- сохранение прогресса ---------- */
 const KEY = 'aaou:archive:v1';
-const SAVED = ['unlocked', 'seenIcons', 'arts', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent'] as const;
+const SAVED = ['unlocked', 'seenIcons', 'arts', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard'] as const;
 
 export function loadProgress() {
 	if (!browser) return;
@@ -152,6 +158,21 @@ export function grant(event: string) {
 			if (i >= 0) ui.found.splice(i, 1);
 		}, 4800);
 	}
+}
+/** Кассета-находка (не лежит на полке, живёт под радио) */
+export const isTapeArt = (id: string) => id in artifactTapes;
+/** Кассета (имя папки) найдена, но ещё ни разу не вставлена — метка NEW */
+export function tapeNew(name: string): boolean {
+	return !ui.heard.includes(name) && Object.keys(artifactTapes).some((k) => artifactTapes[k] === name && ui.arts.includes(k));
+}
+/** Кассету вставили в радио */
+export function markHeard(name: string) {
+	add(ui.heard, name);
+}
+/** Открыть артефакт на полке: рассмотреть и прочитать (метка NEW пропадает) */
+export function openArt(id: string) {
+	ui.art = id;
+	add(ui.read, id);
 }
 /** Кассета (имя папки) ещё закрыта: у неё есть артефакт, и он не найден */
 export function tapeLocked(name: string): boolean {
@@ -262,9 +283,6 @@ export function openIcon(id: string) {
 }
 export function openFolder(id: string) {
 	Object.assign(ui, { mode: 'desk', win: 'archive', folder: id });
-}
-export function artifactThought(id: string) {
-	think(fill(texts.thoughts.artifact, { name: artifacts[id] }), 0);
 }
 export function lockedIconThought() {
 	think(texts.thoughts.notYetIcon, 0);

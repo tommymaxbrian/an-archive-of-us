@@ -1,17 +1,20 @@
 <!-- Полка с найденными предметами (артефактами) -->
 <script lang="ts">
 	import { artifactImg, artifacts, glyphs } from '../data.ts';
-	import { artifactThought, ui } from '../state.svelte.ts';
+	import { isTapeArt, openArt, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 
-	const empty = $derived(Math.max(0, 4 - ui.arts.length));
+	// кассеты-находки живут под радио, не на полке
+	const items = $derived(ui.arts.filter((a) => !isTapeArt(a)));
+	const empty = $derived(Math.max(0, 4 - items.length));
 </script>
 
 <div class="win shelf">
-	<div class="strip"><span>SHELF — ARTIFACTS</span><span>{String(ui.arts.length).padStart(2, '0')} / ??</span></div>
+	<div class="strip"><span>SHELF — ARTIFACTS</span><span>{String(items.length).padStart(2, '0')} / ??</span></div>
 	<div class="row">
-		{#each ui.arts as a (a)}
-			<button class="pop ico item" aria-label={artifacts[a]} data-art={a} onclick={() => artifactThought(a)}>
+		{#each items as a (a)}
+			<button class="pop ico item" aria-label={artifacts[a]} data-art={a} onclick={() => openArt(a)}>
+				{#if !ui.read.includes(a)}<span class="px new">NEW</span>{/if}
 				{#if artifactImg(a)}<img class="float png" src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={38} color="#E4FF3A" width={1} class="float" />{/if}
 				<span class="px" style="font-size: 13px; line-height: 1">{artifacts[a]}</span>
 			</button>
@@ -55,6 +58,19 @@
 		background: #000;
 		border: 1px solid var(--line);
 		color: #e8e8e8;
+	}
+	.item {
+		position: relative;
+	}
+	.new {
+		position: absolute;
+		top: 3px;
+		right: 3px;
+		padding: 0 4px;
+		font-size: 12px;
+		line-height: 14px;
+		background: var(--acc);
+		color: #000;
 	}
 	.png {
 		max-width: 52px;
