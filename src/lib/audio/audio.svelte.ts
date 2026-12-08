@@ -281,10 +281,25 @@ export const audio = {
 			// Зацикливание без шва: за XF секунд до конца тот же трек запускается ещё раз с начала (в том же плеере,
 			// без загрузки заново), громкости перекрёстно сводятся, старый экземпляр останавливается.
 			// Разные треки по-прежнему не накладываются (stopMusic выше).
+			let silent = 0; // сколько проверок подряд трек молчит без паузы
 			const tick = setInterval(() => {
 				if (music !== h) return clearInterval(tick);
 				const cur = musicId;
-				if (cur === null || musicPaused || !h.playing(cur)) return; // пауза — ждём
+				if (cur === null || musicPaused) return; // пауза — ждём
+				if (!h.playing(cur)) {
+					// страховка: трек доиграл, а склейка и запасной путь не сработали (например, вкладка была свёрнута) —
+					// через ~3 с тишины запускаем его сначала с мягким входом
+					if (h.state() === 'loaded' && ++silent > 15) {
+						silent = 0;
+						h.stop(cur);
+						const n = h.play();
+						musicId = n;
+						h.volume(0, n);
+						h.fade(0, musicVolume(), 1500, n);
+					}
+					return;
+				}
+				silent = 0;
 				const dur = h.duration(cur);
 				const pos = Number(h.seek(cur)) || 0;
 				if (!dur || dur - pos > XF) return;

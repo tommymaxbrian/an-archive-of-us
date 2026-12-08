@@ -331,7 +331,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		while ((G.bark || G.barkQ.length || G.barking) && G.epoch === ep) await wait(0.1);
 	}
 	/** сколько реплика погони висит после того, как напечаталась */
-	const barkLife = (full: number) => 1.3 + full * 0.05;
+	const barkLife = (full: number) => 0.9 + full * 0.035;
 	function think(text: string) {
 		G.thought = { lines: wrap(text, 540, 16), n: 0, age: 0, life: 0 };
 		G.thoughtsShown++;
@@ -346,7 +346,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			if (d.hold > 0) d.hold -= dt;
 			else {
 				const before = Math.floor(d.n);
-				d.n = Math.min(d.full, d.n + dt * (G.fast ? 4000 : d.style === 'term' ? 70 : 34));
+				d.n = Math.min(d.full, d.n + dt * (G.fast ? 4000 : d.style === 'term' ? 70 : d.bark ? 58 : 34));
 				const flat = d.lines.join('');
 				for (let i = before; i < Math.floor(d.n); i++) {
 					const ch = flat[i];
@@ -459,7 +459,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			l.gesture = 2.2;
 			await wait(0.6);
 			void audio.sfx('mmDoor');
-			stopTrack(350); // музыка второго акта обрывается — акцент
+			stopTrack(1400); // музыка второго акта плавно уходит — без обрыва
 			G.shake = calm ? 0 : 0.8;
 			for (let i = 0; i <= 20; i++) {
 				G.door.open = i / 20;
@@ -944,10 +944,12 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.st.v = 0;
 		const hh = G.hero;
 		void walkTo(hh, hh.x / TILE + 2.5, hh.y / TILE, 70);
-		// реплики не обрываются: сначала дочитать всё, что Локи успел сказать
-		await barksDone();
-		if (G.epoch !== ep) return;
+		// дошла до света — сразу на поляну (просьба автора): реплики погони больше не ждём;
+		// музыка погони с того места, где играла, плавно затихает — без всплеска громкости и без обрыва
+		stopTrack(3600);
+		G.barkQ = [];
 		await fadeOut(0.9, '#fff6d8');
+		if (G.epoch !== ep) return;
 		reset();
 		G.act = 3;
 		setMap('meadow');
@@ -957,7 +959,6 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.fadeCol = '#fff6d8';
 		G.fade = 1;
 		fadeIn(1.4);
-		stopTrack(2800); // музыка погони заканчивается
 		await walkTo(G.hero, 4.2, 13.6, 64);
 		face(G.hero, 'right');
 		await wait(0.8);
@@ -1995,7 +1996,9 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			if (x < -50 || y < -50 || x > W + 50 || y > H + 50) continue;
 			glow(x, y, 34, 0.22 + 0.04 * Math.sin(G.t * 5 + l.x));
 		}
-		glow(CHASE.light.x * TILE - cx, CHASE.light.y * TILE - cy, 110, 0.5);
+		// свет в конце — далеко видно: большой ореол и мягкая полоса по коридору к нему
+		glow(CHASE.light.x * TILE - cx, CHASE.light.y * TILE - cy, 340, 0.55);
+		for (let x = CHASE.light.x - 4; x > CHASE.light.x - 34; x -= 4) glow(x * TILE - cx, CHASE.light.y * TILE - cy + 8, 40, 0.16 * (1 - (CHASE.light.x - x) / 36));
 		glow(CHASE.warm.x * TILE - cx, CHASE.warm.y * TILE - cy, 46, 0.32 + 0.05 * Math.sin(G.t * 3));
 		for (const p of G.clot.pts) if (!p.on) glow(p.x * TILE - cx, p.y * TILE - cy - 6, 22, 0.3);
 		for (const mk of G.marks) if (mk.on) glow(mk.x * TILE - cx, mk.y * TILE - cy, 18, 0.18);
@@ -2383,13 +2386,12 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.paused = true;
 		before = mm.screen === 'pause' ? 'play' : mm.screen;
 		mm.screen = 'pause';
-		audio.pauseMusic();
+		// музыка в меню паузы продолжает играть (просьба автора): останавливается только игра
 	}
 	function resume() {
 		if (!G.paused) return;
 		G.paused = false;
 		mm.screen = before;
-		audio.resumeMusic();
 		canvas.focus();
 	}
 	function start(n: number) {

@@ -465,7 +465,7 @@ export const CHASE = {
 	postRight: { x: 74.4, y: 37.6 },
 	warm: { x: 64.5, y: 29.6 },
 	zoneClose: r(40, 54, 8, 2),
-	zoneLight: r(76, 8, 20, 10),
+	zoneLight: r(92, 8, 8, 10),
 	lokiFork: { x: 65, y: 32.2 },
 	lokiLight: { x: 100.5, y: 13.4 },
 	/** конец коридора — свет; дальше x — выход на поляну */

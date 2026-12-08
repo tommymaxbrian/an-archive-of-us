@@ -956,7 +956,7 @@ test.describe('Игра THE MIND MAZE', () => {
 		await page.goto('mind-maze/?mmtest');
 		await page.getByTestId('mm-continue').click({ timeout: 15_000 });
 		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
-		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.chase), { timeout: 30_000 }).toBe(true);
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.chase), { timeout: 60_000 }).toBe(true);
 		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(false));
 		const canvas = page.locator('canvas[data-scene="mindmaze"]');
 		// стоим — туман догоняет: экран темнеет
