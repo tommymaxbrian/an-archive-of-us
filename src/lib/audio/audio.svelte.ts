@@ -45,6 +45,12 @@ const DUCK_LEVEL = 0.2; // насколько тише музыка во вре�
 let howler: HowlerModule | null = null;
 let ctx: AudioContext | null = null;
 let music: HowlType | null = null;
+/** номер звучащего экземпляра трека в music (при склейке петли звучат два) */
+let musicId: number | null = null;
+/** музыка на паузе (меню паузы, свёрнутая вкладка): громкость и приглушение её не будят */
+let musicPaused = false;
+/** отменяет отложенную паузу, если успели нажать «продолжить» */
+let pauseToken = 0;
 let voice: HowlType | null = null;
 const sfxCache = new Map<string, HowlType>();
 
@@ -58,6 +64,13 @@ let musicDuck = 1; // временное приглушение музыки и�
 
 function musicVolume() {
 	return settings.muted ? 0 : settings.musicVolume * musicGain * musicDuck;
+}
+/** Плавно применить громкость к звучащему треку (меню, приглушение) — без остановки и перезапуска */
+function applyVolume(ms = 0) {
+	if (!music || musicId === null || musicPaused) return;
+	const now = Number(music.volume(musicId));
+	if (ms > 0) music.fade(now, musicVolume(), ms, musicId);
+	else music.volume(musicVolume(), musicId);
 }
 function sfxVolume() {
 	return settings.muted ? 0 : settings.sfxVolume;
@@ -220,84 +233,96 @@ export const audio = {
 		await this.unlock();
 		const { Howl } = await loadHowler();
 		if (audioState.currentTrack?.id === track.id && music) {
-			if (!music.playing()) music.play();
+			// тот же трек уже выбран: не перезапускать — только продолжить, если стоял на паузе
+			this.resumeMusic();
 			return;
 		}
 		const fade = opts.fadeMs ?? FADE_MS;
 		this.stopMusic(Math.min(fade, FADE_MS / 2));
 		const XF = 3; // секунды перекрёстной склейки конца и начала трека (opts.loop)
-		const make = (): HowlType => {
-			const h: HowlType = new Howl({
-				src: [media(track.src)],
-				html5: true, // стриминг: длинный трек не загружается целиком в память
-				volume: 0,
-				// события старого (затухающего) экземпляра не должны менять состояние нового — проверяем music === h
-				onplay: () => {
-					if (music !== h) return;
-					audioState.musicPlaying = true;
-					audioState.duration = h.duration();
-				},
-				onpause: () => {
-					if (music === h) audioState.musicPlaying = false;
-				},
-				onstop: () => {
-					if (music === h) audioState.musicPlaying = false;
-				},
-				onend: () => {
-					if (music !== h) return;
-					if (opts.loop) {
-						// запасной путь (склейка не успела): тот же трек сначала, с мягким входом
-						h.volume(0);
-						h.play();
-						h.fade(0, musicVolume(), 1200);
-						return;
-					}
-					audioState.musicPlaying = false;
-					opts.onend?.();
-				},
-				onloaderror: (_id, err) => console.warn('[audio] не удалось загрузить', track.src, err)
-			});
-			return h;
-		};
-		const h = make();
+		const h: HowlType = new Howl({
+			src: [media(track.src)],
+			html5: true, // стриминг: длинный трек не загружается целиком в память
+			volume: 0,
+			// события старого (затухающего) трека не должны менять состояние нового — проверяем music === h
+			// и номер звука: внутри одного трека при склейке звучат два экземпляра
+			onplay: (id) => {
+				if (music !== h || id !== musicId) return;
+				audioState.musicPlaying = true;
+				audioState.duration = h.duration();
+			},
+			onpause: (id) => {
+				if (music === h && id === musicId) audioState.musicPlaying = false;
+			},
+			onend: (id) => {
+				if (music !== h || id !== musicId) return;
+				if (opts.loop) {
+					// запасной путь (склейка не успела): тот же трек сначала, с мягким входом
+					const n = h.play();
+					musicId = n;
+					h.volume(0, n);
+					h.fade(0, musicVolume(), 1200, n);
+					return;
+				}
+				audioState.musicPlaying = false;
+				opts.onend?.();
+			},
+			onloaderror: (_id, err) => console.warn('[audio] не удалось загрузить', track.src, err)
+		});
 		music = h;
+		musicPaused = false;
 		musicGain = Math.min(1, Math.max(0, track.gain ?? 1));
 		audioState.currentTrack = track;
-		h.play();
-		h.fade(0, musicVolume(), fade);
+		const id = h.play();
+		musicId = id;
+		h.volume(0, id);
+		h.fade(0, musicVolume(), fade, id);
 		if (opts.loop) {
-			// Зацикливание без шва: за XF секунд до конца запускаем второй экземпляр с начала
-			// и перекрёстно сводим громкость (старый тихнет, новый растёт). Это один и тот же трек —
-			// разные треки по-прежнему не накладываются (stopMusic выше).
+			// Зацикливание без шва: за XF секунд до конца тот же трек запускается ещё раз с начала (в том же плеере,
+			// без загрузки заново), громкости перекрёстно сводятся, старый экземпляр останавливается.
+			// Разные треки по-прежнему не накладываются (stopMusic выше).
 			const tick = setInterval(() => {
-				const cur = music;
-				if (!cur || audioState.currentTrack?.id !== track.id) return clearInterval(tick);
-				if (!cur.playing()) return; // пауза — ждём
-				const dur = cur.duration();
-				const pos = Number(cur.seek()) || 0;
+				if (music !== h) return clearInterval(tick);
+				const cur = musicId;
+				if (cur === null || musicPaused || !h.playing(cur)) return; // пауза — ждём
+				const dur = h.duration(cur);
+				const pos = Number(h.seek(cur)) || 0;
 				if (!dur || dur - pos > XF) return;
-				const next = make();
-				music = next;
-				next.play();
-				next.fade(0, musicVolume(), XF * 1000);
-				cur.fade(cur.volume(), 0, XF * 1000);
-				cur.once('fade', () => cur.unload());
-				cur.once('end', () => cur.unload());
+				const next = h.play();
+				musicId = next;
+				h.volume(0, next);
+				h.fade(0, musicVolume(), XF * 1000, next);
+				h.fade(Number(h.volume(cur)), 0, XF * 1000, cur);
+				setTimeout(() => h.stop(cur), XF * 1000 + 150);
 			}, 200);
 		}
 	},
 
+	/** Пауза: плавно тише и стоп на месте (позиция сохраняется — продолжение с того же момента) */
 	pauseMusic() {
-		if (!music) return;
 		const h = music;
-		h.fade(h.volume(), 0, FADE_MS / 2);
-		h.once('fade', () => h.pause());
+		const id = musicId;
+		if (!h || id === null || musicPaused) return;
+		musicPaused = true;
+		audioState.musicPlaying = false;
+		const token = ++pauseToken;
+		h.fade(Number(h.volume(id)), 0, FADE_MS / 2, id);
+		// по таймеру, а не по событию «fade»: смена громкости или приглушение посреди затухания не должны отменять паузу
+		setTimeout(() => {
+			if (token === pauseToken && music === h && musicPaused) h.pause(); // все экземпляры трека (и склейку)
+		}, FADE_MS / 2 + 30);
 	},
 
+	/** Продолжить с места паузы: тот же звук, без нового экземпляра и без перемотки в начало */
 	resumeMusic() {
-		if (!music) return;
-		music.play();
-		music.fade(0, musicVolume(), FADE_MS / 2);
+		const h = music;
+		const id = musicId;
+		if (!h || id === null) return;
+		pauseToken++; // отменяет ещё не сработавшую паузу
+		musicPaused = false;
+		if (!h.playing(id)) h.play(id); // play(id) у стоящего на паузе звука продолжает его с той же позиции
+		h.fade(Number(h.volume(id)), musicVolume(), FADE_MS / 2, id);
+		audioState.musicPlaying = true;
 	},
 
 	toggleMusic() {
@@ -309,16 +334,20 @@ export const audio = {
 	stopMusic(fadeMs = FADE_MS / 2) {
 		if (!music) return;
 		const old = music;
+		const id = musicId;
 		music = null;
+		musicId = null;
+		musicPaused = false;
+		pauseToken++;
 		audioState.musicPlaying = false;
 		audioState.currentTrack = null;
 		audioState.position = 0;
-		if (fadeMs <= 0 || !old.playing()) {
+		if (fadeMs <= 0 || id === null || !old.playing()) {
 			old.unload();
 			return;
 		}
-		old.fade(old.volume(), 0, fadeMs);
-		old.once('fade', () => old.unload()); // освобождаем память
+		old.fade(Number(old.volume(id)), 0, fadeMs); // все звуки трека (вместе со склейкой)
+		setTimeout(() => old.unload(), fadeMs + 80); // освобождаем память
 	},
 
 	/** Временно приглушить музыку (1 — как обычно, 0.3 — глухо); ms — за сколько перейти */
@@ -326,19 +355,19 @@ export const audio = {
 		const k = Math.min(1, Math.max(0, level));
 		if (Math.abs(k - musicDuck) < 0.01) return;
 		musicDuck = k;
-		if (music) music.fade(music.volume(), musicVolume(), ms);
+		applyVolume(ms);
 	},
 
 	seek(seconds: number) {
-		music?.seek(seconds);
+		if (music && musicId !== null) music.seek(seconds, musicId);
 	},
 
 	/** Текущая позиция трека (для полосы прогресса в плеере) */
 	tick() {
-		if (!music) return;
-		const pos = music.seek();
+		if (!music || musicId === null) return;
+		const pos = music.seek(musicId);
 		audioState.position = typeof pos === 'number' ? pos : 0;
-		audioState.duration = music.duration();
+		audioState.duration = music.duration(musicId);
 	},
 
 	/** Голосовое сообщение. Музыка на это время приглушается. */
@@ -346,7 +375,7 @@ export const audio = {
 		await this.unlock();
 		const { Howl } = await loadHowler();
 		this.stopVoice();
-		music?.fade(music.volume(), musicVolume() * DUCK_LEVEL, 300);
+		if (music && musicId !== null && !musicPaused) music.fade(Number(music.volume(musicId)), musicVolume() * DUCK_LEVEL, 300, musicId);
 		const h = new Howl({
 			src: [media(src)],
 			html5: true,
@@ -364,14 +393,14 @@ export const audio = {
 			voice = null;
 		}
 		audioState.voicePlaying = false;
-		music?.fade(music.volume(), musicVolume(), 500);
+		applyVolume(500);
 	},
 
 	setMuted(muted: boolean) {
 		settings.muted = muted;
 		saveSettings();
 		howler?.Howler.mute(muted);
-		music?.volume(musicVolume());
+		applyVolume();
 	},
 
 	toggleMute() {
@@ -381,7 +410,7 @@ export const audio = {
 	setMusicVolume(v: number) {
 		settings.musicVolume = Math.min(1, Math.max(0, v));
 		saveSettings();
-		music?.volume(musicVolume());
+		applyVolume(120); // плавно, без щелчка; трек не останавливается и не перезапускается
 	},
 
 	setSfxVolume(v: number) {

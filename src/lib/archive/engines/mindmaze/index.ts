@@ -1753,6 +1753,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			fast: (on: boolean) => (G.fast = on),
 			/** виртуальные клавиши и прыжок — для бота-замера времени прохождения */
 			vk: bridge.vk,
+			audio,
+			audioState,
 			space,
 			action,
 			tp: (x: number, y: number) => {
