@@ -52,14 +52,22 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.locator('[data-icon="club"]')).toBeVisible();
 	});
 
-	test('ярлык BALCONY.cam на столе открывает страницу балкона', async ({ page }) => {
+	test('ярлык BALCONY.cam: камера всплывает окошком поверх архива, ✕ и Esc закрывают', async ({ page }) => {
 		await passIntro(page);
 		const ic = page.locator('[data-icon="balcony"]');
 		await expect(ic).toContainText('BALCONY.cam');
 		await expect.poll(() => ic.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
 		await ic.click();
-		await expect(page).toHaveURL(/\/balcony\/(index\.html)?$/);
-		await expect(page.locator('#cnt')).toHaveText('1/10');
+		const pop = page.getByTestId('balcony-pop');
+		const cam = page.frameLocator('[data-testid="balcony-frame"]');
+		await expect(cam.locator('#cnt')).toHaveText('1/10');
+		await expect(page.locator('[data-icon="balcony"]')).toBeAttached(); // архив остался под окошком
+		await cam.getByRole('button', { name: 'close camera' }).click();
+		await expect(pop).toHaveCount(0);
+		await ic.click();
+		await expect(cam.locator('#cnt')).toHaveText('1/10');
+		await page.keyboard.press('Escape');
+		await expect(pop).toHaveCount(0);
 	});
 });
 

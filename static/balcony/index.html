@@ -9,6 +9,7 @@
      Колесо / стрелки / свайп / кнопки камеры — следующий или предыдущий файл.
      Список файлов — массив MEDIA внизу. Медиа: ../media/balcony/. Шрифт экрана: ../fonts/vt323 (OFL).
      Корпус — вырезанное фото Canon IXUS 70 (camera.webp, public domain, D-026); экран натянут на его стекло (GLASS). -->
+<script>if (/[?&]popup\b/.test(location.search)) document.documentElement.classList.add('popup');</script>
 <style>
 @font-face { font-family: 'VT323'; src: url('../fonts/vt323-latin-400-normal.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'Plex Mono'; font-weight: 500; src: url('../fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); }
@@ -39,9 +40,27 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 /* ===== камера — настоящая фотография (Canon IXUS 70, вид сзади, public domain; логотип убран) =====
    Экран — блок 800×600, натянутый перспективой на стекло фотографии (скрипт: placeLcd). */
 .cam { position: relative; width: var(--camW); aspect-ratio: 1400 / 943; opacity: 0; animation: camIn .8s var(--out) .05s forwards; }
-@keyframes camIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes camIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+/* тени: мягкая тень «на столе» под камерой и тёплый ореол вокруг — край снимка не читается как вырезка */
+.cam::before { content: ''; position: absolute; left: 6%; right: 4%; bottom: -7%; height: 16%; border-radius: 50%; pointer-events: none;
+	background: radial-gradient(closest-side, rgba(0,0,0,.75), rgba(0,0,0,.35) 55%, transparent); filter: blur(14px); }
+.cam::after { content: ''; position: absolute; inset: -14% -10%; z-index: -1; pointer-events: none; border-radius: 40%;
+	background: radial-gradient(closest-side, rgba(255,226,190,.10), rgba(255,226,190,.03) 60%, transparent); }
 .body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none;
-	filter: saturate(.85) contrast(1.04) drop-shadow(0 30px 40px rgba(0,0,0,.75)) drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+	filter: saturate(.85) contrast(1.04) drop-shadow(0 0 1.5px rgba(0,0,0,.55)) drop-shadow(0 18px 26px rgba(0,0,0,.6)) drop-shadow(0 50px 70px rgba(0,0,0,.55)); }
+
+/* фон отдельной страницы: тёмный размытый кадр с балкона, а не пустая чернота */
+#bgphoto { position: fixed; inset: -6%; pointer-events: none; background: url('../media/balcony/flare.jpg') center / cover;
+	filter: blur(40px) brightness(.42) saturate(.85); }
+
+/* ===== окошко поверх архива (?popup): фон прозрачный — архив затемняет сам сайт ===== */
+.x { display: none; }
+html.popup, html.popup body { background: transparent; }
+html.popup #bgtex, html.popup #pool, html.popup #bgphoto, html.popup .back { display: none; }
+html.popup { --camW: min(980px, 88vw, calc((100vh - 130px) * 1.485), calc((100svh - 130px) * 1.485)); }
+html.popup .x { display: grid; place-items: center; position: absolute; right: -10px; top: -46px; width: 44px; height: 44px; border-radius: 50%;
+	color: #d9dbd8; font: 26px/1 'VT323', monospace; background: rgba(20,20,22,.7); border: 1px solid rgba(255,255,255,.18); z-index: 9; }
+@media (hover: hover) { html.popup .x:hover { background: rgba(60,60,64,.85); } }
 
 /* экран камеры */
 .lcd { position: absolute; left: 0; top: 0; width: 800px; height: 600px; overflow: hidden; background: #020304; transform-origin: 0 0;
@@ -187,12 +206,14 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--red); outline-o
 </svg>
 
 <div id="bgtex" aria-hidden="true"></div>
+<div id="bgphoto" aria-hidden="true"></div>
 <div id="pool" aria-hidden="true"></div>
 <a class="back" href="../">← archive</a>
 
 <div class="cam" id="cam" role="region" aria-roledescription="camera" aria-label="balcony — camera playback">
 	<img class="body" src="../media/balcony/camera.webp" alt="" width="1400" height="943" draggable="false">
 	<span class="led" aria-hidden="true"></span>
+	<button class="x" id="x" aria-label="close camera">✕</button>
 
 	<div class="lcd" id="lcd">
 		<div class="backlight" aria-hidden="true"></div>
@@ -406,6 +427,7 @@ addEventListener('keydown', (e) => {
 	else if (k === 'Home') { e.preventDefault(); go(0); }
 	else if (k === 'End') { e.preventDefault(); go(N - 1); }
 	else if (k === 'd' || k === 'D') { press('#disp, .m-disp'); disp(); }
+	else if (k === 'Escape') closePopup();
 });
 
 let ts = null;
@@ -419,6 +441,11 @@ addEventListener('touchend', (e) => {
 
 document.querySelectorAll('.dpad .rt, .dpad .dn, .m-next').forEach((b) => b.addEventListener('click', () => go(at() + 1)));
 document.querySelectorAll('.dpad .lf, .dpad .up, .m-prev').forEach((b) => b.addEventListener('click', () => go(at() - 1)));
+// окошко поверх архива: попросить сайт закрыть (✕, Esc, клик мимо камеры)
+const inPopup = document.documentElement.classList.contains('popup');
+function closePopup() { if (inPopup && parent !== window) parent.postMessage('balcony:close', location.origin); }
+$('#x').addEventListener('click', closePopup);
+document.addEventListener('click', (e) => { if (inPopup && !e.target.closest('.cam, .mbar')) closePopup(); });
 function disp() { lcd.classList.toggle('nodisp'); }
 document.querySelectorAll('#ok, #disp, .m-disp').forEach((b) => b.addEventListener('click', disp));
 $('#menu').addEventListener('click', () => go(0));

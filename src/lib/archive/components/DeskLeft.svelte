@@ -3,6 +3,10 @@
 	import { balconyIcon, folderIds, folders, glyphs, icons, img, roomIcon } from '../data.ts';
 	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
+	import BalconyPopup from './BalconyPopup.svelte';
+
+	let balconyOpen = $state(false);
+	let balconyBtn = $state<HTMLButtonElement>();
 	import { link } from '#lib/utils/links.ts';
 
 	// ВРЕМЕННО (просьба автора 2026-12-08): ярлыки игр для быстрой проверки. Убрать перед финалом.
@@ -46,14 +50,14 @@
 					<span class="px name">{roomIcon.label}</span>
 				</button>
 			{/if}
-			<!-- балкон: отдельная страница (камера), видна сразу -->
-			<a class="ico pop icon link" data-icon="balcony" href={balconyIcon.href} data-sveltekit-reload>
+			<!-- балкон: камера всплывает окошком поверх архива (BalconyPopup), видна сразу -->
+			<button class="ico pop icon" data-icon="balcony" bind:this={balconyBtn} onclick={() => (balconyOpen = true)}>
 				<div class="ht thumb">
 					<img src={balconyIcon.img} alt="" class="ph" />
 					<span class="px tag">{balconyIcon.tag}</span>
 				</div>
 				<span class="px name">{balconyIcon.label}</span>
-			</a>
+			</button>
 			<!-- ВРЕМЕННО: быстрый вход в игры для автора, без прохождения карты. Убрать перед финалом. -->
 			{#each devGames as g (g.id)}
 				<a class="ico pop icon dev" data-icon={g.id} href={link(g.href)} data-sveltekit-reload>
@@ -89,6 +93,14 @@
 	</div>
 	<div class="px foot"><span>{ui.unlocked.length} OBJECTS</span><span>{desk.lockedCount} HIDDEN</span></div>
 </div>
+{#if balconyOpen}
+	<BalconyPopup
+		onclose={() => {
+			balconyOpen = false;
+			balconyBtn?.focus();
+		}}
+	/>
+{/if}
 
 <style>
 	.left {
@@ -121,9 +133,6 @@
 		border: 1px solid var(--line);
 		color: var(--text);
 		text-align: left;
-	}
-	.icon.link {
-		text-decoration: none;
 	}
 	.icon.dev {
 		text-decoration: none;
