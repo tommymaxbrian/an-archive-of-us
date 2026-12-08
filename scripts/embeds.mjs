@@ -1,8 +1,9 @@
 /**
  * ГОТОВЫЕ СТРАНИЦЫ ИЗ ДРУГИХ ПРОЕКТОВ — подключение при сборке, «точь-в-точь».
  * Каждая страница лежит в личной папке (не в git), копируется как есть (1:1, ничего не меняя)
- * в static/media/<куда>/ (тоже не в git). Флаги «есть / нет» — в src/lib/archive/embeds.generated.json.
- * Нет папки (например, при сборке на GitHub) — кнопка/иконка просто не появится.
+ * в static/media/<куда>/. Флаги «есть / нет» — в src/lib/archive/embeds.generated.json.
+ * Публикация (решение автора 2026-12-08): копии в static/media/ и флаги — в git. Нет папки-источника
+ * (сборка на GitHub) — копия из git остаётся и показывается; нет ни папки, ни копии — кнопка не появится.
  *
  *  room — панорама комнаты 360° (komnata_360), иконка на столе
  *  ring — 3D-презентация кольца «tausend seelen», открывается кнопкой подарка в финале
@@ -55,11 +56,12 @@ const flags = {};
 for (const [id, e] of Object.entries(EMBEDS)) {
 	const SRC = path.join(root, e.src);
 	const OUT = path.join(root, e.out);
-	flags[id] = fs.existsSync(path.join(SRC, 'index.html'));
-	if (flags[id]) console.log(`[embeds] ${id}: подключено ${sync(SRC, OUT)} файл(ов) → ${e.out}`);
-	else {
-		if (fs.existsSync(OUT)) fs.rmSync(OUT, { recursive: true, force: true });
-		console.log(`[embeds] ${id}: папки ${e.src} нет — не показывается`);
+	if (fs.existsSync(path.join(SRC, 'index.html'))) {
+		flags[id] = true;
+		console.log(`[embeds] ${id}: подключено ${sync(SRC, OUT)} файл(ов) → ${e.out}`);
+	} else {
+		flags[id] = fs.existsSync(path.join(OUT, 'index.html'));
+		console.log(`[embeds] ${id}: папки ${e.src} нет — ${flags[id] ? 'беру опубликованную копию' : 'не показывается'}`);
 	}
 }
 

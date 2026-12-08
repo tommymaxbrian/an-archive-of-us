@@ -1,0 +1,275 @@
+{
+	"$comment": "Создаётся автоматически скриптом scripts/tapes.mjs — не редактировать.",
+	"tapes": [
+		{
+			"id": "2k17-russian-party",
+			"name": "2k17 russian party",
+			"tracks": [
+				{
+					"title": "Ламбада",
+					"src": "media/tapes/2k17-russian-party/01.m4a",
+					"lufs": -6.5,
+					"gain": 0.421
+				},
+				{
+					"title": "У России три пути",
+					"src": "media/tapes/2k17-russian-party/02.m4a",
+					"lufs": -6.1,
+					"gain": 0.402
+				},
+				{
+					"title": "Устрой дестрой",
+					"src": "media/tapes/2k17-russian-party/03.m4a",
+					"lufs": -5.3,
+					"gain": 0.369
+				},
+				{
+					"title": "Нон стоп",
+					"src": "media/tapes/2k17-russian-party/04.m4a",
+					"lufs": -7.2,
+					"gain": 0.459
+				},
+				{
+					"title": "GSPD, XS Project - I LOVE HARDBASS",
+					"src": "media/tapes/2k17-russian-party/05.mp3",
+					"lufs": -4.1,
+					"gain": 0.321
+				},
+				{
+					"title": "Кис Кис - Фарш",
+					"src": "media/tapes/2k17-russian-party/06.m4a",
+					"lufs": -7.1,
+					"gain": 0.451
+				},
+				{
+					"title": "Blvckholes - Speed (feat. CHERNOBURKV)",
+					"src": "media/tapes/2k17-russian-party/07.m4a",
+					"lufs": -5.1,
+					"gain": 0.359
+				}
+			]
+		},
+		{
+			"id": "90s-punk",
+			"name": "90s punk",
+			"tracks": [
+				{
+					"title": "2000 Light Years Away",
+					"src": "media/tapes/90s-punk/01.m4a",
+					"lufs": -11.7,
+					"gain": 0.767
+				},
+				{
+					"title": "You’re Gonna Go Far, Kid",
+					"src": "media/tapes/90s-punk/02.mp3",
+					"lufs": -5.9,
+					"gain": 0.395
+				},
+				{
+					"title": "The Kids Aren't Alright",
+					"src": "media/tapes/90s-punk/03.mp3",
+					"lufs": -7.7,
+					"gain": 0.484
+				},
+				{
+					"title": "Sk8er Boi",
+					"src": "media/tapes/90s-punk/04.m4a",
+					"lufs": -6,
+					"gain": 0.397
+				},
+				{
+					"title": "Holiday",
+					"src": "media/tapes/90s-punk/05.mp3",
+					"lufs": -5.6,
+					"gain": 0.378
+				},
+				{
+					"title": "I'm Just A Kid",
+					"src": "media/tapes/90s-punk/06.m4a",
+					"lufs": -7.5,
+					"gain": 0.471
+				},
+				{
+					"title": "What's My Age Again",
+					"src": "media/tapes/90s-punk/07.mp3",
+					"lufs": -8,
+					"gain": 0.502
+				},
+				{
+					"title": "All The Small Things",
+					"src": "media/tapes/90s-punk/08.mp3",
+					"lufs": -6.9,
+					"gain": 0.442
+				}
+			]
+		},
+		{
+			"id": "classics",
+			"name": "classics",
+			"tracks": [
+				{
+					"title": "Antonio Vivaldi - The Four Seasons - Summer (Storm)",
+					"src": "media/tapes/classics/01.m4a",
+					"lufs": -15.8,
+					"gain": 1
+				},
+				{
+					"title": "Antonio Vivaldi - The Four Seasons - Winter",
+					"src": "media/tapes/classics/02.m4a",
+					"lufs": -15.9,
+					"gain": 1
+				},
+				{
+					"title": "Bach - Cello Suite No. 1 in G Major BWV1007 - Mov. 1-3 6",
+					"src": "media/tapes/classics/03.mp3",
+					"lufs": -20.4,
+					"gain": 1
+				},
+				{
+					"title": "Richard Wagner - Die Walküre",
+					"src": "media/tapes/classics/04.m4a",
+					"lufs": -19.6,
+					"gain": 1
+				},
+				{
+					"title": "Richard Wagner - Lohengrin",
+					"src": "media/tapes/classics/05.m4a",
+					"lufs": -21.8,
+					"gain": 1
+				}
+			]
+		},
+		{
+			"id": "hard-techno",
+			"name": "hard techno",
+			"tracks": [
+				{
+					"title": "Acid Storm",
+					"src": "media/tapes/hard-techno/01.m4a",
+					"lufs": -5.6,
+					"gain": 0.382
+				},
+				{
+					"title": "BIPOLAR",
+					"src": "media/tapes/hard-techno/02.m4a",
+					"lufs": -2.9,
+					"gain": 0.28
+				},
+				{
+					"title": "Shanti Clasing - Antidote",
+					"src": "media/tapes/hard-techno/03.m4a",
+					"lufs": -4.5,
+					"gain": 0.335
+				},
+				{
+					"title": "The Prodigy Breathe Hard Techno Remix",
+					"src": "media/tapes/hard-techno/04.m4a",
+					"lufs": -3.3,
+					"gain": 0.292
+				},
+				{
+					"title": "The Prodigy Firestarter Hard Techno Remix",
+					"src": "media/tapes/hard-techno/05.m4a",
+					"lufs": -2.8,
+					"gain": 0.275
+				},
+				{
+					"title": "XTRM - Exchange",
+					"src": "media/tapes/hard-techno/06.m4a",
+					"lufs": -4.3,
+					"gain": 0.328
+				}
+			]
+		},
+		{
+			"id": "retro",
+			"name": "retro",
+			"tracks": [
+				{
+					"title": "Shout",
+					"src": "media/tapes/retro/01.m4a",
+					"lufs": -15.5,
+					"gain": 1
+				},
+				{
+					"title": "It Can’t Come Quickly Enough",
+					"src": "media/tapes/retro/02.m4a",
+					"lufs": -7.1,
+					"gain": 0.453
+				},
+				{
+					"title": "Thriller",
+					"src": "media/tapes/retro/03.m4a",
+					"lufs": -15.5,
+					"gain": 1
+				},
+				{
+					"title": "Money, Money, Money",
+					"src": "media/tapes/retro/04.m4a",
+					"lufs": -17.5,
+					"gain": 1
+				},
+				{
+					"title": "Lay All Your Love On Me",
+					"src": "media/tapes/retro/05.m4a",
+					"lufs": -15.8,
+					"gain": 1
+				},
+				{
+					"title": "One Way Or Another",
+					"src": "media/tapes/retro/06.m4a",
+					"lufs": -7.8,
+					"gain": 0.489
+				},
+				{
+					"title": "conner reeves - my fathers son",
+					"src": "media/tapes/retro/07.mp3",
+					"lufs": -9.4,
+					"gain": 0.59
+				},
+				{
+					"title": "Depeche Mode - Enjoy The Silence",
+					"src": "media/tapes/retro/08.m4a",
+					"lufs": -10,
+					"gain": 0.629
+				}
+			]
+		},
+		{
+			"id": "trickster-in-da-haus",
+			"name": "trickster in da haus",
+			"tracks": [
+				{
+					"title": "Мальчик-Красавчик",
+					"src": "media/tapes/trickster-in-da-haus/01.mp3",
+					"lufs": -7.9,
+					"gain": 0.495
+				},
+				{
+					"title": "А нас увозят в дурочку",
+					"src": "media/tapes/trickster-in-da-haus/02.m4a",
+					"lufs": -6.1,
+					"gain": 0.401
+				},
+				{
+					"title": "Погоня OST Сваты",
+					"src": "media/tapes/trickster-in-da-haus/03.m4a",
+					"lufs": -6.4,
+					"gain": 0.417
+				},
+				{
+					"title": "подлая еврейская музыка",
+					"src": "media/tapes/trickster-in-da-haus/04.m4a",
+					"lufs": -7.3,
+					"gain": 0.463
+				},
+				{
+					"title": "этот кудрявый хер опять что-то задумал",
+					"src": "media/tapes/trickster-in-da-haus/05.m4a",
+					"lufs": -14.8,
+					"gain": 1
+				}
+			]
+		}
+	]
+}

@@ -52,6 +52,15 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.locator('[data-icon="club"]')).toBeVisible();
 	});
 
+	test('ярлык BALCONY.cam на столе открывает страницу балкона', async ({ page }) => {
+		await passIntro(page);
+		const ic = page.locator('[data-icon="balcony"]');
+		await expect(ic).toContainText('BALCONY.cam');
+		await expect.poll(() => ic.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+		await ic.click();
+		await expect(page).toHaveURL(/\/balcony\/(index\.html)?$/);
+		await expect(page.locator('#cnt')).toHaveText('1/10');
+	});
 });
 
 test.describe('Экраны', () => {

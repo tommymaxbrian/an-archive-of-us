@@ -5,29 +5,29 @@
 			"path": "content/radio/playlist",
 			"what": "Музыка радио: каждая папка — кассета, файлы — треки",
 			"how": "scripts/tapes.mjs (перед dev/build/check) → static/media/tapes/ + tapes.generated.json",
-			"public": false,
-			"note": "Не публикуется (Q-011): только на этом компьютере"
+			"public": "copy",
+			"note": "Не публикуется (Q-011): только на этом компьютере С 2026-12-08 (D-031) публикуется веб-копия из static/media/ (git), сама папка — только на компьютере."
 		},
 		{
 			"path": "content/panorama/komnata-360/web",
 			"what": "Панорама комнаты 360° (komnata_360) из облачной сессии — готовая страница, подаётся как есть",
 			"how": "scripts/embeds.mjs (перед dev/build/check) → static/media/room-360/ + embeds.generated.json; иконка komnata_360 на столе",
-			"public": false,
-			"note": "Личное (комната, человек на кровати): не публикуется до решения автора (Q-002). Пакет целиком (HANDOFF.md, шрифты, скрипты склейки) — content/panorama/komnata-360/"
+			"public": "copy",
+			"note": "Личное (комната, человек на кровати): не публикуется до решения автора (Q-002). Пакет целиком (HANDOFF.md, шрифты, скрипты склейки) — content/panorama/komnata-360/ С 2026-12-08 (D-031) публикуется веб-копия из static/media/ (git), сама папка — только на компьютере."
 		},
 		{
 			"path": "content/ring/tausend-seelen/web",
 			"what": "3D-презентация кольца «tausend seelen» (THE WOLF BENEATH THE STONE) — готовая сборка из отдельного проекта, подаётся как есть",
 			"how": "scripts/embeds.mjs (перед dev/build/check) → static/media/tausend-seelen/; открывается кнопкой подарка в финале",
-			"public": false,
-			"note": "Не публикуется: шрифт Ledlight — только личное использование (Q-013). Исходники и инструкция — content/ring/tausend-seelen/ (source/, HANDOFF.md)"
+			"public": "copy",
+			"note": "Не публикуется: шрифт Ledlight — только личное использование (Q-013). Исходники и инструкция — content/ring/tausend-seelen/ (source/, HANDOFF.md) С 2026-12-08 (D-031) публикуется веб-копия из static/media/ (git), сама папка — только на компьютере."
 		},
 		{
 			"path": "content/loki",
 			"what": "Игра THE MIND MAZE: 4 трека (номер в имени = акт) и фото-референс героини",
 			"how": "scripts/mindmaze.mjs (перед dev/build/check) → static/media/mind-maze/01..04 + src/lib/games/mind-maze/music.generated.json; фото не копируется — спрайт нарисован по нему вручную",
-			"public": false,
-			"note": "Не публикуется: музыка — авторские права и объём (~115 МБ), фото — личное. На сайте игра идёт без музыки"
+			"public": "copy",
+			"note": "Не публикуется: музыка — авторские права и объём (~115 МБ), фото — личное. На сайте игра идёт без музыки С 2026-12-08 (D-031) публикуется веб-копия из static/media/ (git), сама папка — только на компьютере."
 		}
 	]
 }

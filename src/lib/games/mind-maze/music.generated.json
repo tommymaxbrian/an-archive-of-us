@@ -1,0 +1,25 @@
+{
+	"$comment": "Создаётся автоматически скриптом scripts/mindmaze.mjs — не редактировать.",
+	"tracks": [
+		{
+			"id": "mind-maze-1",
+			"title": "Lullaby of Death",
+			"src": "media/mind-maze/01.m4a"
+		},
+		{
+			"id": "mind-maze-2",
+			"title": "Danse Macabre",
+			"src": "media/mind-maze/02.m4a"
+		},
+		{
+			"id": "mind-maze-3",
+			"title": "Endless Night",
+			"src": "media/mind-maze/03.m4a"
+		},
+		{
+			"id": "mind-maze-4",
+			"title": "Escape to Life",
+			"src": "media/mind-maze/04.m4a"
+		}
+	]
+}

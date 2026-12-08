@@ -1,0 +1,12 @@
+{ "name": "test-v2", "sourceDir": "../../content/barcelona", "fps": 30, "size": [1080,1920], "bpm": 143, "seed": 3,
+  "music": { "file": "../../content/barcelona/109-the_prodigy-worlds_on_fire.mp3", "phase": 0.010 },
+  "globalGrain": 3,
+  "segments": [
+    { "src": "IMG_4512.mp4", "in": 11, "len": 4, "audio": 1, "look": "red" },
+    { "src": "IMG_4506.mp4", "in": 18, "len": 4, "music": "start:64", "look": "hot", "fx": ["brgb:14","bflash"], "pulse": 0.06 },
+    { "src": "IMG_4468.mp4", "in": 21, "len": 4, "look": "raw", "bshake": 18, "fx": ["grid:2"] },
+    { "src": "IMG_4457.mp4", "in": 0.2, "len": 4, "music": "stop", "audio": 1, "look": "flash", "text": [{"style":"cap","t":"Проверка субтитров по словам","anim":"words","rate":10}] },
+    { "type": "mosh", "len": 4, "split": 12, "bloom": 3, "look": "raw", "music": "jump:592", "a": { "src": "IMG_4453.mp4", "in": 1.0 }, "b": { "src": "IMG_4468.mp4", "in": 21.0 } },
+    { "src": "IMG_4511.mp4", "in": 7, "len": 4, "frame": "bands", "look": "duopink", "text": [{"style":"word","t":"WORLD'S\nON FIRE","size":200,"color":"0xE4FF3A"}] },
+    { "src": "IMG_4474.mp4", "in": 3, "len": 4, "ramp": [2, 0.4, 0.5], "look": "warm" }
+  ] }

@@ -5,9 +5,13 @@
  *   название кассеты = название папки, треки = аудиофайлы в ней (по алфавиту, с учётом чисел).
  * Скрипт:
  *   1) находит папки и треки, пропускает пустые папки и неподдерживаемые файлы (пишет об этом);
- *   2) копирует треки в static/media/tapes/<кассета>/01.flac … (простые латинские имена для адресов);
+ *   2) кладёт веб-копии треков в static/media/tapes/<кассета>/01.m4a … (простые латинские имена для адресов;
+ *      FLAC/WAV сжимаются в AAC 192 кбит/с — scripts/web-audio.mjs, иначе сайт не влезает в лимит GitHub Pages);
  *   3) пишет список src/lib/archive/tapes.generated.json — его читает радио.
  * Какие папки подключены — content/radio/cassettes.json (поле "only"). Код менять не нужно.
+ *
+ * Публикация (решение автора 2026-12-08): веб-копии и список лежат в git, а сами папки-источники — нет.
+ * Поэтому если папки content/radio/playlist нет (сборка на GitHub), скрипт ничего не трогает — сайт берёт копии из git.
  *
  * Пути можно подменить переменными окружения (так делает автотест):
  *   TAPES_SRC, TAPES_CONFIG, TAPES_OUT, TAPES_MANIFEST; TAPES_NO_MEASURE=1 — не измерять громкость.
@@ -19,6 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { measure } from './loudness.mjs';
+import { sources, webCopy } from './web-audio.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SRC = process.env.TAPES_SRC ?? path.join(root, 'content/radio/playlist');
@@ -71,20 +76,16 @@ export function titleFromFile(file) {
 	return t || path.parse(file).name;
 }
 
-function sameFile(a, b) {
-	try {
-		const sa = fs.statSync(a), sb = fs.statSync(b);
-		return sa.size === sb.size && Math.abs(sa.mtimeMs - sb.mtimeMs) < 2000;
-	} catch {
-		return false;
-	}
-}
-
 async function main() {
 	const cfg = readConfig();
 	const only = Array.isArray(cfg.only) && cfg.only.length ? new Set(cfg.only) : null;
 	const tapes = [];
 	const keep = new Set(); // файлы в OUT, которые нужны
+	if (!fs.existsSync(SRC)) {
+		log('папки-источника нет — оставляю опубликованные кассеты как есть:', path.relative(root, SRC) || SRC);
+		return;
+	}
+	const journal = sources(OUT);
 
 	const folders = fs.existsSync(SRC)
 		? fs
@@ -113,15 +114,10 @@ async function main() {
 		const id = slugify(name, used);
 		fs.mkdirSync(path.join(OUT, id), { recursive: true });
 		const tracks = audio.map((f, i) => {
-			const out = `${String(i + 1).padStart(2, '0')}${path.extname(f).toLowerCase()}`;
-			const from = path.join(dir, f), to = path.join(OUT, id, out);
-			if (!sameFile(from, to)) {
-				fs.copyFileSync(from, to);
-				const st = fs.statSync(from);
-				fs.utimesSync(to, st.atime, st.mtime);
-			}
-			keep.add(path.join(id, out));
-			return { title: titleFromFile(f), src: `${URL_PREFIX}/${id}/${out}`, file: from };
+			const from = path.join(dir, f);
+			const rel = webCopy(from, OUT, `${id}/${String(i + 1).padStart(2, '0')}`, journal, log);
+			keep.add(path.join(...rel.split('/')));
+			return { title: titleFromFile(f), src: `${URL_PREFIX}/${rel}`, file: from };
 		});
 		tapes.push({ id, name, tracks });
 		log(`«${name}»: ${tracks.length} трек(ов)`);
@@ -137,6 +133,8 @@ async function main() {
 			}
 		}
 	}
+	for (const k of Object.keys(journal.map)) if (!keep.has(path.join(...k.split('/')))) delete journal.map[k];
+	journal.save();
 
 	// выравнивание громкости
 	const target = typeof cfg.loudnessTarget === 'number' ? cfg.loudnessTarget : -14;

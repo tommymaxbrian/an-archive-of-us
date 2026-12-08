@@ -40,7 +40,7 @@ for (const s of sources) {
 		continue;
 	}
 	const files = fs.readdirSync(path.join(root, s.path), { recursive: true }).filter((f) => fs.statSync(path.join(root, s.path, String(f))).isFile());
-	ok(`${s.path} — ${files.length} файл(ов): ${s.what}${s.public === false ? ' [НЕ публикуется]' : ''}`);
+	ok(`${s.path} — ${files.length} файл(ов): ${s.what}${s.public === false ? ' [НЕ публикуется]' : s.public === 'copy' ? ' [публикуется веб-копия, папка — нет]' : ''}`);
 }
 
 // 2. Музыка радио
@@ -65,7 +65,8 @@ if (exists(PL)) {
 		if (m4a.length) info(`«${d.name}»: ${m4a.length} файл(ов) m4a — играют в Chrome/Edge/Safari; в автотестах не проверяются`);
 		if (other.length) info(`«${d.name}»: пропущены не-аудио файлы — ${other.join(', ')}`);
 	}
-	if (git(`check-ignore ${PL}`)) warn('музыка НЕ публикуется (в .gitignore) — на сайте в интернете радио покажет «NO TAPES» (вопрос Q-011)');
+	if (git('check-ignore static/media/tapes')) warn('веб-копии кассет (static/media/tapes) в .gitignore — на сайте в интернете радио покажет «NO TAPES»');
+	else ok('кассеты публикуются веб-копиями (static/media/tapes, D-031); сами папки — только на компьютере');
 } else warn(`${PL} — папки нет, радио пустое`);
 
 // 3. Заглушки в текстах

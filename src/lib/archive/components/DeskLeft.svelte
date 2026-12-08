@@ -1,6 +1,6 @@
 <!-- Левая колонка рабочего стола: кассеты и программы, папки с фото/видео, счётчики -->
 <script lang="ts">
-	import { folderIds, folders, glyphs, icons, img, roomIcon } from '../data.ts';
+	import { balconyIcon, folderIds, folders, glyphs, icons, img, roomIcon } from '../data.ts';
 	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 	import { link } from '#lib/utils/links.ts';
@@ -46,6 +46,14 @@
 					<span class="px name">{roomIcon.label}</span>
 				</button>
 			{/if}
+			<!-- балкон: отдельная страница (камера), видна сразу -->
+			<a class="ico pop icon link" data-icon="balcony" href={balconyIcon.href} data-sveltekit-reload>
+				<div class="ht thumb">
+					<img src={balconyIcon.img} alt="" class="ph" />
+					<span class="px tag">{balconyIcon.tag}</span>
+				</div>
+				<span class="px name">{balconyIcon.label}</span>
+			</a>
 			<!-- ВРЕМЕННО: быстрый вход в игры для автора, без прохождения карты. Убрать перед финалом. -->
 			{#each devGames as g (g.id)}
 				<a class="ico pop icon dev" data-icon={g.id} href={link(g.href)} data-sveltekit-reload>
@@ -113,6 +121,9 @@
 		border: 1px solid var(--line);
 		color: var(--text);
 		text-align: left;
+	}
+	.icon.link {
+		text-decoration: none;
 	}
 	.icon.dev {
 		text-decoration: none;

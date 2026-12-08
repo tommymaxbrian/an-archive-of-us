@@ -1,0 +1,23 @@
+{
+  "name": "test-v3",
+  "sourceDir": "../../content/barcelona",
+  "size": [1920, 1080],
+  "fps": 30,
+  "bpm": 143,
+  "music": { "file": "../../content/barcelona/109-the_prodigy-worlds_on_fire.mp3", "phase": 0.01, "gain": 0.85 },
+  "globalGrain": 4,
+  "segments": [
+    { "src": "IMG_4512.mp4", "in": 14.6, "len": 4, "look": "club", "x": 0.38, "plate": { "src": "IMG_4521.mp4", "in": 4.0, "look": "duoblue" }, "fx": ["bflashrev:0.8:2"], "music": "start:64",
+      "type3": [{ "t": "BARCELONA", "font": "impact", "size": 330, "colors": ["acid", "magenta", "red"], "cycle": 5, "rgb": 10, "anim": "pop", "y": 0.5 }] },
+    { "src": "IMG_4506.mp4", "in": 18.4, "len": 4, "look": "club", "tx": { "k": "tear", "f": 8 }, "fx": ["bslice:3:140"] },
+    { "src": "IMG_4458.mp4", "in": 1.1, "len": 2, "frame": "fill", "y": 0.3, "zoom": 1.2, "look": "hot", "tx": { "k": "rgb", "f": 6 } },
+    { "type": "split", "len": 4, "tx": { "k": "flash", "f": 6 }, "look": "club",
+      "panels": [ { "src": "IMG_4505.mp4", "in": 11.2 }, { "src": "IMG_4470.mp4", "in": 29.0 }, { "src": "IMG_4512.mp4", "in": 30.6 } ],
+      "type3": [{ "t": "ДОЛБОЁБЫ", "font": "black", "size": 230, "colors": ["red", "yellow"], "cycle": 4, "anim": "flick", "rot": -6 }] },
+    { "src": "IMG_4453.mp4", "in": 3.0, "len": 4, "look": "club", "x": 0.7, "tx": { "k": "zoom", "f": 7 }, "fx": ["echo:5:0.4"],
+      "insets": [ { "src": "IMG_4470.mp4", "in": 62.4, "w": 420, "h": 420, "x": 0.08, "y": 0.15, "zoom": 1.6, "look": "flashcam", "fromB": 1 } ] },
+    { "src": "IMG_4468.mp4", "in": 47.0, "len": 4, "rot": 90, "look": "red", "tx": { "k": "slice", "f": 8 }, "fx": ["rainbow:20"] },
+    { "src": "IMG_4460.mp4", "in": 2.0, "len": 4, "look": "mono", "tx": { "k": "signal", "f": 8 }, "fx": ["lag", "phosphor"],
+      "type3": [{ "t": "AN ARCHIVE OF US", "font": "lucon", "size": 90, "color": "acid", "slide": [1.0, -0.6], "y": 0.82 }] }
+  ]
+}

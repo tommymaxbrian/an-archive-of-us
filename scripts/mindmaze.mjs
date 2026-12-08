@@ -2,13 +2,14 @@
  * МУЗЫКА ИГРЫ THE MIND MAZE. Запускается сама перед `npm run dev`, `build` и `check`.
  *
  * Папка-источник content/loki/: аудиофайлы, номер в начале имени = номер акта (01 … 04).
- * Скрипт копирует их БЕЗ ИЗМЕНЕНИЙ в static/media/mind-maze/01.flac … и пишет список
- * src/lib/games/mind-maze/music.generated.json — его читает игра.
- * Нет папки или файлов — пишет пустой список: игра работает, просто без музыки.
- * Не публикуется (как радио): папки в .gitignore.
+ * Скрипт кладёт веб-копии в static/media/mind-maze/01.m4a … (FLAC/WAV сжимаются в AAC 192 кбит/с —
+ * scripts/web-audio.mjs) и пишет список src/lib/games/mind-maze/music.generated.json — его читает игра.
+ * Публикация (решение автора 2026-12-08): веб-копии и список — в git, папка content/loki — нет.
+ * Нет папки (сборка на GitHub) — ничего не трогаем, игра берёт копии из git.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { sources, webCopy } from './web-audio.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SRC = process.env.MM_SRC ?? path.join(root, 'content/loki');
@@ -18,6 +19,11 @@ const AUDIO = new Set(['.mp3', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.wav',
 const log = (...a) => console.log('[mind-maze]', ...a);
 const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
 
+if (!fs.existsSync(SRC)) {
+	log('папки-источника нет — оставляю опубликованную музыку как есть:', path.relative(root, SRC));
+	process.exit(0);
+}
+const journal = sources(OUT);
 const files = fs.existsSync(SRC)
 	? fs
 			.readdirSync(SRC, { withFileTypes: true })
@@ -29,16 +35,8 @@ if (!files.length) log('музыки нет — игра будет без не�
 
 const keep = new Set();
 const tracks = files.slice(0, 4).map((f, i) => {
-	const out = `${String(i + 1).padStart(2, '0')}${path.extname(f).toLowerCase()}`;
 	const from = path.join(SRC, f);
-	const to = path.join(OUT, out);
-	fs.mkdirSync(OUT, { recursive: true });
-	const a = fs.statSync(from);
-	const same = fs.existsSync(to) && fs.statSync(to).size === a.size && Math.abs(fs.statSync(to).mtimeMs - a.mtimeMs) < 2000;
-	if (!same) {
-		fs.copyFileSync(from, to);
-		fs.utimesSync(to, a.atime, a.mtime);
-	}
+	const out = webCopy(from, OUT, String(i + 1).padStart(2, '0'), journal, log);
 	keep.add(out);
 	// название без номера и приписок сайтов-нарезалок
 	const title = path
@@ -49,7 +47,10 @@ const tracks = files.slice(0, 4).map((f, i) => {
 	return { id: `mind-maze-${i + 1}`, title, src: `media/mind-maze/${out}` };
 });
 if (files.length > 4) log('лишние файлы пропущены (нужно 4):', files.slice(4).join(', '));
+keep.add('.sources.json');
 if (fs.existsSync(OUT)) for (const f of fs.readdirSync(OUT)) if (!keep.has(f)) fs.rmSync(path.join(OUT, f));
+for (const k of Object.keys(journal.map)) if (!keep.has(k)) delete journal.map[k];
+journal.save();
 
 const json = JSON.stringify({ $comment: 'Создаётся автоматически скриптом scripts/mindmaze.mjs — не редактировать.', tracks }, null, '\t') + '\n';
 fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });

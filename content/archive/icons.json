@@ -53,6 +53,12 @@
 		"room": {
 			"label": "komnata_360",
 			"tag": "360°"
+		},
+		"balcony": {
+			"$comment": "Страница static/balcony/ — балкон на экране старой камеры. img — превью (путь в static/).",
+			"label": "BALCONY.cam",
+			"img": "media/balcony/flare.jpg",
+			"tag": "CAM"
 		}
 	}
 }

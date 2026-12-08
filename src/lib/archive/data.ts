@@ -140,6 +140,8 @@ export const icons = iconsJson.icons as Record<string, IconDef>;
 /** Готовые страницы из других проектов (scripts/embeds.mjs), есть только на этом компьютере */
 /** Панорама комнаты 360°: иконка на столе */
 export const roomIcon = embeds.room ? { ...iconsJson.extra.room, img: media('media/room-360/pano_thumb.jpg'), src: media('media/room-360/index.html') } : null;
+/** «Балкон» — отдельная страница static/balcony/ (просмотр на экране старой камеры): иконка на столе, видна всегда */
+export const balconyIcon = { ...iconsJson.extra.balcony, img: media(iconsJson.extra.balcony.img), href: media('balcony/index.html') }; // как файл из static/: сборка (prerender) знает файлы, но не адрес-папку
 /** 3D-кольцо «tausend seelen»: открывается кнопкой подарка в финале */
 export const ringPage = embeds.ring ? { src: media('media/tausend-seelen/index.html'), title: 'tausend seelen — кольцо' } : null;
 export const pins = mapJson.pins as Pin[];

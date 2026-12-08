@@ -34,12 +34,7 @@ content/panorama/
 content/radio/playlist/
 content/radio/*.jpg
 content/radio/_*
-static/media/tapes/
-src/lib/archive/tapes.generated.json
 # панорама комнаты 360 (личное, копируется из content/panorama/komnata-360 при сборке)
-static/media/room-360/
-src/lib/archive/embeds.generated.json
-static/media/tausend-seelen/
 
 # Исходники персонажей мультсцен (личные оригиналы автора; вырезанные PNG — в static/media/characters/)
 content/south park/
@@ -63,5 +58,13 @@ video-edit/tools/
 # Игра THE MIND MAZE: фото-референс и музыка автора (не публикуются — авторские права, объём, личное);
 # музыка копируется при сборке скриптом scripts/mindmaze.mjs, без неё игра идёт в тишине
 content/loki/
-static/media/mind-maze/
-src/lib/games/mind-maze/music.generated.json
+
+# Публикация 2026-12-08 (решение автора: «опубликуй все правки, со всеми фото и видео»):
+# веб-копии кассет, музыки THE MIND MAZE, комнаты 360° и кольца теперь в git (static/media/…, *.generated.json),
+# а папки-источники остаются только на компьютере. Не публикуются по размеру и смыслу:
+# content/media — 32 ГБ сырых видео (сайт их не использует, GitHub не примет);
+# games refs — чужие картинки-референсы (Pinterest), права не наши;
+# room360.generated.json — старый файл от прежнего скрипта (теперь embeds.generated.json).
+content/media/
+games refs/
+src/lib/archive/room360.generated.json
