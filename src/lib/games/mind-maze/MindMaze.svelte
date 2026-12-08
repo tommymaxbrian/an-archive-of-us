@@ -1,6 +1,7 @@
 <!--
 	THE MIND MAZE — экран игры: холст движка (engines/mindmaze через Engine) в рамке 4:3 и интерфейс вокруг:
 	титул (начать / продолжить с акта / награды), пауза (громкость музыки и звуков, заново, в архив),
+	финальное окно архива (артефакты и достижение появляются по очереди — шаги mm.reveal задаёт движок),
 	кнопки после финала, крестовина и кнопка действия на телефоне.
 	Все реплики игры рисуются в окнах на холсте; здесь только меню. Тексты — content/games/mind-maze/texts.json.
 -->
@@ -9,12 +10,18 @@
 	import Engine from '#lib/archive/components/Engine.svelte';
 	import { coarse } from '#lib/archive/engines/helpers.ts';
 	import { audio } from '#lib/audio/audio.svelte.ts';
+	import { achievementImg, artifactImg } from '#lib/archive/data.ts';
+	import { media } from '#lib/utils/media.ts';
 	import { settings } from '#lib/storage/settings.svelte.ts';
 	import { bridge, mm } from './store.svelte.ts';
 
 	let { onexit }: { onexit?: () => void } = $props();
 
 	const touch = coarse();
+	// картинки финального окна — те же, что в архиве
+	const tapeImg = media('media/artifacts/tape_trickster.png');
+	const jokerImg = artifactImg('sticker');
+	const achImg = achievementImg('trickster');
 
 	$effect(() => {
 		mm.screen = 'title';
@@ -106,6 +113,36 @@
 			</div>
 		{/if}
 
+		{#if mm.screen === 'reveal' || mm.screen === 'done' || mm.screen === 'awards' || (mm.screen === 'pause' && mm.reveal > 0)}
+			<div class="reveal" data-testid="mm-reveal" data-step={mm.reveal}>
+				<section class="rwin" aria-live="polite">
+					<header class="rbar"><span>C:\US\ARCHIVE\NEW</span><span class="rec">● REC</span></header>
+					<h3>{T.gifts.head}</h3>
+					<div class="ritems">
+						{#if mm.reveal >= 1}
+							<figure class="rit" data-testid="mm-reveal-tape">
+								<img src={tapeImg} alt="" />
+								<figcaption><b>{T.gifts.tape.name}</b><span>{T.gifts.tape.desc}</span><i>{T.gifts.where.tape}</i></figcaption>
+							</figure>
+						{/if}
+						{#if mm.reveal >= 2}
+							<figure class="rit" data-testid="mm-reveal-joker">
+								<img src={jokerImg} alt="" />
+								<figcaption><b>{T.gifts.joker.name}</b><span>{T.gifts.joker.desc}</span><i>{T.gifts.where.joker}</i></figcaption>
+							</figure>
+						{/if}
+					</div>
+					{#if mm.reveal >= 3}
+						<h3 class="rach">{T.gifts.achHead}</h3>
+						<div class="rbadge" data-testid="mm-reveal-ach">
+							<img src={achImg} alt="" />
+							<div><small>{T.awards.unlocked}</small><b>{T.awards.title}</b><span>{T.awards.desc}</span><i>{T.awards.where}</i></div>
+						</div>
+					{/if}
+				</section>
+			</div>
+		{/if}
+
 		{#if mm.screen === 'done' || mm.screen === 'awards'}
 			<div class="after" data-testid="mm-done">
 				{#if mm.screen === 'done'}<button class="opt" onclick={restart}>{T.ui.again}</button>{:else}<button class="opt" onclick={back}>{T.ui.back}</button>{/if}
@@ -192,6 +229,7 @@
 		letter-spacing: 0.2em;
 	}
 	.pause {
+		z-index: 3; /* поверх финального окна, если пауза нажата во время него */
 		background: rgba(0, 0, 0, 0.82);
 	}
 	.menu {
@@ -271,6 +309,121 @@
 		font-size: 13px;
 		padding: 4px 14px;
 		border-width: 3px;
+	}
+	/* финальное окно — в стиле окон архива: тёмное, моноширинный шрифт, кислотный акцент; предметы выезжают по очереди */
+	.reveal {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 4% 4% 12%;
+		background: rgba(0, 0, 0, 0.6);
+	}
+	.rwin {
+		width: min(560px, 100%);
+		max-height: 100%;
+		overflow: auto;
+		background: #0b0b0b;
+		border: 1px solid #3a3a3a;
+		box-shadow: 0 0 0 1px #000, 0 14px 40px rgba(0, 0, 0, 0.6);
+		padding: 0 16px 14px;
+		animation: rin var(--dur-slow) var(--ease-out) both;
+	}
+	.rbar {
+		display: flex;
+		justify-content: space-between;
+		margin: 0 -16px 10px;
+		padding: 4px 10px;
+		background: var(--acid);
+		color: #050505;
+		font-family: var(--font-px);
+		font-size: 15px;
+		letter-spacing: 0.08em;
+	}
+	.rec {
+		color: #b8001e;
+	}
+	.rwin h3 {
+		margin: 6px 0 8px;
+		font-family: var(--font-px);
+		font-weight: 400;
+		font-size: 18px;
+		letter-spacing: 0.14em;
+		color: var(--acid);
+	}
+	.ritems {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+		min-height: 150px;
+	}
+	.rit,
+	.rbadge {
+		margin: 0;
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		padding: 8px;
+		border: 1px dashed #444;
+		animation: rin var(--dur-slow) var(--ease-out) both;
+	}
+	.rit {
+		flex-direction: column;
+		text-align: center;
+	}
+	.rit img {
+		width: 100%;
+		max-width: 150px;
+		height: 86px;
+		object-fit: contain;
+	}
+	.rbadge img {
+		width: 76px;
+		height: 76px;
+		flex: none;
+	}
+	figcaption,
+	.rbadge div {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		font-size: 12px;
+		line-height: 1.35;
+		color: #cfcfcf;
+	}
+	figcaption b,
+	.rbadge b {
+		font-size: 14px;
+		letter-spacing: 0.08em;
+		color: #fff;
+	}
+	.rbadge small {
+		font-size: 11px;
+		letter-spacing: 0.1em;
+		color: var(--pink);
+	}
+	figcaption i,
+	.rbadge i {
+		font-style: normal;
+		font-size: 11px;
+		color: var(--cyan);
+	}
+	@keyframes rin {
+		from {
+			opacity: 0;
+			transform: translateY(14px) scale(0.97);
+		}
+	}
+	:global(:root[data-motion='reduced']) .rwin,
+	:global(:root[data-motion='reduced']) .rit,
+	:global(:root[data-motion='reduced']) .rbadge {
+		animation: none;
+	}
+	@media (max-width: 520px) {
+		.ritems {
+			grid-template-columns: 1fr;
+		}
 	}
 	.pz {
 		position: absolute;

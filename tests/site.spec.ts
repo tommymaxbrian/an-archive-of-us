@@ -889,6 +889,67 @@ test.describe('Игра THE MIND MAZE', () => {
 		await expect(page.getByTestId('mm-pause')).toHaveCount(0);
 	});
 
+	test('акт 1: комнаты с предметами, дверь не открывается, Локи ждёт в уже пройденной комнате', async ({ page }) => {
+		test.setTimeout(120_000);
+		type M1 = MM & { G: { o: { mirror: number; r6: number; term: number; viol: boolean[] }; dlg: unknown; freeze: boolean; loki: { vis: number }; hero: { dir: string } } };
+		await page.goto('mind-maze/?mmtest');
+		const canvas = page.locator('canvas[data-scene="mindmaze"]');
+		await page.getByTestId('mm-start').click({ timeout: 15_000 });
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.roam), { timeout: 20_000 }).toBe(true);
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(false));
+		await expect(canvas).toHaveAttribute('data-loki', '0'); // Локи в начале нет нигде
+		await canvas.focus();
+		const at = async (x: number, y: number, dir: string) => {
+			await page.evaluate(
+				([x, y, d]) => {
+					const m = (window as unknown as { __mindmaze: M1 }).__mindmaze;
+					m.tp(Number(x), Number(y));
+					m.G.hero.dir = String(d);
+				},
+				[x, y, dir]
+			);
+			await page.waitForTimeout(150);
+		};
+		const g = () => page.evaluate(() => {
+			const m = (window as unknown as { __mindmaze: M1 }).__mindmaze.G;
+			return { mirror: m.o.mirror, r6: m.o.r6, term: m.o.term, viol: m.o.viol, dlg: !!m.dlg, freeze: m.freeze, tried: m.f.doorTried, met: m.f.met };
+		});
+		// закрыть окно реплики (E листает)
+		const done = async () => {
+			for (let i = 0; i < 20 && (await g()).dlg; i++) {
+				await page.keyboard.press('KeyE');
+				await page.waitForTimeout(120);
+			}
+		};
+		// чёрное зеркало: реагирует, правило 2 отмечено
+		await at(19.8, 16.4, 'up');
+		await page.keyboard.press('KeyE');
+		await expect.poll(async () => (await g()).mirror).toBe(1);
+		await done();
+		expect((await g()).viol[1]).toBe(true);
+		// неправильная дверь «Прошлое» ведёт обратно в ту же комнату
+		await at(48.5, 22.45, 'up');
+		await page.keyboard.press('KeyE');
+		await done();
+		await expect.poll(async () => (await g()).r6).toBe(1);
+		await expect.poll(async () => (await g()).freeze).toBe(false); // переход через дверь закончился
+		// терминал MIND OS
+		await at(66, 11.6, 'up');
+		await page.keyboard.press('KeyE');
+		await expect.poll(async () => (await g()).term).toBe(1);
+		await done();
+		// главная дверь — «ДОСТУП ЗАПРЕЩЁН», после этого Локи появляется в «знакомом помещении»
+		await at(30.8, 2.45, 'up');
+		await page.keyboard.press('KeyE');
+		await expect.poll(async () => (await g()).dlg).toBe(true);
+		await done();
+		await expect.poll(async () => (await g()).tried).toBe(true);
+		await expect(canvas).toHaveAttribute('data-loki', '1');
+		await at(45, 9.3, 'right');
+		await expect.poll(async () => (await g()).met, { timeout: 10_000 }).toBe(true);
+	});
+
 	test('погоня: туман накрывает, но не убивает — нет game over, можно уйти', async ({ page }) => {
 		test.setTimeout(90_000);
 		await page.addInitScript(() => localStorage.setItem('aaou:mindmaze:v1', JSON.stringify({ act: 3, done: false })));
@@ -901,6 +962,11 @@ test.describe('Игра THE MIND MAZE', () => {
 		// стоим — туман догоняет: экран темнеет
 		await expect.poll(async () => Number(await canvas.getAttribute('data-static')), { timeout: 20_000 }).toBeGreaterThan(0.5);
 		expect(await canvas.getAttribute('data-act')).toBe('3');
+		// сгусток перекрывает коридор, навязчивые окна появляются в своей комнате
+		type M3 = MM & { G: { clot: { on: boolean }; pops: unknown[] } };
+		expect(await page.evaluate(() => (window as unknown as { __mindmaze: M3 }).__mindmaze.G.clot.on)).toBe(true);
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.tp(86, 72.8));
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: M3 }).__mindmaze.G.pops.length)).toBeGreaterThan(0);
 		// выход к свету → поляна (ACT 04)
 		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.tp(118, 12.6));
 		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
@@ -928,6 +994,10 @@ test.describe('Игра THE MIND MAZE', () => {
 		await page.locator('canvas[data-scene="mindmaze"]').focus();
 		await page.keyboard.press('KeyE');
 		await expect(page.getByTestId('mm-done')).toBeVisible({ timeout: 60_000 });
+		// финальное окно: обе находки и достижение
+		await expect(page.getByTestId('mm-reveal-tape')).toBeVisible();
+		await expect(page.getByTestId('mm-reveal-joker')).toBeVisible();
+		await expect(page.getByTestId('mm-reveal-ach')).toBeVisible();
 		const saved = await mmArts(page);
 		// артефакты: кассета (под радио) и готовый зелёный джойстик с полки; достижение — в своей коллекции
 		expect(saved.arts).toEqual(expect.arrayContaining(['tape_trickster', 'sticker']));

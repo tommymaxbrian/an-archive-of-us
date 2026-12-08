@@ -3,12 +3,13 @@
  * Движок вписывает свои функции в bridge, кнопки интерфейса их вызывают.
  * Сохранение игры (до какого акта дошла, пройдена ли) — отдельный ключ localStorage;
  * награды в сам архив: подарки Локи (кассета → радио, зелёный джойстик JOKER CONTROLLER → полка) — событие
- * game:mind-maze:gifts в момент вручения; достижение TRICKSTER (коллекция достижений) — game:mind-maze в конце.
+ * game:mind-maze:gifts, когда они появляются в финальном окне; достижение TRICKSTER — game:mind-maze сразу после.
  */
 import { browser } from '$app/env';
 import { grant, loadProgress, saveProgress } from '#lib/archive/state.svelte.ts';
 
-export type Screen = 'title' | 'play' | 'pause' | 'done' | 'awards';
+/** reveal — финальное окно артефактов и достижения (появляются по очереди), done — оно же с кнопками */
+export type Screen = 'title' | 'play' | 'pause' | 'reveal' | 'done' | 'awards';
 
 const KEY = 'aaou:mindmaze:v1';
 
@@ -36,7 +37,9 @@ export const mm = $state({
 	/** подсказка управления в начале игры */
 	hint: false,
 	/** движок загрузился и готов к старту */
-	ready: false
+	ready: false,
+	/** финал: сколько уже показано (1 — кассета, 2 — джойстик, 3 — достижение, 4 — всё и кнопки) */
+	reveal: 0
 });
 
 function store() {
