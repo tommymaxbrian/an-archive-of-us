@@ -4,6 +4,7 @@
 	import { play } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import TextRing from './TextRing.svelte';
+	import { site } from '#lib/config/site.ts';
 </script>
 
 <div class="screen boot">
@@ -16,7 +17,7 @@
 			<TextRing text="LOADING MEMORY · 001 / 365 · LOADING MEMORY · " size={170} fontSize={14} color="#E8E8E8" />
 			<Globe size={90} left={40} color="#E4FF3A" rx={[22, 36]} />
 		</div>
-		<h1 class="dot glitch title">AN ARCHIVE<br />OF US</h1>
+		<h1 class="dot glitch title">{site.name}<span class="px sub">{site.subtitle}</span></h1>
 		<p class="intro">{texts.boot.intro}</p>
 		<button class="opt px enter" data-testid="enter" onclick={() => play('port')}>▶ PRESS PLAY</button>
 		<div class="hand" style="font-size: 20px; color: #e4ff3a">{texts.boot.note}</div>
@@ -47,6 +48,16 @@
 		gap: 18px;
 		text-align: center;
 		padding: 24px;
+	}
+	/* подзаголовок названия — мелко, пиксельным шрифтом, под логотипом */
+	.sub {
+		display: block;
+		margin-top: 14px;
+		font-size: clamp(20px, 2.4vw, 34px);
+		font-weight: 400;
+		letter-spacing: 6px;
+		text-transform: uppercase;
+		color: #e4ff3a;
 	}
 	.title {
 		margin: 0;

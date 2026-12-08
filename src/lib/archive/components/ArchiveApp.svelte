@@ -61,7 +61,7 @@
 
 	<header class="topbar">
 		<span class="sq3" aria-hidden="true"><span style="background: var(--acc)"></span><span></span><span></span></span>
-		<span class="px brand">AN_ARCHIVE_OF_US.exe</span>
+		<span class="px brand">RE_CALL.exe</span>
 		<span class="px sys">/// run memory.sys ///</span>
 		{#if chip}
 			<button class="px unread" data-testid="unread" onclick={reopenPending}>● 1 UNREAD MESSAGE<span class="blink">!!!</span></button>
@@ -117,7 +117,7 @@
 		font-size: 12px;
 	}
 	/* главная страница — ОДИН шрифт: пиксельный, как подзаголовок «01 / ONE YEAR · 02 / MANY SIDES».
-	   Рукописный и точечный тоже приводим к нему; исключение — логотип AN ARCHIVE OF US */
+	   Рукописный и точечный тоже приводим к нему; исключение — логотип RE:CALL. */
 	.desk,
 	.desk :global(:is(.hand, .dot):not(.title)) {
 		font-family: var(--font-px);

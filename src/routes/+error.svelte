@@ -2,10 +2,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { link } from '#lib/utils/links.ts';
+	import { site } from '#lib/config/site.ts';
 </script>
 
 <svelte:head>
-	<title>{page.status} · AN ARCHIVE OF US</title>
+	<title>{page.status} · {site.title}</title>
 </svelte:head>
 
 <main class="err">

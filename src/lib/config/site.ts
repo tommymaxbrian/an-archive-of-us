@@ -3,8 +3,10 @@
  * в заголовке вкладки и в навигации.
  */
 export const site = {
-	title: 'AN ARCHIVE OF US',
-	subtitle: 'A digital collection of shared memories.',
+	/** Название (с 2026-12-08): заголовок RE:CALL. и подзаголовок Valencia Chronicles */
+	name: 'RE:CALL.',
+	subtitle: 'Valencia Chronicles',
+	title: 'RE:CALL. Valencia Chronicles',
 	tagline: 'Somewhere between ordinary days, we became a story.',
 	enterLabel: 'ENTER THE ARCHIVE',
 	/** Дата знакомства. Формат ГГГГ-ММ-ДД. Пока заглушка — замените на настоящую. */

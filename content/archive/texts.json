@@ -2,8 +2,8 @@
 	"$comment": "Тексты экранов, которые автор может менять. Всё в [квадратных скобках] — место для вашего текста. Системные подписи интерфейса (C:\\US\\DESKTOP, REC и т. п.) — часть дизайна, они в коде.",
 	"boot": {
 		"date": "[DATE] 00:00:00",
-		"intro": "[Короткое вступление: приглашение вернуться в год воспоминаний — ваш текст]",
-		"note": "звук: гавань, вода, канаты"
+		"intro": "[a short intro: an invitation back into a year of memories — your text]",
+		"note": "sound: harbour, water, ropes"
 	},
 	"viewer": {
 		"subtitle": "01 / ONE YEAR · 02 / MANY SIDES · 03 / [DATES]",

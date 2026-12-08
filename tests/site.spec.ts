@@ -29,8 +29,8 @@ async function choosePath(page: Page, label: RegExp) {
 test.describe('Заставка и первая история', () => {
 	test('заставка открывается', async ({ page }) => {
 		await page.goto('./');
-		await expect(page).toHaveTitle(/AN ARCHIVE OF US/);
-		await expect(page.getByRole('heading', { level: 1 })).toContainText('AN ARCHIVE');
+		await expect(page).toHaveTitle(/RE:CALL. Valencia Chronicles/);
+		await expect(page.getByRole('heading', { level: 1 })).toContainText('RE:CALL.');
 		await expect(page.getByTestId('enter')).toBeVisible();
 	});
 

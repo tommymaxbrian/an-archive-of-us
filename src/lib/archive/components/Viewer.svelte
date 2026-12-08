@@ -4,6 +4,7 @@
 	import { answer, progress, reopenPending, ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import TextRing from './TextRing.svelte';
+	import { site } from '#lib/config/site.ts';
 
 	const flexes = [1.3, 1, 1.2];
 	const ticker = $derived('/// MEMORY 001 ░ PORT ░ ' + (ui.used.length ? 'NEW FILES FOUND ░ ' : '') + '▒▒▒▒▒▒ ░ ▒▒▒▒ ░ NAMELESS ░ NAMELESS ░ ');
@@ -23,14 +24,15 @@
 	<div class="content">
 		<div class="head">
 			<div>
-				<div class="dot glitch title">AN ARCHIVE<br />OF US</div>
+				<div class="dot glitch title">{site.name}</div>
+				<div class="px name-sub">{site.subtitle}</div>
 				<div class="px subtitle">{texts.viewer.subtitle}</div>
 				{#if chip}
 					<button class="opt px choice" onclick={reopenPending}>{texts.viewer.pendingButton}</button>
 				{/if}
 			</div>
 			<div class="ring">
-				<TextRing text="AN ARCHIVE OF US · ONE YEAR · MANY SIDES · " size={150} color="var(--text)" />
+				<TextRing text="RE:CALL · VALENCIA CHRONICLES · " size={150} color="var(--text)" />
 				<Globe size={80} left={35} color="var(--acc)" equator />
 			</div>
 		</div>
@@ -145,6 +147,13 @@
 		font-size: clamp(40px, 5vw, 76px);
 		line-height: 0.9;
 		letter-spacing: 2px;
+	}
+	.name-sub {
+		margin-top: 8px;
+		font-size: 24px;
+		letter-spacing: 4px;
+		text-transform: uppercase;
+		color: var(--acc);
 	}
 	.subtitle {
 		margin-top: 10px;
