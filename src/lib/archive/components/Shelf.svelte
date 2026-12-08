@@ -1,17 +1,37 @@
-<!-- Полка с найденными предметами (артефактами) -->
+<!-- Полка: найденные предметы (артефакты) и — на второй вкладке — достижения. Категории не смешиваются. -->
 <script lang="ts">
-	import { artifactImg, artifacts, glyphs } from '../data.ts';
+	import { achievementImg, achievements, artifactImg, artifacts, glyphs } from '../data.ts';
 	import { isTapeArt, openArt, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 
 	// кассеты-находки живут под радио, не на полке
 	const items = $derived(ui.arts.filter((a) => !isTapeArt(a)));
-	const empty = $derived(Math.max(0, 4 - items.length));
+	let tab = $state<'arts' | 'ach'>('arts');
+	const shown = $derived(tab === 'arts' ? items.length : ui.achs.length);
+	const empty = $derived(Math.max(0, 4 - shown));
+	const achNew = $derived(ui.achs.some((a) => !ui.read.includes('ach:' + a)));
 </script>
 
 <div class="win shelf">
-	<div class="strip"><span>SHELF — ARTIFACTS</span><span>{String(items.length).padStart(2, '0')} / ??</span></div>
+	<div class="strip">
+		<span class="tabs" role="tablist">
+			<button class="tab" role="tab" aria-selected={tab === 'arts'} class:on={tab === 'arts'} onclick={() => (tab = 'arts')}>SHELF — ARTIFACTS</button>
+			<button class="tab" role="tab" aria-selected={tab === 'ach'} class:on={tab === 'ach'} data-testid="shelf-ach" onclick={() => (tab = 'ach')}
+				>ACHIEVEMENTS{#if achNew}<span class="dot" aria-label="new"></span>{/if}</button
+			>
+		</span>
+		<span>{String(shown).padStart(2, '0')} / ??</span>
+	</div>
 	<div class="row">
+		{#if tab === 'ach'}
+			{#each ui.achs as a (a)}
+				<button class="pop ico item ach" aria-label={achievements[a].title} data-ach={a} onclick={() => openArt('ach:' + a)}>
+					{#if !ui.read.includes('ach:' + a)}<span class="px new">NEW</span>{/if}
+					{#if achievementImg(a)}<img class="float png" src={achievementImg(a)} alt="" />{:else}<span class="px medal">★</span>{/if}
+					<span class="px" style="font-size: 13px; line-height: 1">{achievements[a].title}</span>
+				</button>
+			{/each}
+		{:else}
 		{#each items as a (a)}
 			<button class="pop ico item" aria-label={artifacts[a]} data-art={a} onclick={() => openArt(a)}>
 				{#if !ui.read.includes(a)}<span class="px new">NEW</span>{/if}
@@ -19,6 +39,7 @@
 				<span class="px" style="font-size: 13px; line-height: 1">{artifacts[a]}</span>
 			</button>
 		{/each}
+		{/if}
 		{#each { length: empty } as _, i (i)}
 			<div class="px slot">?</div>
 		{/each}
@@ -36,6 +57,41 @@
 <style>
 	.shelf {
 		overflow: hidden;
+	}
+	.tabs {
+		display: flex;
+		gap: 2px;
+		min-width: 0;
+	}
+	.tab {
+		background: transparent;
+		border: 0;
+		color: inherit;
+		font: inherit;
+		padding: 0 6px;
+		opacity: 0.55;
+		cursor: pointer;
+		position: relative;
+	}
+	.tab.on {
+		opacity: 1;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.tab:focus-visible {
+		outline: 1px solid currentColor;
+	}
+	.dot {
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-left: 5px;
+		vertical-align: middle;
+		background: var(--acc);
+	}
+	.medal {
+		font-size: 34px;
+		color: var(--acc);
 	}
 	.row {
 		flex: 1;

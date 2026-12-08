@@ -4,15 +4,19 @@
 	Стиль — docs/STYLE-PROMPT.md: чёрный экспонат, уголки видоискателя, номер объекта, моно-подписи.
 -->
 <script lang="ts">
-	import { artifactAbout, artifactImg, artifacts, fill, glyphs, texts } from '../data.ts';
+	import { achievementImg, achievements, artifactAbout, artifactImg, artifacts, fill, glyphs, texts } from '../data.ts';
 	import { isTapeArt, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 
 	let { id }: { id: string } = $props();
 
-	const about = $derived(artifactAbout[id]);
-	// номер экспоната — порядок находки на полке
-	const no = $derived(String(ui.arts.filter((a) => !isTapeArt(a)).indexOf(id) + 1).padStart(2, '0'));
+	// достижение (ach:<id>) смотрится в том же окне, но это другая категория — своя подпись и номер
+	const ach = $derived(id.startsWith('ach:') ? achievements[id.slice(4)] : null);
+	const name = $derived(ach ? ach.title : artifacts[id]);
+	const pic = $derived(ach ? achievementImg(id.slice(4)) : artifactImg(id));
+	const about = $derived(ach ? { text: ach.text, quip: ach.from } : artifactAbout[id]);
+	// номер экспоната — порядок находки на полке (у достижений — порядок получения)
+	const no = $derived(String((ach ? ui.achs.indexOf(id.slice(4)) : ui.arts.filter((a) => !isTapeArt(a)).indexOf(id)) + 1).padStart(2, '0'));
 	const close = () => (ui.art = null);
 	const onkey = (e: KeyboardEvent) => e.key === 'Escape' && close();
 	let closeBtn = $state<HTMLButtonElement>();
@@ -23,21 +27,21 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="fade overlay" onclick={(e) => e.target === e.currentTarget && close()}>
-	<div class="card view" role="dialog" aria-modal="true" aria-label={artifacts[id]} data-testid="artifact-view">
+	<div class="card view" role="dialog" aria-modal="true" aria-label={name} data-testid="artifact-view">
 		<div class="card-strip" style="padding-right: 0">
-			<span>OBJ.{no} — ARTIFACT.view</span>
+			<span>{ach ? 'ACH' : 'OBJ'}.{no} — {ach ? 'ACHIEVEMENT' : 'ARTIFACT'}.view</span>
 			<div style="flex: 1"></div>
 			<button class="px x" aria-label="close" bind:this={closeBtn} onclick={close}>×</button>
 		</div>
 		<div class="body">
 			<div class="glass">
 				<span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
-				{#if artifactImg(id)}<img class="float" src={artifactImg(id)} alt={artifacts[id]} />{:else}<Glyph d={glyphs[id]} size={120} color="var(--acc)" width={1} class="float" />{/if}
-				<span class="px tag">[obj.{no}]</span>
+				{#if pic}<img class="float" src={pic} alt={name} />{:else if ach}<span class="px badge">{name}</span>{:else}<Glyph d={glyphs[id]} size={120} color="var(--acc)" width={1} class="float" />{/if}
+				<span class="px tag">[{ach ? 'ach' : 'obj'}.{no}]</span>
 			</div>
 			<div class="text">
-				<div class="px name">{artifacts[id]}</div>
-				<p class="about">{about?.text ?? fill(texts.thoughts.artifact, { name: artifacts[id] })}</p>
+				<div class="px name">{name}</div>
+				<p class="about">{about?.text ?? fill(texts.thoughts.artifact, { name })}</p>
 				{#if about?.quip}<p class="px quip">&gt; {about.quip}</p>{/if}
 			</div>
 		</div>
@@ -125,6 +129,13 @@
 		right: 6px;
 		border-bottom-width: 1px;
 		border-right-width: 1px;
+	}
+	/* достижение без картинки — название в рамке */
+	.badge {
+		border: 1px solid var(--acc);
+		color: var(--acc);
+		padding: 10px 14px;
+		font-size: 26px;
 	}
 	.tag {
 		position: absolute;

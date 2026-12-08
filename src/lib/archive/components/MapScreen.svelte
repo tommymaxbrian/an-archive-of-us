@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { gtaMap, mapAspect, places, texts } from '../data.ts';
 	import { grant, toArchive } from '../state.svelte.ts';
+	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
 
 	type Kind = 'bar' | 'club' | 'trip';
 	const KIND: Record<Kind, { label: string; color: string; icon: string }> = {
@@ -24,6 +25,8 @@
 	let sel = $state<string | null>(null);
 	let waypoint = $state<string | null>(null);
 	let legend = $state(false);
+	// у бара dia noche есть своя 3D-игра (DIA NOCHE: LAST CALL)
+	let play = $state(false);
 	const cur = $derived(places.find((p) => p.id === sel));
 	// заглянула в место — может, там лежит артефакт (content/archive/artifacts.json → triggers)
 	$effect(() => {
@@ -202,11 +205,14 @@
 			<div class="ck" style="background: {k.color}">{k.label}</div>
 			<div class="cn">{cur.name}</div>
 			<div class="cb">
+				{#if cur.id === 'dia-noche'}<button class="gbtn" data-testid="play-dianoche" onclick={() => (play = true)}>▶ PLAY LAST CALL</button>{/if}
 				<button class="gbtn" onclick={() => (waypoint = waypoint === cur.id ? null : cur.id)}>{waypoint === cur.id ? 'REMOVE WAYPOINT' : 'SET WAYPOINT'}</button>
 				<button class="gbtn" aria-label="закрыть" onclick={() => (sel = null)}>✕</button>
 			</div>
 		</div>
 	{/if}
+
+	{#if play}<DiaNoche onexit={() => (play = false)} />{/if}
 
 	<div class="zoom">
 		<button class="gbtn" aria-label="приблизить" onclick={() => zoomBy(1.4)}>+</button>

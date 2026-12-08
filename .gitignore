@@ -53,3 +53,15 @@ content/cartoon/voice/
 
 # кольцо tausend seelen — шрифт Ledlight только для личного использования, не публиковать без лицензии (content/ring/tausend-seelen/HANDOFF.md)
 content/ring/
+
+# Барселона: сырые видео автора и рабочие/готовые рендеры клипа (личное, не публиковать)
+content/barcelona/
+video-edit/work/
+video-edit/out/
+video-edit/tools/
+
+# Игра THE MIND MAZE: фото-референс и музыка автора (не публикуются — авторские права, объём, личное);
+# музыка копируется при сборке скриптом scripts/mindmaze.mjs, без неё игра идёт в тишине
+content/loki/
+static/media/mind-maze/
+src/lib/games/mind-maze/music.generated.json

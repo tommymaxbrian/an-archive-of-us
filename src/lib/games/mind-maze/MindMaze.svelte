@@ -133,6 +133,7 @@
 			{/each}
 		</div>
 		<button class="act" aria-label="действие" onpointerdown={(e) => (e.preventDefault(), bridge.action())}>●</button>
+		<button class="act jmp" aria-label={T.ui.jump} onpointerdown={(e) => (e.preventDefault(), bridge.jump())}>⤒</button>
 	{/if}
 
 	<p class="sr" aria-live="polite">{mm.line}</p>
@@ -325,6 +326,14 @@
 		height: 76px;
 		border-radius: 50%;
 		font-size: 26px;
+	}
+	/* прыжок — левее и выше кнопки действия, под большой палец */
+	.act.jmp {
+		right: 108px;
+		bottom: 24px;
+		width: 64px;
+		height: 64px;
+		font-size: 24px;
 	}
 	@media (orientation: portrait) {
 		.mm.touch {

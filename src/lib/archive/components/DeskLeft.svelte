@@ -3,6 +3,13 @@
 	import { folderIds, folders, glyphs, icons, img, roomIcon } from '../data.ts';
 	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
+	import { link } from '#lib/utils/links.ts';
+
+	// ВРЕМЕННО (просьба автора 2026-12-08): ярлыки игр для быстрой проверки. Убрать перед финалом.
+	const devGames = [
+		{ id: 'dev-dianoche', href: '/dia-noche/', label: 'DIA NOCHE', mark: '🍺' },
+		{ id: 'dev-mindmaze', href: '/mind-maze/', label: 'MIND MAZE', mark: '🌀' }
+	];
 
 	const desk = $derived.by(() => {
 		const list = ui.unlocked.map((id, i) => {
@@ -39,6 +46,13 @@
 					<span class="px name">{roomIcon.label}</span>
 				</button>
 			{/if}
+			<!-- ВРЕМЕННО: быстрый вход в игры для автора, без прохождения карты. Убрать перед финалом. -->
+			{#each devGames as g (g.id)}
+				<a class="ico pop icon dev" data-icon={g.id} href={link(g.href)} data-sveltekit-reload>
+					<div class="ht thumb"><span class="px devmark">{g.mark}</span><span class="px tag">TEMP</span></div>
+					<span class="px name">{g.label}</span>
+				</a>
+			{/each}
 			{#each { length: desk.locks } as _, q (q)}
 				<button class="ico icon locked" onclick={lockedIconThought}>
 					<div class="ht thumb"><Glyph d={glyphs.lock} color="#555555" /></div>
@@ -99,6 +113,13 @@
 		border: 1px solid var(--line);
 		color: var(--text);
 		text-align: left;
+	}
+	.icon.dev {
+		text-decoration: none;
+		border-style: dashed;
+	}
+	.devmark {
+		font-size: 26px;
 	}
 	.icon.locked {
 		color: var(--dim);

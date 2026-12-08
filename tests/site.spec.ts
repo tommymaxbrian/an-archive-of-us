@@ -264,6 +264,14 @@ test.describe('Готовые страницы: панорама комнаты 
 			)
 			.not.toBe('100/100');
 
+		// THE MIND MAZE: картридж открывает игру на весь экран, «В АРХИВ» возвращает в плойку
+		await ps.getByRole('button', { name: '← GAMES' }).click();
+		await ps.locator('[data-game="mindmaze"]').click();
+		await expect(page.getByTestId('mindmaze')).toBeVisible();
+		await expect(page.getByTestId('mm-start')).toBeEnabled({ timeout: 15_000 });
+		await page.getByTestId('mindmaze').getByRole('button', { name: 'В АРХИВ' }).click();
+		await expect(page.getByTestId('mindmaze')).toHaveCount(0);
+
 		await ps.getByRole('button', { name: /ROOM/ }).first().click();
 		await expect(ps).toHaveCount(0);
 	});
@@ -721,5 +729,121 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 		await page.getByRole('button', { name: '✕ ВЫЙТИ' }).click();
 		await expect(page.getByTestId('dianoche')).toHaveCount(0);
 		await expect(page.getByTestId('place-card')).toBeVisible();
+	});
+});
+
+test.describe('Игра THE MIND MAZE', () => {
+	type MM = { G: { scene: string; act: number; hero: { x: number; z: number }; f: Record<string, unknown>; st: { I: number } }; fast: (on: boolean) => void; tp: (x: number, y: number) => void };
+	const mmArts = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v1') ?? '{}') as { arts?: string[]; achs?: string[] });
+
+	test('старт: вступление, героиня ходит, табличка, пауза с громкостью', async ({ page }) => {
+		test.setTimeout(90_000);
+		await page.goto('mind-maze/?mmtest');
+		const canvas = page.locator('canvas[data-scene="mindmaze"]');
+		await expect(canvas).toBeVisible();
+		await page.getByTestId('mm-start').click({ timeout: 15_000 });
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
+		await expect(canvas).toHaveAttribute('data-state', 'play', { timeout: 20_000 });
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.roam), { timeout: 20_000 }).toBe(true);
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(false));
+		// ходьба (стрелка вправо) двигает героиню; в стену не проходит
+		const x0 = await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.hero.x);
+		await canvas.focus();
+		await page.keyboard.down('ArrowRight');
+		await page.waitForTimeout(700);
+		await page.keyboard.up('ArrowRight');
+		expect(await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.hero.x)).toBeGreaterThan(x0);
+		// ПРОБЕЛ — прыжок (героиня отрывается от пола и приземляется)
+		await page.keyboard.press('Space');
+		await expect(canvas).toHaveAttribute('data-jump', '1');
+		await expect(canvas).toHaveAttribute('data-jump', '0', { timeout: 3000 });
+		// пауза: Esc → меню с громкостью музыки; «ПРОДОЛЖИТЬ» — обратно
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('mm-pause')).toBeVisible();
+		await expect(page.getByTestId('mm-pause').getByRole('slider').first()).toBeVisible();
+		await page.getByRole('button', { name: 'ПРОДОЛЖИТЬ' }).click();
+		await expect(page.getByTestId('mm-pause')).toHaveCount(0);
+	});
+
+	test('погоня: туман накрывает, но не убивает — нет game over, можно уйти', async ({ page }) => {
+		test.setTimeout(90_000);
+		await page.addInitScript(() => localStorage.setItem('aaou:mindmaze:v1', JSON.stringify({ act: 3, done: false })));
+		await page.goto('mind-maze/?mmtest');
+		await page.getByTestId('mm-continue').click({ timeout: 15_000 });
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.chase), { timeout: 30_000 }).toBe(true);
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(false));
+		const canvas = page.locator('canvas[data-scene="mindmaze"]');
+		// стоим — туман догоняет: экран темнеет
+		await expect.poll(async () => Number(await canvas.getAttribute('data-static')), { timeout: 20_000 }).toBeGreaterThan(0.5);
+		expect(await canvas.getAttribute('data-act')).toBe('3');
+		// выход к свету → поляна (ACT 04)
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.tp(118, 12.6));
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
+		await expect(canvas).toHaveAttribute('data-act', '4', { timeout: 30_000 });
+	});
+
+	test('финал: подарки (кассета, JOKER CONTROLLER), достижение TRICKSTER отдельно; повтор не дублирует', async ({ page }) => {
+		test.setTimeout(150_000);
+		await page.addInitScript(() => {
+			if (!sessionStorage.getItem('mm-seeded')) {
+				localStorage.setItem('aaou:mindmaze:v1', JSON.stringify({ act: 4, done: false }));
+				sessionStorage.setItem('mm-seeded', '1');
+			}
+		});
+		await page.goto('mind-maze/?mmtest');
+		await page.getByTestId('mm-continue').click({ timeout: 15_000 });
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.canTalk4), { timeout: 30_000 }).toBe(true);
+		// подойти к Локи и заговорить
+		await page.evaluate(() => {
+			const m = (window as unknown as { __mindmaze: MM & { G: { hero: { dir: string } } } }).__mindmaze;
+			m.tp(15.2, 7.4);
+			m.G.hero.dir = 'right';
+		});
+		await page.locator('canvas[data-scene="mindmaze"]').focus();
+		await page.keyboard.press('KeyE');
+		await expect(page.getByTestId('mm-done')).toBeVisible({ timeout: 60_000 });
+		const saved = await mmArts(page);
+		// артефакты: кассета (под радио) и готовый зелёный джойстик с полки; достижение — в своей коллекции
+		expect(saved.arts).toEqual(expect.arrayContaining(['tape_trickster', 'sticker']));
+		expect(saved.arts).not.toContain('trickster');
+		expect(saved.achs).toEqual(['trickster']);
+		expect(JSON.parse((await page.evaluate(() => localStorage.getItem('aaou:mindmaze:v1'))) ?? '{}').done).toBe(true);
+		// второе прохождение финала — без дублей
+		await page.evaluate(() => localStorage.setItem('aaou:mindmaze:v1', JSON.stringify({ act: 4, done: false })));
+		await page.reload();
+		await page.getByTestId('mm-continue').click({ timeout: 15_000 });
+		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.G.f.canTalk4), { timeout: 30_000 }).toBe(true);
+		await page.evaluate(() => {
+			const m = (window as unknown as { __mindmaze: MM & { G: { hero: { dir: string } } } }).__mindmaze;
+			m.tp(15.2, 7.4);
+			m.G.hero.dir = 'right';
+		});
+		await page.locator('canvas[data-scene="mindmaze"]').focus();
+		await page.keyboard.press('KeyE');
+		await expect(page.getByTestId('mm-done')).toBeVisible({ timeout: 60_000 });
+		const again = await mmArts(page);
+		expect(again.arts?.filter((a) => a === 'sticker')).toHaveLength(1);
+		expect(again.arts?.filter((a) => a === 'tape_trickster')).toHaveLength(1);
+		expect(again.achs).toEqual(['trickster']);
+		// после прохождения на титуле появляются «НАГРАДЫ»
+		await page.reload();
+		await page.getByTestId('mm-awards').click({ timeout: 15_000 });
+		await expect(page.getByTestId('mm-done')).toBeVisible();
+	});
+
+	test('архив: JOKER CONTROLLER на полке артефактов, TRICKSTER — на вкладке достижений', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('aaou:archive:v1', JSON.stringify({ arts: ['tape_trickster', 'sticker'], achs: ['trickster'] })));
+		await page.goto('./');
+		await page.getByTestId('enter').click();
+		const shelf = page.locator('.shelf');
+		await expect(shelf.locator('[data-art="sticker"]')).toHaveAttribute('aria-label', 'JOKER CONTROLLER');
+		await expect(shelf.locator('[data-art="tape_trickster"]')).toHaveCount(0); // кассета — под радио, не на полке
+		await expect(shelf.locator('[data-ach]')).toHaveCount(0); // категории не смешиваются
+		await page.getByTestId('shelf-ach').dispatchEvent('click');
+		await expect(shelf.locator('[data-ach="trickster"]')).toHaveAttribute('aria-label', 'TRICKSTER');
+		await expect(shelf.locator('[data-art]')).toHaveCount(0);
 	});
 });

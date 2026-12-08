@@ -1,5 +1,5 @@
 {
-	"$comment": "Артефакты полки. artifacts: ключ → название. Старые (shell, key, ticket…) рисуются глифом из glyphs.json, новые — PNG-иконкой из images (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине). Без события (capybara, sticker, tape_trickster, tape_retro) пока не выдаётся — условие придёт позже.",
+	"$comment": "Артефакты полки. artifacts: ключ → название. Старые (shell, key, ticket…) рисуются глифом из glyphs.json, новые — PNG-иконкой из images (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине), game:mind-maze:gifts (Локи вручил подарки в игре THE MIND MAZE). Достижения (TRICKSTER, АЛКАШ) — отдельно, в achievements.json. Без события (capybara, tape_retro) пока не выдаётся — условие придёт позже.",
 	"artifacts": {
 		"shell": "SEASHELL",
 		"key": "CAR KEY",
@@ -10,7 +10,7 @@
 		"wristband": "WRISTBAND",
 		"portrait": "PORTRAIT",
 		"skull": "SKULL W/ CIGARETTE",
-		"sticker": "JOYSTICK SKIN",
+		"sticker": "JOKER CONTROLLER",
 		"vape": "VAPE",
 		"capybara": "CAPYBARA",
 		"towel": "TOWEL",
@@ -62,8 +62,8 @@
 			"quip": ""
 		},
 		"sticker": {
-			"text": "[from loki — story later]",
-			"quip": ""
+			"text": "a gift from loki. a small reminder that rules can be rewritten.",
+			"quip": "in case someone tries to explain the rules to you again."
 		}
 	},
 	"tapes": {
@@ -97,6 +97,10 @@
 		],
 		"drive:barcelona": [
 			"panties"
+		],
+		"game:mind-maze:gifts": [
+			"tape_trickster",
+			"sticker"
 		]
 	}
 }

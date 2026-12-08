@@ -50,6 +50,18 @@
 				"title": "ROOM KOMBAT",
 				"sub": "файтинг · стрелки + мышь + E",
 				"hint": "← → — ХОДИТЬ · ↑ — ПРЫЖОК · ↓ — БЛОК · КЛИК — УДАР · E + КЛИК — УЛЬТА"
+			},
+			{
+				"id": "dianoche",
+				"title": "DIA NOCHE",
+				"sub": "last call · бар от первого лица",
+				"hint": "WASD · МЫШЬ · E — ДЕЙСТВИЕ · ESC — ПАУЗА"
+			},
+			{
+				"id": "mindmaze",
+				"title": "THE MIND MAZE",
+				"sub": "лабиринт разума · встреча с трикстером",
+				"hint": "WASD / СТРЕЛКИ · E — ДЕЙСТВИЕ · ESC — ПАУЗА"
 			}
 		],
 		"fighters": [

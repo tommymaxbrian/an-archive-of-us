@@ -2,7 +2,8 @@
  * THE MIND MAZE — общее состояние между интерфейсом (MindMaze.svelte) и движком (engines/mindmaze/).
  * Движок вписывает свои функции в bridge, кнопки интерфейса их вызывают.
  * Сохранение игры (до какого акта дошла, пройдена ли) — отдельный ключ localStorage;
- * награды в сам архив (кассета на радио, Джокер на полке) выдаёт событие game:mind-maze.
+ * награды в сам архив: подарки Локи (кассета → радио, зелёный джойстик JOKER CONTROLLER → полка) — событие
+ * game:mind-maze:gifts в момент вручения; достижение TRICKSTER (коллекция достижений) — game:mind-maze в конце.
  */
 import { browser } from '$app/env';
 import { grant, loadProgress, saveProgress } from '#lib/archive/state.svelte.ts';
@@ -52,14 +53,22 @@ export function checkpoint(n: number) {
 	store();
 }
 
-/** Игра пройдена: достижение + подарки в архив (кассета trickster in da haus и Джокер, content/archive/artifacts.json) */
+/** Выдать событие архива и сохранить (повторное прохождение ничего не дублирует — grant() это проверяет) */
+function award(event: string) {
+	// на отдельной странице /mind-maze/ архив не загружен — подгружаем прогресс, чтобы не затереть его
+	if (location.pathname.includes('mind-maze')) loadProgress();
+	grant(event);
+	saveProgress();
+}
+/** Локи вручил подарки: кассета trickster in da haus и зелёный джойстик (content/archive/artifacts.json) */
+export function gifts() {
+	award('game:mind-maze:gifts');
+}
+/** Игра пройдена: достижение TRICKSTER (content/archive/achievements.json) */
 export function finish() {
 	mm.save.done = true;
 	store();
-	// на отдельной странице /mind-maze/ архив не загружен — подгружаем прогресс, чтобы не затереть его
-	if (location.pathname.includes('mind-maze')) loadProgress();
-	grant('game:mind-maze');
-	saveProgress();
+	award('game:mind-maze');
 }
 
 /** Виртуальные кнопки (телефон) и вызовы движка */
@@ -69,6 +78,8 @@ export const bridge = {
 	start: (_act: number) => {},
 	/** кнопка «действие» (E / Enter / касание) */
 	action: () => {},
+	/** прыжок (ПРОБЕЛ / кнопка на телефоне) */
+	jump: () => {},
 	pause: () => {},
 	resume: () => {},
 	/** показать экран наград */

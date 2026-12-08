@@ -6,6 +6,8 @@
  */
 import { browser } from '$app/env';
 import {
+	achievements,
+	achievementTriggers,
 	again,
 	artifacts,
 	artifactTapes,
@@ -45,6 +47,8 @@ function fresh() {
 		unlocked: ['archive', 'thoughts', 'console', 'tape_port'],
 		seenIcons: [] as string[],
 		arts: [] as string[],
+		/** полученные достижения (content/archive/achievements.json) — отдельно от артефактов */
+		achs: [] as string[],
 		folders: [] as string[],
 		used: [] as string[],
 		pop: null as { id: number; text: string; choice: boolean } | null,
@@ -89,13 +93,16 @@ export const ui = $state(fresh());
 
 /* ---------- сохранение прогресса ---------- */
 const KEY = 'aaou:archive:v1';
-const SAVED = ['unlocked', 'seenIcons', 'arts', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard'] as const;
+const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard'] as const;
 
 export function loadProgress() {
 	if (!browser) return;
 	try {
 		const raw = localStorage.getItem(KEY);
 		if (raw) Object.assign(ui, pick(JSON.parse(raw)));
+		// THE MIND MAZE v1 давала свой рисунок «THE JOKER»; в v2 подарок — готовый артефакт sticker (JOKER CONTROLLER)
+		const j = ui.arts.indexOf('joker');
+		if (j >= 0) ui.arts.splice(j, 1, ...(ui.arts.includes('sticker') ? [] : ['sticker']));
 	} catch {
 		/* повреждённое сохранение — начинаем с чистого листа */
 	}
@@ -148,6 +155,18 @@ const add = (list: string[], v: string) => !list.includes(v) && list.push(v);
 /* ---------- артефакты за события (content/archive/artifacts.json → triggers) ---------- */
 /** Событие случилось (place:<id>, room:<метка>, story:<id>, drive:<куда>) — выдать его артефакты, если они ещё не найдены */
 export function grant(event: string) {
+	// достижения — своя коллекция; в уведомлении — с пометкой ach:
+	for (const a of achievementTriggers[event] ?? []) {
+		if (ui.achs.includes(a)) continue;
+		ui.achs.push(a);
+		sys('ACHIEVEMENT UNLOCKED: ' + achievements[a].title);
+		const key = 'ach:' + a;
+		ui.found.push(key);
+		setTimeout(() => {
+			const i = ui.found.indexOf(key);
+			if (i >= 0) ui.found.splice(i, 1);
+		}, 4800);
+	}
 	for (const a of artifactTriggers[event] ?? []) {
 		if (ui.arts.includes(a)) continue;
 		ui.arts.push(a);

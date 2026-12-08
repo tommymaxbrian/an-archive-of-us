@@ -6,6 +6,7 @@ import mediaJson from '#content/archive/media.json';
 import themesJson from '#content/archive/themes.json';
 import glyphsJson from '#content/archive/glyphs.json';
 import artifactsJson from '#content/archive/artifacts.json';
+import achievementsJson from '#content/archive/achievements.json';
 import foldersJson from '#content/archive/folders.json';
 import storiesJson from '#content/archive/stories.json';
 import pathsJson from '#content/archive/paths.json';
@@ -120,6 +121,16 @@ export const artifactAbout = artifactsJson.about as Record<string, { text: strin
 export const artifactTapes = artifactsJson.tapes as Record<string, string>;
 /** событие (place:…, room:…, story:…, drive:…) → какие артефакты оно даёт */
 export const artifactTriggers = artifactsJson.triggers as Record<string, string[]>;
+/** Достижения — отдельная коллекция (не артефакты): content/archive/achievements.json */
+export interface Achievement {
+	title: string;
+	text: string;
+	from: string;
+	img?: string;
+}
+export const achievements = achievementsJson.achievements as Record<string, Achievement>;
+export const achievementTriggers = achievementsJson.triggers as Record<string, string[]>;
+export const achievementImg = (id: string): string => (achievements[id]?.img ? media(achievements[id].img!) : '');
 export const folders = foldersJson.folders as Record<string, Folder>;
 export const folderIds = Object.keys(folders);
 export const stories = storiesJson.stories as Record<string, Story>;

@@ -4,7 +4,7 @@
 	уголки видоискателя, мелкий моно-текст. Список ui.found наполняет grant() в state.svelte.ts.
 -->
 <script lang="ts">
-	import { artifactImg, artifactTapes, artifacts, glyphs, texts } from '../data.ts';
+	import { achievementImg, achievements, artifactImg, artifactTapes, artifacts, glyphs, texts } from '../data.ts';
 	import { isTapeArt, ui } from '../state.svelte.ts';
 	import { media } from '#lib/utils/media.ts';
 	import Glyph from './Glyph.svelte';
@@ -16,10 +16,13 @@
 			<span class="corner tl"></span><span class="corner br"></span>
 			<div class="ic">
 				<!-- кассета — та же картинка, что на полочке под радио -->
-				{#if isTapeArt(a)}<img class="tape" src={media(texts.radio.cassette)} alt="" />{:else if artifactImg(a)}<img src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={36} color="var(--acc)" width={1} />{/if}
+				{#if a.startsWith('ach:')}<img src={achievementImg(a.slice(4))} alt="" />{:else if isTapeArt(a)}<img class="tape" src={media(texts.radio.cassette)} alt="" />{:else if artifactImg(a)}<img src={artifactImg(a)} alt="" />{:else}<Glyph d={glyphs[a]} size={36} color="var(--acc)" width={1} />{/if}
 			</div>
 			<div>
-				{#if isTapeArt(a)}
+				{#if a.startsWith('ach:')}
+					<div class="k">achievement unlocked → collection</div>
+					<div class="n px">{achievements[a.slice(4)].title}</div>
+				{:else if isTapeArt(a)}
 					<div class="k">new tape → radio</div>
 					<div class="n px">{artifactTapes[a]}</div>
 				{:else}

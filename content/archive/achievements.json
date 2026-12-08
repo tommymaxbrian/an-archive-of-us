@@ -1,0 +1,24 @@
+{
+	"$comment": "Достижения архива — отдельная категория (не артефакты, на полку не попадают). achievements: ключ → title (название), text (что за достижение, по-английски, как на полке), from (откуда), img (картинка, необязательно). triggers: событие → какие достижения оно даёт (то же событие, что у артефактов: grant() в state.svelte.ts). game:mind-maze — прошла THE MIND MAZE; game:dia-noche — концовка DIA NOCHE (игра пока не отправляет это событие — подключить в её финале).",
+	"achievements": {
+		"trickster": {
+			"title": "TRICKSTER",
+			"text": "rules are just suggestions.",
+			"from": "THE MIND MAZE",
+			"img": "media/achievements/trickster.svg"
+		},
+		"alkash": {
+			"title": "АЛКАШ",
+			"text": "congratulations. you are officially a problem.",
+			"from": "DIA NOCHE: LAST CALL"
+		}
+	},
+	"triggers": {
+		"game:mind-maze": [
+			"trickster"
+		],
+		"game:dia-noche": [
+			"alkash"
+		]
+	}
+}

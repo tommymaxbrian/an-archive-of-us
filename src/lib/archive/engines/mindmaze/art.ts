@@ -28,8 +28,8 @@ const H_HEAD_DOWN = [
 	'.khgsegssgesghk.',
 	'khhggggssgggghhk',
 	'khhsrssssssrshhk',
-	'khhsskwwwwksshhk',
-	'khhhsSkkkkSshhhk',
+	'khhsssssssssshhk',
+	'khhhsssSkSsshhhk',
 	'.khhhsssssshhhk.',
 	'.khhhkSssSkhhhk.'
 ];
@@ -58,8 +58,8 @@ const H_HEAD_SIDE = [
 	'.khhhhhhhgsesgk.',
 	'.khhhhhhhgggggsk',
 	'.khhhhhhhsssssk.',
-	'.khhhhhhhssskwk.',
-	'.khhhhhhhhsskk..',
+	'.khhhhhhhsssSsk.',
+	'.khhhhhhhhsssk..',
 	'.khhhhhhhhhsk...',
 	'..khhhhhhhkSk...'
 ];

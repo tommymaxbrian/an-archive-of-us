@@ -50,6 +50,10 @@
 `helpers.ts` (цикл кадров, клавиши только на холсте, WebGL-рендерер, уборка) · `pano.ts` (360°) · `drive.ts` (поездка к собору) · `club.ts` (клуб) · `console3d.ts` (модель приставки) · `heist.ts`, `neon.ts` (2D-игры на canvas).
 Каждый — функция `run(canvas, handle)`; всё, что она создаёт (слушатели, кадры, WebGL), регистрируется в `handle.cl` и убирается при закрытии экрана.
 
+**THE MIND MAZE** (D-028): движок `engines/mindmaze/` — `index.ts` (сцены актов как сценарии на игровых часах, диалоги, погоня, награды), `art.ts` (спрайты и портреты строками), `maps.ts` (карты прямоугольниками + слой препятствий для прыжка), `text.ts` (пиксельный текст из IBM Plex Mono). Экран и меню — `src/lib/games/mind-maze/MindMaze.svelte`, общее состояние и сохранение — `store.svelte.ts`, тексты — `content/games/mind-maze/texts.json`, музыка — `music.generated.json` (делает `scripts/mindmaze.mjs` из `content/loki/`). Страница `/mind-maze/`, картридж в плойке комнаты. Хук автотестов — `?mmtest` → `window.__mindmaze`. Подарки — событие `game:mind-maze:gifts` (артефакты), прохождение — `game:mind-maze` (достижение TRICKSTER).
+
+**Достижения** (D-029): отдельная от артефактов коллекция — `content/archive/achievements.json` (описания и события), `ui.achs` в `state.svelte.ts` (выдаёт тот же `grant(event)`), вкладка ACHIEVEMENTS в `Shelf.svelte`, просмотр — `ArtifactView.svelte` (id `ach:<ключ>`), значки — `static/media/achievements/`.
+
 ## Дерево файлов
 
 ```

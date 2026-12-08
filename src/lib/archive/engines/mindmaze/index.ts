@@ -13,12 +13,13 @@
  */
 import T from '#content/games/mind-maze/texts.json';
 import MUSIC from '#lib/games/mind-maze/music.generated.json';
-import { bridge, checkpoint, finish, mm } from '#lib/games/mind-maze/store.svelte.ts';
+import { bridge, checkpoint, finish, gifts, mm } from '#lib/games/mind-maze/store.svelte.ts';
 import { audio, audioState } from '#lib/audio/audio.svelte.ts';
 import { prefersReducedMotion } from '#lib/storage/settings.svelte.ts';
 import { keys, loop, type EngineHandle } from '../helpers.ts';
 import { art, type Dir } from './art.ts';
-import { CHASE, MAZE, MEADOW, PAL, TILE, drawTree, hash, isSolid, renderMaze, renderMeadow, type GameMap, type Rect } from './maps.ts';
+import { CHASE, MAZE, MEADOW, PAL, TILE, drawTree, hash, hazAt, isSolid, renderMaze, renderMeadow, type GameMap, type Rect } from './maps.ts';
+import { media } from '#lib/utils/media.ts';
 import { box, drawCenter, drawLines, loadFont, textImg, wrap } from './text.ts';
 
 const W = 320;
@@ -37,6 +38,8 @@ interface Step {
 interface Actor {
 	x: number;
 	y: number;
+	/** высота над полом в прыжке (пиксели) */
+	z: number;
 	dir: Dir;
 	walk: number;
 	moving: boolean;
@@ -72,7 +75,7 @@ interface Part {
 	col: string;
 }
 interface Flying {
-	img: HTMLCanvasElement;
+	img: HTMLCanvasElement | HTMLImageElement;
 	x0: number;
 	y0: number;
 	x1: number;
@@ -82,7 +85,16 @@ interface Flying {
 	show: number;
 }
 
-const actor = (x: number, y: number, dir: Dir = 'down', vis = 1): Actor => ({ x: x * TILE, y: y * TILE, dir, walk: 0, moving: false, vis, gesture: 0, dip: 0 });
+const actor = (x: number, y: number, dir: Dir = 'down', vis = 1): Actor => ({ x: x * TILE, y: y * TILE, z: 0, dir, walk: 0, moving: false, vis, gesture: 0, dip: 0 });
+
+/** Скорость ходьбы (пикс/с): v2 — на ~17% быстрее; в погоне — бег */
+const WALK = 68;
+const RUN = 80;
+/** Прыжок: длительность (с) и высота (пикс) */
+const JUMP_T = 0.5;
+const JUMP_H = 11;
+/** Музыка актов (номер файла из content/loki): ACT 03 — трек 04, ACT 04 — трек 03 (ТЗ v2) */
+const TRACK = { 1: 1, 2: 2, 3: 4, 4: 3 } as const;
 
 export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 	canvas.width = W * S;
@@ -98,6 +110,13 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 	const A = art();
 	const calm = prefersReducedMotion();
 	const words = ['ОПЯТЬ', 'А ЕСЛИ', 'ПОЧЕМУ', 'НЕ ТАК', 'ПОТОМ', 'ЗАЧЕМ', 'ВСЕГДА', 'НИКОГДА'];
+	// подарки — готовые картинки артефактов архива (не перерисовываем): кассета и зелёный джойстик Joker
+	const pic = (src: string) => {
+		const im = new Image();
+		im.src = media(src);
+		return im;
+	};
+	const GIFT = { tape: pic('media/artifacts/tape_trickster.png'), joker: pic('media/artifacts/sticker.png') };
 
 	/* ---------------- состояние ---------------- */
 	const G = {
@@ -116,6 +135,19 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		hero: actor(MAZE.start.x, MAZE.start.y, 'right'),
 		loki: actor(MAZE.loki.x, MAZE.loki.y, 'up', 0),
 		freeze: true,
+		/** прыжок героини: t — сколько прошло, air — в воздухе; safe — последняя точка на твёрдом полу */
+		jump: { t: 0, air: false, extra: 0 },
+		safe: { x: 0, y: 0 },
+		/** камера смотрит не на героиню, а на точку (встреча с Локи) */
+		focus: null as { x: number; y: number } | null,
+		/** «пространство плывёт» после открытия двери (0..1) */
+		warp: 0,
+		/** окно «ПОЛУЧЕНЫ АРТЕФАКТЫ»: ждёт нажатия */
+		popup: null as { t: number; res: () => void } | null,
+		/** бабочки на поляне */
+		flies: [] as { x: number; y: number; ph: number; c: string }[],
+		/** сколько секунд прошло с последней мысли героини */
+		sinceThought: 0,
 		cam: { x: 0, y: 0 },
 		/** плавная камера (дробная); cam — она же, округлённая до пикселя */
 		camF: { x: 0, y: 0 },
@@ -181,6 +213,16 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		cur = 0;
 		audio.stopMusic(ms);
 	}
+	/** Сменить трек без наложения: текущий плавно затихает, затем входит новый (по игровым часам) */
+	async function switchTrack(n: number, outMs = 1400, inMs = 1800) {
+		const t = MUSIC.tracks[n - 1];
+		if (!t || (cur === n && audioState.currentTrack?.id === t.id)) return;
+		if (cur) {
+			stopTrack(outMs);
+			await wait((outMs / 1000) * 0.85);
+		}
+		playTrack(n, inMs);
+	}
 
 	/* ---------------- диалоги ---------------- */
 	const blip: Record<Who, 'mmLoki' | 'mmHero' | 'mmText'> = { loki: 'mmLoki', hero: 'mmHero', none: 'mmText' };
@@ -235,7 +277,10 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.thought = { lines: wrap(text, 540, 16), n: 0, age: 0, life: 0 };
 		G.thoughtsShown++;
 		G.idle = 0;
+		G.sinceThought = 0;
 	}
+	/** сколько мысль висит после того, как напечаталась (медленное чтение ≈ 15 знаков/с) */
+	const thoughtLife = (full: number) => 3.2 + full * 0.065;
 	function updateDlg(d: Dlg, dt: number) {
 		d.age += dt;
 		if (d.n < d.full) {
@@ -259,10 +304,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 					}
 				}
 			}
-		} else if (d.bark) {
-			d.life += dt;
-			if (d.life > 1.3 + d.full * 0.03 || G.fast) close(d);
-		} else if (G.fast && d.age > 0.02) close(d);
+		} else if (G.fast && d.age > 0.02) close(d); // только в автотесте; игроку — по нажатию
 	}
 	function close(d: Dlg) {
 		if (G.dlg === d) G.dlg = null;
@@ -290,7 +332,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			await wait(0.06);
 		}
 	}
-	async function gift(img: HTMLCanvasElement) {
+	/** Локи протягивает предмет — он перелетает к героине (картинка артефакта, уменьшенная до «игрового» размера) */
+	async function gift(img: HTMLImageElement) {
 		const l = L();
 		const hh = hero();
 		L().gesture = 1.6;
@@ -317,7 +360,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			const x0 = l.x / TILE;
 			const y0 = l.y / TILE;
 			void (async () => {
-				await walkTo(l, x0 - 2, y0, 34);
+				await walkTo(l, x0 - 2, y0 + 0.6, 34);
 				await walkTo(l, x0, y0, 34);
 				faceTo(l, hero());
 			})();
@@ -326,21 +369,22 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			L().gesture = 1.8;
 		},
 		lokiToSign: async () => {
+			// табличка с правилами висит у главной двери
 			await walkTo(L(), MAZE.lokiSign.x, MAZE.lokiSign.y, 44);
-			face(L(), 'left');
+			face(L(), 'up');
 			face(hero(), 'up');
-			await wait(0.5);
+			await wait(0.6);
 			faceTo(L(), hero());
 		},
 		lokiToDoor: async () => {
 			const l = L();
 			const hh = hero();
-			const a = walkPath(l, MAZE.lokiPath, 52);
-			await wait(0.7);
-			await walkPath(hh, MAZE.heroPath, 54);
+			const a = walkPath(l, MAZE.lokiPath, 46);
+			await wait(0.5);
+			await walkPath(hh, MAZE.heroPath, 50);
 			await a;
-			face(l, 'left');
-			face(hh, 'right');
+			face(l, 'right');
+			face(hh, 'up');
 			await wait(0.3);
 		},
 		openDoor: async () => {
@@ -349,7 +393,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			l.gesture = 2.2;
 			await wait(0.6);
 			void audio.sfx('mmDoor');
-			stopTrack(350); // музыка «обрывается» — акцент
+			stopTrack(350); // музыка второго акта обрывается — акцент
 			G.shake = calm ? 0 : 0.8;
 			for (let i = 0; i <= 20; i++) {
 				G.door.open = i / 20;
@@ -361,17 +405,23 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			G.fadeTo = 0;
 			G.fadeV = 0.9;
 			G.door.light = 1;
-			// лабиринт перекрашивается волной от двери: правила нарушены — мир меняется
+			// лабиринт перекрашивается волной от двери и «плывёт»: правила нарушены — пространство меняется
 			G.img2 = renderMaze(G.map, PAL.p3);
 			G.blendMode = 'ripple';
-			G.ripple = { x: (MAZE.door.x + 1) * TILE, y: (MAZE.door.y + 1) * TILE };
+			G.ripple = { x: (MAZE.door.x + 1) * TILE, y: MAZE.door.y * TILE };
 			G.blend = 0;
 			G.blendV = 0.38;
-			playTrack(3, 2600);
+			G.warp = calm ? 0 : 1;
+			for (let i = 0; i < 40; i++) {
+				const a = Math.PI * (0.15 + Math.random() * 0.7);
+				const v = 20 + Math.random() * 50;
+				G.parts.push({ x: (MAZE.door.x + 1) * TILE, y: MAZE.door.y * TILE + 8, vx: Math.cos(a) * v * (Math.random() < 0.5 ? -1 : 1), vy: Math.sin(a) * v, life: 1.2 + Math.random() * 1.6, col: Math.random() < 0.6 ? '#ffd84a' : '#fff6d8' });
+			}
+			playTrack(TRACK[3], 2600); // музыка погони начинается вместе с новым пространством
 			await wait(2.8);
-			face(hero(), 'up');
-			await walkTo(l, 43.4, 4.9, 40);
+			await walkTo(l, MAZE.lokiAside.x, MAZE.lokiAside.y, 40);
 			faceTo(l, hero());
+			face(hero(), 'left');
 			await wait(0.6);
 		},
 		lokiArrive: async () => {
@@ -401,8 +451,17 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			faceTo(L(), hero());
 			await wait(0.5);
 		},
-		giftTape: () => gift(A.tape),
-		giftJoker: () => gift(A.joker),
+		giftTape: () => gift(GIFT.tape),
+		giftJoker: () => gift(GIFT.joker),
+		/** окно «ПОЛУЧЕНЫ АРТЕФАКТЫ»; предметы сразу ложатся в архив (без повторов при новом прохождении) */
+		giftsPopup: async () => {
+			gifts();
+			void audio.sfx('mmUnlock');
+			await new Promise<void>((res) => {
+				const ep = G.epoch;
+				G.popup = { t: 0, res: () => G.epoch === ep && res() };
+			});
+		},
 		lokiStepBack: async () => {
 			const l = L();
 			await walkTo(l, l.x / TILE + 1.6, l.y / TILE + 0.3, 30);
@@ -438,6 +497,9 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.st.on = false;
 		G.st.I = 0;
 		G.st.fog = 0;
+		G.flies = [];
+		if (kind === 'meadow')
+			for (let i = 0; i < 6; i++) G.flies.push({ x: (6 + Math.random() * 20) * TILE, y: (8 + Math.random() * 11) * TILE, ph: Math.random() * 9, c: ['#fff6d8', '#ffd84a', '#b9a2ff'][i % 3] });
 	}
 
 	/** Полный сброс перед актом: старые сценарии «засыпают» */
@@ -454,6 +516,10 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.intro = [];
 		G.parts = [];
 		G.fly = null;
+		G.popup = null;
+		G.focus = null;
+		G.warp = 0;
+		G.jump = { t: 0, air: false, extra: 0 };
 		G.f = {};
 		G.end = [];
 		G.freeze = true;
@@ -462,6 +528,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.fadeCol = '#000';
 		G.st = { on: false, f: -5, v: 0, I: 0, dist: null, duck: 1, words: [], shades: [], spawn: 0, fog: 0 };
 		G.thoughtsShown = 0;
+		G.sinceThought = 0;
 		G.idle = 0;
 		audio.duck(1, 200);
 		mm.hint = false;
@@ -478,6 +545,11 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		return wait(sec);
 	}
 	const card = (i: number) => (G.card = { text: T.acts[i - 1], t: 0 });
+	/** героиню поставить на место (и запомнить его как «твёрдый пол») */
+	function place(x: number, y: number, dir: Dir) {
+		G.hero = actor(x, y, dir);
+		G.safe = { x: G.hero.x, y: G.hero.y };
+	}
 
 	/* ================= ACT 01. THE SPIRAL ================= */
 	async function act1() {
@@ -485,8 +557,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.act = 1;
 		G.scene = 'intro';
 		setMap('maze', 'p1');
-		G.hero = actor(MAZE.start.x, MAZE.start.y, 'right');
-		G.loki = actor(MAZE.loki.x, MAZE.loki.y, 'up', 0);
+		place(MAZE.start.x, MAZE.start.y, 'right');
+		G.loki = actor(MAZE.loki.x, MAZE.loki.y, 'up', 1); // Локи уже в последней комнате, читает правила у двери
 		G.fade = 1;
 		G.fadeTo = 1;
 		await wait(0.9);
@@ -502,14 +574,14 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.intro = [];
 		G.introA = 1;
 		G.scene = 'play';
-		playTrack(1, 2500);
+		playTrack(TRACK[1], 2500);
 		fadeIn(2.4);
 		card(1);
 		await wait(3.2); // героиня стоит несколько секунд
 		G.freeze = false;
 		G.f.roam = true;
 		mm.hint = true;
-		void wait(8).then(() => (mm.hint = false));
+		void wait(10).then(() => (mm.hint = false));
 	}
 
 	/** проверки свободной прогулки ACT 01 (каждый кадр) */
@@ -517,36 +589,40 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		const hh = G.hero;
 		const tx = Math.floor(hh.x / TILE);
 		const ty = Math.floor((hh.y - 2) / TILE);
-		// мысли в отдельных местах (и иногда — просто от долгой ходьбы)
-		if (!G.thought && !G.f.met) {
-			G.idle += dt;
+		// мысли — редко и в разных комнатах: по одной на комнату, не чаще раза в 20 с;
+		// если долго ничего не происходит (50 с) — одна мысль и в коридоре
+		G.sinceThought += dt;
+		if (!G.thought && !G.f.met && G.thoughtsShown < T.act1.thoughts.length) {
 			const idx = MAZE.thoughts.findIndex((z, i) => !G.f['tz' + i] && inRect(z, tx, ty));
-			if (idx >= 0) G.f['tz' + idx] = true;
-			if ((idx >= 0 || G.idle > 24) && G.thoughtsShown < T.act1.thoughts.length) think(T.act1.thoughts[G.thoughtsShown]);
+			if ((idx >= 0 && G.sinceThought > 20) || G.sinceThought > 50) {
+				if (idx >= 0) G.f['tz' + idx] = true;
+				think(T.act1.thoughts[G.thoughtsShown]);
+			}
 		}
-		// Локи появляется у таблички, когда героиня уже упёрлась в закрытую дверь
-		if (G.f.doorTried && !G.f.lokiHere) {
-			const inRoom = inRect(MAZE.room, tx, ty);
-			G.f.lokiHere = true;
-			G.loki = actor(MAZE.loki.x, MAZE.loki.y, 'up', inRoom ? 0 : 1);
-			if (inRoom) void appear(G.loki);
-		}
-		if (G.f.lokiHere && !G.f.met && inRect(MAZE.room, tx, ty) && !G.dlg) {
+		// последняя комната: у главной двери — Локи
+		if (!G.f.met && inRect(MAZE.room, tx, ty) && !G.dlg && !G.jump.air) {
 			G.f.met = true;
 			void meetLoki();
 		}
 	}
+	/** Встреча: музыка второго акта начинается сразу, камера берёт обоих в кадр, затем разговор */
 	async function meetLoki() {
 		const ep = G.epoch;
 		G.freeze = true;
 		G.hero.moving = false;
+		G.thought = null;
+		checkpoint(2);
+		void switchTrack(TRACK[2], 1600, 1800); // первый трек затихает, второй входит — без наложения
+		G.focus = { x: (G.hero.x + G.loki.x) / 2, y: (G.hero.y + G.loki.y) / 2 };
 		faceTo(G.hero, G.loki);
-		stopTrack(4500); // музыка первого акта постепенно затихает
-		await wait(1.4);
+		await wait(0.8);
+		await walkTo(G.hero, MAZE.hero.x, MAZE.hero.y, 46);
+		face(G.hero, 'up');
+		G.focus = { x: (MAZE.hero.x * TILE + G.loki.x) / 2, y: (MAZE.hero.y * TILE + G.loki.y) / 2 };
 		if (G.epoch !== ep) return;
 		await runScript(T.act1.loki as Step[]);
-		G.freeze = false;
-		G.f.canTalk = true;
+		if (G.epoch !== ep) return;
+		await act2(false);
 	}
 
 	/* ================= ACT 02. THE TRICKSTER ================= */
@@ -554,16 +630,16 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		if (fresh) {
 			reset();
 			setMap('maze', 'p1');
-			G.hero = actor(MAZE.hero.x, MAZE.hero.y, 'up');
+			place(MAZE.hero.x, MAZE.hero.y, 'up');
 			G.loki = actor(MAZE.loki.x, MAZE.loki.y, 'up');
+			G.focus = { x: (G.hero.x + G.loki.x) / 2, y: (G.hero.y + G.loki.y) / 2 };
 			G.fade = 1;
 			fadeIn(1.4);
-		} else {
-			G.freeze = true;
-			G.f.canTalk = false;
-			G.f.roam = false;
-			G.thought = null;
+			playTrack(TRACK[2], 1800);
 		}
+		G.freeze = true;
+		G.f.roam = false;
+		G.thought = null;
 		G.act = 2;
 		G.scene = 'play';
 		checkpoint(2);
@@ -572,16 +648,11 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.blendMode = 'fade';
 		G.blend = 0;
 		G.blendV = 0.4;
-		playTrack(2, 500);
 		card(2);
-		if (!fresh) {
-			await walkTo(G.hero, MAZE.hero.x, MAZE.hero.y, 50);
-			face(G.hero, 'up');
-		}
 		await wait(1.2);
 		await runScript(T.act2 as Step[]);
 		// героиня проходит в открытую дверь
-		await walkTo(G.hero, MAZE.door.x + 1, MAZE.door.y + 1.3, 46);
+		await walkTo(G.hero, MAZE.door.x + 1, MAZE.door.y + 1.2, 46);
 		G.hero.vis = 0.0;
 		await fadeOut(1.1, '#fff6d8');
 		void act3(false);
@@ -617,13 +688,13 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.scene = 'play';
 		checkpoint(3);
 		setMap('chase', 'p3');
-		G.hero = actor(CHASE.start.x, CHASE.start.y, 'up');
+		place(CHASE.start.x, CHASE.start.y, 'up');
 		G.loki = actor(CHASE.lokiStart.x, CHASE.lokiStart.y, 'up');
 		G.st.dist = bfs(G.map, CHASE.origin.x, CHASE.origin.y);
 		G.fadeCol = fresh ? '#000' : '#fff6d8';
 		G.fade = 1;
 		fadeIn(1.6);
-		playTrack(3, fresh ? 1800 : 2600);
+		playTrack(TRACK[3], fresh ? 1800 : 2600);
 		card(3);
 		await wait(2.2);
 		// из двери за спиной выползает The Static
@@ -643,6 +714,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.f.chase = true;
 		G.f.chaseT = 0;
 		bark(T.act3.run as Step[]);
+		mm.hint = true; // напомнить про прыжок
+		void wait(7).then(() => (mm.hint = false));
 	}
 	function chase(dt: number) {
 		const st = G.st;
@@ -653,19 +726,27 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		const dP = st.dist ? Math.max(0, st.dist[ty * m.w + tx]) : 99;
 		const gap = dP - st.f;
 		G.f.chaseT = (G.f.chaseT as number) + dt;
-		// скорость фронта «резинкой»: отстала — догоняет, накрыл — почти стоит, чтобы можно было вырваться
-		st.v = st.I > 0.3 ? 1.3 : gap > 10 ? 6.5 : gap > 6 ? 4.6 : 3.5;
-		if (gap < 2.2 && (G.f.chaseT as number) > 6 && !G.f.close) {
+		const calmZone = CHASE.safe.some((q) => inRect(q, tx, ty));
+		// скорость фронта «резинкой»: отстала — догоняет, накрыл — почти стоит, чтобы можно было вырваться.
+		// Чем дальше — тем настойчивее (нарастающая динамика); у ламп — передышка; пока висит реплика — медленнее.
+		const press = 1 + Math.min(0.35, dP / 1100);
+		let v = st.I > 0.3 ? 1.3 : gap > 12 ? 6.8 : gap > 6 ? 4.6 * press : 3.4 * press;
+		if (calmZone) v = Math.min(v, gap > 8 ? 3 : 0.6);
+		if (G.bark && G.bark.n >= G.bark.full) v *= 0.6;
+		st.v = v;
+		G.f.calm = calmZone;
+		if (gap < 2.2 && (G.f.chaseT as number) > 8 && !G.f.close) {
 			G.f.close = true;
 			bark(T.act3.close as Step[]);
 		}
 		if (!G.f.left && inRect(CHASE.zoneLeft, tx, ty)) {
 			G.f.left = true;
 			G.loki = actor(CHASE.lokiFork.x, CHASE.lokiFork.y, 'down', 0);
-			void appear(G.loki).then(() => (G.loki.gesture = 2.5));
+			void appear(G.loki).then(() => (G.loki.gesture = 3.5));
 			bark(T.act3.left as Step[]);
 		}
-		if (G.f.left && !G.f.leftGone && G.loki.vis > 0.9 && (Math.hypot(hh.x - G.loki.x, hh.y - G.loki.y) < 40 || tx > 40)) {
+		// Локи у развилки исчезает, когда героиня ушла дальше (в любую сторону)
+		if (G.f.left && !G.f.leftGone && G.loki.vis > 0.9 && (ty < CHASE.rooms.fork.y - 2 || tx > CHASE.rooms.fork.x + CHASE.rooms.fork.w + 1)) {
 			G.f.leftGone = true;
 			void vanish(G.loki);
 		}
@@ -689,21 +770,26 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		}
 	}
 	async function toMeadow() {
+		const ep = G.epoch;
 		G.freeze = true;
 		G.f.chase = false;
+		G.st.v = 0;
 		const hh = G.hero;
-		void walkTo(hh, hh.x / TILE + 3, hh.y / TILE, 70);
+		void walkTo(hh, hh.x / TILE + 2.5, hh.y / TILE, 70);
+		// реплики не обрываются: сначала дочитать всё, что Локи успел сказать
+		while ((G.bark || G.barkQ.length || G.barking) && G.epoch === ep) await wait(0.1);
+		if (G.epoch !== ep) return;
 		await fadeOut(0.9, '#fff6d8');
 		reset();
 		G.act = 3;
 		setMap('meadow');
-		G.hero = actor(MEADOW.start.x, MEADOW.start.y, 'right');
+		place(MEADOW.start.x, MEADOW.start.y, 'right');
 		G.loki = actor(0, 0, 'right', 0);
 		G.st.fog = 1; // туман остановился у входа и тает
 		G.fadeCol = '#fff6d8';
 		G.fade = 1;
 		fadeIn(1.4);
-		stopTrack(2800); // музыка заканчивается
+		stopTrack(2800); // музыка погони заканчивается
 		await walkTo(G.hero, 4.2, 13.6, 64);
 		face(G.hero, 'right');
 		await wait(0.8);
@@ -719,7 +805,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		if (fresh) {
 			reset();
 			setMap('meadow');
-			G.hero = actor(4.2, 13.6, 'right');
+			place(4.2, 13.6, 'right');
 			G.loki = actor(MEADOW.lokiOut.x, MEADOW.lokiOut.y, 'right');
 			G.fade = 1;
 			fadeIn(1.4);
@@ -727,14 +813,16 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.act = 4;
 		G.scene = 'play';
 		checkpoint(4);
-		playTrack(4, 2400);
+		playTrack(TRACK[4], 2400);
 		card(4);
 		await wait(1.2);
 		await walkTo(G.loki, MEADOW.loki.x, MEADOW.loki.y, 34);
 		face(G.loki, 'up');
+		// поляну можно спокойно обойти: Локи ждёт у обрыва, разговор — когда подойдёшь (E)
 		G.freeze = false;
 		G.f.canTalk4 = true;
-		G.f.wait4 = 0;
+		mm.hint = true;
+		void wait(6).then(() => (mm.hint = false));
 	}
 	async function talk4() {
 		G.f.canTalk4 = false;
@@ -748,7 +836,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		await ending();
 	}
 
-	/* ================= финал и награды ================= */
+	/* ================= финал и достижение ================= */
 	async function ending() {
 		G.scene = 'end';
 		await fadeOut(2.6);
@@ -759,7 +847,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.end.push({ text: T.end[1], n: 0 });
 		await wait(3.2);
 		G.end = [];
-		finish(); // кассета → радио, Джокер → полка (событие game:mind-maze)
+		finish(); // достижение TRICKSTER → коллекция достижений архива (подарки уже на полке)
 		audio.duck(1, 2000);
 		G.scene = 'awards';
 		G.awardT = 0;
@@ -787,9 +875,10 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		const py = hh.y - 3 + v[1] * 11;
 		const tx = Math.floor(px / TILE);
 		const ty = Math.floor(py / TILE);
-		if (G.loki.vis > 0.9 && Math.hypot(hh.x - G.loki.x, hh.y - G.loki.y) < 30 && (G.f.canTalk || G.f.canTalk4)) return 'loki';
+		if (G.loki.vis > 0.9 && Math.hypot(hh.x - G.loki.x, hh.y - G.loki.y) < 30 && G.f.canTalk4) return 'loki';
 		if (G.map.kind !== 'maze' || G.act > 2) return null;
 		if (Math.abs(px - (MAZE.sign.x + 0.5) * TILE) < 16 && Math.abs(py - (MAZE.sign.y + 0.6) * TILE) < 24) return 'sign';
+		if (ty === MAZE.plaque.y && tx === MAZE.plaque.x) return 'sign';
 		if (ty === MAZE.door.y && (tx === MAZE.door.x || tx === MAZE.door.x + 1)) return 'door';
 		const w = MAZE.walls.find((q) => q.x === tx && q.y === ty);
 		return w ? 'wall:' + w.key : null;
@@ -798,8 +887,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.freeze = true;
 		G.hero.moving = false;
 		if (what === 'loki') {
-			if (G.f.canTalk) void act2(false);
-			else if (G.f.canTalk4) void talk4();
+			if (G.f.canTalk4) void talk4();
 			return;
 		}
 		if (what === 'sign') {
@@ -808,15 +896,24 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		} else if (what === 'door') {
 			void audio.sfx('deny');
 			for (const p of T.act1.door) await say({ n: p });
-			G.f.doorTried = true;
 		} else if (what.startsWith('wall:')) {
 			const key = what.slice(5) as keyof typeof T.act1.walls;
 			await say({ n: T.act1.walls[key] });
 		}
 		G.freeze = false;
 	}
+	/** E / Enter / касание: листать реплики, закрыть окно подарков, посмотреть, заговорить */
 	function action() {
 		if (G.paused) return;
+		if (G.popup) {
+			if (G.popup.t > (G.fast ? 0.04 : 0.6)) {
+				void audio.sfx('mmText');
+				const p = G.popup;
+				G.popup = null;
+				p.res();
+			}
+			return;
+		}
 		const d = G.dlg ?? G.bark;
 		if (d) {
 			if (d.n < d.full) {
@@ -832,9 +929,21 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		const what = facing();
 		if (what) void interact(what);
 	}
+	/** ПРОБЕЛ: в разговоре — листать (как Enter); на ходу — прыжок (реплики погони листаются E/Enter) */
+	function space() {
+		if (G.paused) return;
+		if (G.popup || G.dlg || G.scene !== 'play' || G.freeze) return action();
+		jump();
+	}
+	function jump() {
+		if (G.jump.air || G.freeze || G.dlg || G.scene !== 'play') return;
+		G.jump = { t: 0, air: true, extra: 0 };
+		void audio.sfx('mmJump');
+	}
 
 	/* ---------------- движение героини, столкновения ---------------- */
-	function blocked(x: number, y: number) {
+	/** стены всегда; препятствия (трещины, лужи, ящики, камни) — только когда героиня на земле */
+	function blocked(x: number, y: number, air = false) {
 		const x0 = x - 5;
 		const x1 = x + 5;
 		const y0 = y - 6;
@@ -844,27 +953,65 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			[x1, y0],
 			[x0, y1],
 			[x1, y1]
-		])
-			if (isSolid(G.map, Math.floor(cx / TILE), Math.floor(cy / TILE))) return true;
+		]) {
+			const tx = Math.floor(cx / TILE);
+			const ty = Math.floor(cy / TILE);
+			if (isSolid(G.map, tx, ty)) return true;
+			if (!air && hazAt(G.map, tx, ty)) return true;
+		}
 		return G.blockers.some((b) => x1 > b.x && x0 < b.x + b.w && y1 > b.y && y0 < b.y + b.h);
 	}
+	const onHaz = (x: number, y: number) => {
+		for (const [cx, cy] of [
+			[x - 5, y - 6],
+			[x + 5, y - 6],
+			[x - 5, y - 1],
+			[x + 5, y - 1]
+		])
+			if (hazAt(G.map, Math.floor(cx / TILE), Math.floor(cy / TILE))) return true;
+		return false;
+	};
 	function moveHero(dt: number) {
 		const hh = G.hero;
+		const J = G.jump;
 		let dx = 0;
 		let dy = 0;
 		if (k.KeyA || k.ArrowLeft || bridge.vk.left) dx -= 1;
 		if (k.KeyD || k.ArrowRight || bridge.vk.right) dx += 1;
 		if (k.KeyW || k.ArrowUp || bridge.vk.up) dy -= 1;
 		if (k.KeyS || k.ArrowDown || bridge.vk.down) dy += 1;
-		hh.moving = dx !== 0 || dy !== 0;
-		if (!hh.moving) return;
+		const keysOn = dx !== 0 || dy !== 0;
+		// в прыжке без стрелок — летим туда, куда смотрим (можно прыгать с места)
+		if (J.air && !keysOn) {
+			const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[hh.dir];
+			dx = v[0];
+			dy = v[1];
+		}
+		hh.moving = keysOn && !J.air;
+		if (J.air) {
+			J.t += dt;
+			hh.z = J.t < JUMP_T ? Math.sin((J.t / JUMP_T) * Math.PI) * JUMP_H : 1;
+			if (J.t >= JUMP_T) {
+				// приземление: если под ногами препятствие — дотягиваем прыжок вперёд, в крайнем случае — назад на твёрдое
+				if (onHaz(hh.x, hh.y)) {
+					J.extra += dt;
+					if (J.extra > 0.45) {
+						hh.x = G.safe.x;
+						hh.y = G.safe.y;
+						land();
+					}
+				} else land();
+			}
+		}
+		if (!keysOn && !J.air) return;
 		if (dx && dy) {
 			dx *= Math.SQRT1_2;
 			dy *= Math.SQRT1_2;
 		}
-		hh.dir = dy < 0 && Math.abs(dy) >= Math.abs(dx) ? 'up' : dy > 0 && Math.abs(dy) >= Math.abs(dx) ? 'down' : dx < 0 ? 'left' : 'right';
-		const sp = (G.act === 3 ? 74 : 58) * (1 - 0.5 * G.st.I);
-		hh.walk += dt * (G.act === 3 ? 1.35 : 1);
+		if (keysOn) hh.dir = dy < 0 && Math.abs(dy) >= Math.abs(dx) ? 'up' : dy > 0 && Math.abs(dy) >= Math.abs(dx) ? 'down' : dx < 0 ? 'left' : 'right';
+		const base = G.act === 3 ? RUN : WALK;
+		const sp = base * (1 - 0.5 * G.st.I) * (J.air ? 1.15 : 1);
+		if (!J.air) hh.walk += dt * (base / WALK);
 		// по осям отдельно и по пикселю — в стенах не застревает и вдоль стен скользит
 		const step = (v: number, axis: 'x' | 'y') => {
 			const n = Math.abs(v);
@@ -873,13 +1020,23 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 				const d = Math.min(1, n - i) * s;
 				const nx = axis === 'x' ? hh.x + d : hh.x;
 				const ny = axis === 'y' ? hh.y + d : hh.y;
-				if (blocked(nx, ny)) return;
+				if (blocked(nx, ny, J.air)) return;
 				hh.x = nx;
 				hh.y = ny;
 			}
 		};
 		step(dx * sp * dt, 'x');
 		step(dy * sp * dt, 'y');
+		if (!J.air && !onHaz(hh.x, hh.y)) G.safe = { x: hh.x, y: hh.y };
+	}
+	function land() {
+		const hh = G.hero;
+		G.jump = { t: 0, air: false, extra: 0 };
+		hh.z = 0;
+		hh.dip = 0.25; // лёгкое «приседание» при приземлении
+		void audio.sfx('mmLand');
+		for (let i = 0; i < 7; i++) G.parts.push({ x: hh.x + (Math.random() - 0.5) * 12, y: hh.y - 1, vx: (Math.random() - 0.5) * 30, vy: -8 - Math.random() * 10, life: 0.35 + Math.random() * 0.25, col: '#8f8aa8' });
+		G.safe = { x: hh.x, y: hh.y };
 	}
 
 	/* ================= обновление ================= */
@@ -905,7 +1062,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			th.n = Math.min(full, th.n + dt * 26);
 			if (Math.floor(th.n) > before && before % 3 === 0) void audio.sfx('mmThink');
 			if (th.n >= full) th.life += dt;
-			if (th.life > 2.6 + full * 0.035) G.thought = null;
+			if (th.life > thoughtLife(full)) G.thought = null;
 		}
 		for (const it of G.intro) it.n = Math.min(it.text.length, it.n + dt * 16);
 		for (const it of G.end) it.n = Math.min(it.text.length, it.n + dt * 12);
@@ -936,16 +1093,22 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		}
 		const scripted = (a: Actor) => G.moves.some((m) => m.a === a);
 		if (!G.freeze && !G.dlg && G.scene === 'play') moveHero(dt);
-		else if (!scripted(G.hero)) G.hero.moving = false;
+		else {
+			if (!scripted(G.hero)) G.hero.moving = false;
+			if (G.jump.air) {
+				// сцена остановила героиню в прыжке — мягко ставим на пол (на твёрдое место)
+				if (onHaz(G.hero.x, G.hero.y)) {
+					G.hero.x = G.safe.x;
+					G.hero.y = G.safe.y;
+				}
+				land();
+			}
+		}
 		for (const a of [G.hero, G.loki]) {
 			a.gesture = Math.max(0, a.gesture - dt);
 			a.dip = Math.max(0, a.dip - dt);
 		}
 		if (G.f.roam && !G.freeze && G.act === 1) roam1(dt);
-		if (G.f.canTalk4 && !G.freeze) {
-			G.f.wait4 = (G.f.wait4 as number) + dt;
-			if ((G.f.wait4 as number) > 35) void talk4(); // если не подошла сама — Локи начинает разговор
-		}
 		// туман
 		const st = G.st;
 		if (st.on) {
@@ -955,7 +1118,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			const tx = Math.floor(G.hero.x / TILE);
 			const ty = Math.floor((G.hero.y - 2) / TILE);
 			const dP = st.dist ? Math.max(0, st.dist[ty * m.w + tx]) : 99;
-			const target = Math.min(1, Math.max(0, (st.f - dP + 0.4) / 1.4));
+			// у ламп помехи уходят быстрее — можно отдышаться
+			const target = Math.min(1, Math.max(0, (st.f - dP + 0.4) / 1.4)) * (G.f.calm ? 0.35 : 1);
 			st.I += (target - st.I) * Math.min(1, dt * 3);
 			const duck = 1 - 0.65 * st.I;
 			if (Math.abs(duck - st.duck) > 0.05) {
@@ -988,13 +1152,25 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		}
 		G.parts = G.parts.filter((p) => p.life > 0);
 		if (G.fly) G.fly.t += t;
+		if (G.popup) {
+			G.popup.t += dt;
+			if (G.fast && G.popup.t > 0.05) action(); // автотест не ждёт чтения
+		}
+		G.warp = Math.max(0, G.warp - dt * 0.45);
+		for (const b of G.flies) {
+			b.ph += dt;
+			b.x += Math.cos(b.ph * 0.7) * 10 * dt;
+			b.y += Math.sin(b.ph * 1.3) * 6 * dt;
+		}
 		if (G.scene === 'awards') G.awardT += dt;
 		// камера следует за героиней
 		const mw = G.map.w * TILE;
 		const mh = G.map.h * TILE;
-		const tx = mw <= W ? (mw - W) / 2 : Math.min(mw - W, Math.max(0, G.hero.x - W / 2));
-		const ty = mh <= H ? (mh - H) / 2 : Math.min(mh - H, Math.max(0, G.hero.y - 14 - H / 2));
-		const kk = Math.min(1, dt * 8);
+		const fx = G.focus ? G.focus.x : G.hero.x;
+		const fy = G.focus ? G.focus.y : G.hero.y;
+		const tx = mw <= W ? (mw - W) / 2 : Math.min(mw - W, Math.max(0, fx - W / 2));
+		const ty = mh <= H ? (mh - H) / 2 : Math.min(mh - H, Math.max(0, fy - 14 - H / 2));
+		const kk = Math.min(1, dt * (G.focus ? 2.5 : 8)); // на встрече камера плавно «переезжает»
 		G.camF.x += (tx - G.camF.x) * kk;
 		G.camF.y += (ty - G.camF.y) * kk;
 		if (Math.abs(tx - G.camF.x) > 200 || Math.abs(ty - G.camF.y) > 200) {
@@ -1006,6 +1182,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		canvas.dataset.act = String(G.act);
 		canvas.dataset.state = G.scene;
 		canvas.dataset.static = G.st.I.toFixed(2);
+		canvas.dataset.jump = G.jump.air ? '1' : '0';
 	}
 	function spawnInFog() {
 		const st = G.st;
@@ -1028,14 +1205,15 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		if (a.vis <= 0) return;
 		const sh = who === 'hero' ? A.hero : A.loki;
 		const cyc = [1, 0, 2, 0][Math.floor(a.walk * 8) % 4];
-		let img = sh.frames[a.dir][a.moving ? cyc : 0];
+		let img = sh.frames[a.dir][a.z > 0.5 ? 1 : a.moving ? cyc : 0];
 		if (who === 'loki' && a.gesture > 0 && !a.moving && a.dir === 'down' && sh.gesture) img = sh.gesture;
 		const dip = a.dip > 0 ? Math.round(Math.sin((a.dip / 0.7) * Math.PI) * 2) : 0;
 		const x = Math.round(a.x - G.cam.x - 8);
-		const y = Math.round(a.y - G.cam.y - img.height + 1 + dip);
-		// тень
+		const y = Math.round(a.y - G.cam.y - img.height + 1 + dip - a.z);
+		// тень остаётся на полу и сжимается в прыжке
+		const sw = Math.round(10 - a.z * 0.45);
 		wg.fillStyle = 'rgba(0,0,0,.28)';
-		wg.fillRect(x + 3, Math.round(a.y - G.cam.y) - 1, 10, 2);
+		wg.fillRect(x + 8 - Math.round(sw / 2), Math.round(a.y - G.cam.y) - 1, sw, 2);
 		if (a.vis >= 1) {
 			wg.drawImage(img, x, y);
 			return;
@@ -1103,6 +1281,15 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			wg.fillRect(dx + 11, dy + 11, 10, 1);
 			wg.fillRect(dx + 11, dy + 13, 7, 1);
 		}
+		// копия правил на стене у двери
+		const qx = MAZE.plaque.x * TILE - cx;
+		const qy = MAZE.plaque.y * TILE - cy;
+		wg.fillStyle = '#1b1410';
+		wg.fillRect(qx + 2, qy + 2, 12, 11);
+		wg.fillStyle = '#c9b28a';
+		wg.fillRect(qx + 3, qy + 3, 10, 9);
+		wg.fillStyle = '#5c4a35';
+		for (let i = 0; i < 4; i++) wg.fillRect(qx + 5, qy + 5 + i * 2, i === 0 ? 6 : 4 + (i % 2) * 2, 1);
 		// табличка с правилами
 		const sx = MAZE.sign.x * TILE - cx;
 		const sy = MAZE.sign.y * TILE - cy;
@@ -1136,13 +1323,14 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			wg.fillRect(x + 7, y + 7, 2, 2);
 		}
 		// свет в конце коридора
-		const ex = (CHASE.exitX + 1) * TILE - cx;
-		const ey = 8 * TILE - cy;
-		if (ex < W + 80) {
+		const E = CHASE.rooms.exit;
+		const ex = CHASE.exitX * TILE - cx;
+		const ey = E.y * TILE - cy;
+		if (ex < W + 80 && ex > -E.w * TILE) {
 			for (let i = 0; i < 6; i++) {
 				wg.fillStyle = i % 2 ? '#ffe9a6' : '#fff8e0';
-				wg.globalAlpha = 0.25 + i * 0.12;
-				wg.fillRect(ex - 30 + i * 8, ey - 8 + i * 2, 80, 3 * TILE + 16 - i * 4);
+				wg.globalAlpha = 0.2 + i * 0.12;
+				wg.fillRect(ex - 24 + i * 10, ey + i * 4, (E.x + E.w) * TILE - cx - (ex - 24 + i * 10), E.h * TILE - i * 8);
 			}
 			wg.globalAlpha = 1;
 		}
@@ -1166,7 +1354,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			if (x < -50 || y < -50 || x > W + 50 || y > H + 50) continue;
 			glow(x, y, 34, 0.22 + 0.04 * Math.sin(G.t * 5 + l.x));
 		}
-		glow((CHASE.exitX + 1) * TILE - cx, 9.5 * TILE - cy, 90, 0.5);
+		glow(CHASE.light.x * TILE - cx, CHASE.light.y * TILE - cy, 110, 0.5);
 		glow(CHASE.origin.x * TILE - cx + 8, CHASE.origin.y * TILE - cy + 12, 40, 0.3);
 		wg.restore();
 	}
@@ -1285,7 +1473,19 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			}
 		}
 		if (kind === 'chase') drawGlow();
-		if (kind === 'meadow') drawArchFog();
+		if (kind === 'meadow') {
+			drawArchFog();
+			for (const b of G.flies) {
+				const wing = Math.sin(G.t * 14 + b.ph) > 0 ? 2 : 1;
+				const x = Math.round(b.x - G.cam.x);
+				const y = Math.round(b.y - G.cam.y + Math.sin(G.t * 3 + b.ph) * 3);
+				wg.fillStyle = b.c;
+				wg.fillRect(x - wing, y, wing, 2);
+				wg.fillRect(x + 1, y, wing, 2);
+				wg.fillStyle = '#3a2d1e';
+				wg.fillRect(x, y, 1, 2);
+			}
+		}
 		// летящий подарок
 		if (G.fly) {
 			const f = G.fly;
@@ -1293,7 +1493,9 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			const up = f.t < 0.5;
 			const x = up ? f.x0 : f.x0 + (f.x1 - f.x0) * p;
 			const y = up ? f.y0 - f.t * 10 : f.y0 + (f.y1 - f.y0) * p - Math.sin(p * Math.PI) * 18;
-			if (f.t < f.dur + 0.1) wg.drawImage(f.img, Math.round(x - G.cam.x - f.img.width / 2), Math.round(y - G.cam.y - f.img.height / 2));
+			const fw = 22;
+			const fh = Math.round((f.img.height / Math.max(1, f.img.width)) * fw);
+			if (f.t < f.dur + 0.1) wg.drawImage(f.img, Math.round(x - G.cam.x - fw / 2), Math.round(y - G.cam.y - fh / 2), fw, fh);
 		}
 		for (const p of G.parts) {
 			wg.globalAlpha = Math.min(1, p.life * 2);
@@ -1341,10 +1543,12 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		}
 		const col = d.who === 'loki' ? '#e9ffe9' : '#ffffff';
 		drawLines(ctx, d.lines, Math.floor(d.n), tx, y + (bark ? 18 : 24), bark ? 16 : 18, col, bark ? 24 : 27);
-		if (!bark && d.n >= d.full && Math.floor(G.t * 2.5) % 2 === 0) {
+		if (d.n >= d.full && Math.floor(G.t * 2.5) % 2 === 0) {
 			ctx.fillStyle = '#fff';
 			ctx.fillRect(x + w - 30, y + hgt - 26, 8, 4);
 			ctx.fillRect(x + w - 28, y + hgt - 22, 4, 4);
+			// в погоне ПРОБЕЛ — прыжок, поэтому подсказываем клавишу
+			if (bark) ctx.drawImage(textImg('E', 12, '#ffffff'), x + w - 48, y + hgt - 30);
 		}
 	}
 
@@ -1378,21 +1582,37 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			ctx.fill();
 		}
 		ctx.drawImage(A.joker, cx - 30, cy - 40, 60, 80);
-		drawCenter(ctx, T.awards.title, 320, 194, 30, '#ffffff');
-		drawCenter(ctx, T.awards.desc, 320, 236, 16, '#c9c2ff');
-		const a2 = Math.max(0, Math.min(1, (t - 1.8) / 0.6));
-		ctx.globalAlpha = a2;
-		drawCenter(ctx, T.awards.items, 320, 276, 14, '#8f8aa8');
-		const item = (img: HTMLCanvasElement, sc: number, x: number, it: typeof T.awards.tape) => {
-			box(ctx, x, 300, 284, 132, '#ffd84a');
-			ctx.drawImage(img, x + 16, 312, img.width * sc, img.height * sc);
-			ctx.drawImage(textImg(it.label, 14, '#ffd84a'), x + 16 + img.width * sc + 14, 314);
-			ctx.drawImage(textImg(it.name, 16, '#ffffff'), x + 16 + img.width * sc + 14, 336);
-			drawLines(ctx, wrap(it.desc, 252, 13), 999, x + 16, 370, 13, '#c9c2ff', 19);
-			ctx.drawImage(textImg('→ ' + it.where, 12, '#7f9f86'), x + 16, 410);
+		drawCenter(ctx, T.awards.title, 320, 206, 34, '#ffffff');
+		drawCenter(ctx, T.awards.desc, 320, 256, 18, '#c9c2ff');
+		ctx.globalAlpha = Math.max(0, Math.min(1, (t - 1.8) / 0.6));
+		drawCenter(ctx, T.awards.where, 320, 300, 13, '#8f8aa8');
+		ctx.globalAlpha = 1;
+	}
+
+	/** окно «ПОЛУЧЕНЫ АРТЕФАКТЫ»: кассета и зелёный джойстик — готовые картинки из архива */
+	function drawPopup() {
+		const p = G.popup!;
+		const a = Math.min(1, p.t / 0.35);
+		ctx.globalAlpha = a * 0.7;
+		ctx.fillStyle = '#000';
+		ctx.fillRect(0, 0, W * S, H * S);
+		ctx.globalAlpha = a;
+		const y0 = 40 + Math.round((1 - a) * 16);
+		box(ctx, 40, y0, 560, 400, '#ffd84a');
+		drawCenter(ctx, T.gifts.head, 320, y0 + 22, 20, '#ffd84a');
+		const item = (img: HTMLImageElement, x: number, it: { name: string; desc: string }, i: number) => {
+			const bob = Math.round(Math.sin(G.t * 2.4 + i * 1.7) * 3);
+			const iw = 150;
+			const ih = Math.round((img.height / Math.max(1, img.width)) * iw) || 110;
+			ctx.fillStyle = '#0b0a12';
+			ctx.fillRect(x, y0 + 66, 240, 150);
+			if (img.complete && img.naturalWidth) ctx.drawImage(img, x + 120 - iw / 2, y0 + 141 - ih / 2 + bob, iw, ih);
+			ctx.drawImage(textImg(it.name, 16, '#ffffff'), x, y0 + 232);
+			drawLines(ctx, wrap(it.desc, 240, 13), 999, x, y0 + 262, 13, '#c9c2ff', 20);
 		};
-		item(A.tape, 3, 30, T.awards.tape);
-		item(A.joker, 3, 326, T.awards.joker);
+		item(GIFT.tape, 64, T.gifts.tape, 0);
+		item(GIFT.joker, 336, T.gifts.joker, 1);
+		if (p.t > 0.6 && Math.floor(G.t * 2.5) % 2 === 0) drawCenter(ctx, T.gifts.close, 320, y0 + 362, 13, '#ffffff');
 		ctx.globalAlpha = 1;
 	}
 
@@ -1400,7 +1620,12 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		ctx.imageSmoothingEnabled = false;
 		if (G.scene === 'awards') return drawAwards();
 		drawWorld();
-		ctx.drawImage(world, 0, 0, W * S, H * S);
+		if (G.warp > 0.01) {
+			for (let y = 0; y < H; y += 4) {
+				const off = Math.round(Math.sin(y / 11 + G.t * 9) * 5 * G.warp);
+				ctx.drawImage(world, 0, y, W, 4, off * S, y * S, W * S, 4 * S);
+			}
+		} else ctx.drawImage(world, 0, 0, W * S, H * S);
 		// затемнение / вспышка
 		if (G.fade > 0) {
 			ctx.globalAlpha = G.fade;
@@ -1431,7 +1656,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		if (G.thought) {
 			const th = G.thought;
 			const full = th.lines.join('').length;
-			const a = th.age < 0.3 ? th.age / 0.3 : th.n >= full && th.life > 2.2 + full * 0.035 ? Math.max(0, 1 - (th.life - 2.2 - full * 0.035) / 0.4) : 1;
+			const a = th.age < 0.3 ? th.age / 0.3 : th.n >= full && th.life > thoughtLife(full) - 0.4 ? Math.max(0, (thoughtLife(full) - th.life) / 0.4) : 1;
 			const hgt = 28 + th.lines.length * 24;
 			box(ctx, 40, 18, 560, hgt, '#5f5b8c', a * 0.92);
 			ctx.globalAlpha = a;
@@ -1443,9 +1668,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			const f = G.fly;
 			const a = Math.min(1, (f.t - f.dur - 0.15) / 0.3);
 			ctx.globalAlpha = a;
-			const sc = 5;
-			const iw = f.img.width * sc;
-			const ih = f.img.height * sc;
+			const iw = 220;
+			const ih = Math.round((f.img.height / Math.max(1, f.img.width)) * iw);
 			ctx.fillStyle = 'rgba(0,0,0,.55)';
 			ctx.fillRect(320 - iw / 2 - 20, 150 - ih / 2 - 20, iw + 40, ih + 40);
 			ctx.drawImage(f.img, 320 - iw / 2, 150 - ih / 2, iw, ih);
@@ -1453,6 +1677,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		}
 		if (G.bark) drawDlg(G.bark);
 		if (G.dlg) drawDlg(G.dlg);
+		if (G.popup) drawPopup();
 	}
 
 	/* ---------------- управление, мостик к интерфейсу ---------------- */
@@ -1464,7 +1689,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			}
 			return;
 		}
-		if (['KeyE', 'Enter', 'Space', 'KeyZ', 'NumpadEnter'].includes(code)) action();
+		if (code === 'Space') space();
+		else if (['KeyE', 'Enter', 'KeyZ', 'NumpadEnter'].includes(code)) action();
 	};
 	const tap = (e: PointerEvent) => {
 		if (e.pointerType !== 'mouse' || e.button === 0) action();
@@ -1500,6 +1726,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 	}
 	bridge.start = start;
 	bridge.action = action;
+	bridge.jump = space;
 	bridge.pause = pause;
 	bridge.resume = resume;
 	bridge.awards = showAwards;
@@ -1514,6 +1741,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		audio.duck(1, 0);
 		bridge.start = () => {};
 		bridge.action = () => {};
+		bridge.jump = () => {};
 		bridge.vk = { up: false, down: false, left: false, right: false };
 	});
 
@@ -1523,9 +1751,14 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		(window as unknown as { __mindmaze: unknown }).__mindmaze = {
 			G,
 			fast: (on: boolean) => (G.fast = on),
+			/** виртуальные клавиши и прыжок — для бота-замера времени прохождения */
+			vk: bridge.vk,
+			space,
+			action,
 			tp: (x: number, y: number) => {
 				G.hero.x = x * TILE;
 				G.hero.y = y * TILE;
+				G.safe = { x: G.hero.x, y: G.hero.y };
 			}
 		};
 		h.cl.push(() => delete (window as unknown as { __mindmaze?: unknown }).__mindmaze);

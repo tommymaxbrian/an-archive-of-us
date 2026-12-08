@@ -1,19 +1,27 @@
 <!--
-	ПЛОЙКА в панораме комнаты: окно с тремя мини-играми (движки engines/match3.ts, bugs.ts, kombat.ts).
+	ПЛОЙКА в панораме комнаты: окно с мини-играми (движки engines/match3.ts, bugs.ts, kombat.ts)
+	и DIA NOCHE: LAST CALL — 3D-бар на весь экран (#lib/games/dia-noche/DiaNoche.svelte),
+	THE MIND MAZE — пиксельная RPG на весь экран (#lib/games/mind-maze/MindMaze.svelte).
 	← GAMES — выбрать другую игру, ✕ ROOM — обратно в комнату. Подписи — content/archive/room.json.
 -->
 <script lang="ts">
 	import room from '#content/archive/room.json';
 	import Engine from './Engine.svelte';
 	import { ui } from '../state.svelte.ts';
+	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
+	import MindMaze from '#lib/games/mind-maze/MindMaze.svelte';
 
-	type Id = 'match3' | 'bugs' | 'kombat';
+	type Id = 'match3' | 'bugs' | 'kombat' | 'dianoche' | 'mindmaze';
 	const list = room.ps.list as { id: Id; title: string; sub: string; hint: string }[];
 	// обложки игр — чистый CSS, без картинок
 	const art: Record<Id, string> = {
 		match3:
 			'radial-gradient(circle at 20% 30%,#ff3ea5 0 9px,transparent 10px),radial-gradient(circle at 50% 30%,#ff3ea5 0 9px,transparent 10px),radial-gradient(circle at 80% 30%,#ff3ea5 0 9px,transparent 10px),radial-gradient(circle at 20% 72%,#3ef0ff 0 9px,transparent 10px),radial-gradient(circle at 50% 72%,#e4ff3a 0 9px,transparent 10px),radial-gradient(circle at 80% 72%,#7b5cff 0 9px,transparent 10px),#1a1030',
 		bugs: 'radial-gradient(circle at 50% 80%,#ffd84a 0 12px,transparent 13px),radial-gradient(ellipse at 25% 25%,#8a2b1c 0 8px,transparent 9px),radial-gradient(ellipse at 60% 18%,#8a2b1c 0 8px,transparent 9px),radial-gradient(ellipse at 80% 40%,#8a2b1c 0 8px,transparent 9px),linear-gradient(#0d1a2a,#1d2c44)',
+		dianoche:
+			'radial-gradient(circle at 50% 38%,#d0141c 0 18px,transparent 19px),linear-gradient(180deg,transparent 52%,#111 52% 54%,transparent 54%),repeating-linear-gradient(180deg,#c4121c 0 6px,transparent 6px 14px) 0 0/100% 14px no-repeat,linear-gradient(180deg,#2a0a12,#0d0b22)',
+		mindmaze:
+			'linear-gradient(90deg,transparent 46%,#fff 46% 54%,transparent 54%) 50% 30%/26px 30px no-repeat,linear-gradient(transparent 40%,#2f9a55 40% 62%,transparent 62%) 50% 30%/26px 30px no-repeat,repeating-linear-gradient(90deg,#262840 0 14px,#14152a 14px 16px) 0 0/100% 38% no-repeat,linear-gradient(180deg,#14152a 38%,#05050a)',
 		kombat: 'linear-gradient(90deg,transparent 22%,#e4ff3a 22% 30%,transparent 30% 70%,#ff3ea5 70% 78%,transparent 78%) 0 40%/100% 50% no-repeat,linear-gradient(180deg,#2a1030 0 70%,#3b2016 70%)'
 	};
 	let game = $state<Id | null>(null);
@@ -38,6 +46,10 @@
 					</button>
 				{/each}
 			</div>
+		{:else if cur.id === 'dianoche'}
+			<DiaNoche onexit={() => (game = null)} />
+		{:else if cur.id === 'mindmaze'}
+			<MindMaze onexit={() => (game = null)} />
 		{:else}
 			<div class="stage">
 				{#key cur.id}
