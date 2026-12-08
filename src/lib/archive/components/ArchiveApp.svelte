@@ -25,6 +25,11 @@
 	import Shelf from './Shelf.svelte';
 	import Story from './Story.svelte';
 	import Viewer from './Viewer.svelte';
+	import JarvitoBoot from './JarvitoBoot.svelte';
+	import JarvitoLog from './JarvitoLog.svelte';
+	import JarvitoQuiz from './JarvitoQuiz.svelte';
+	import { startJarvito } from '#lib/jarvito/core.svelte.ts';
+	import { jv } from '#lib/jarvito/say.svelte.ts';
 
 	const themeIds: ThemeId[] = ['dark', 'light', 'night'];
 	const t = $derived(themes[ui.theme] ?? themes.dark);
@@ -38,7 +43,12 @@
 	onMount(() => {
 		loadProgress();
 		loaded = true;
-		return clearTimers;
+		// jarvito: память, слежка за архивом, сообщения (#lib/jarvito/core.svelte.ts)
+		const stopJv = startJarvito();
+		return () => {
+			stopJv();
+			clearTimers();
+		};
 	});
 	$effect(() => {
 		if (loaded) saveProgress();
@@ -87,6 +97,9 @@
 	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}
 	{#if ui.art}<ArtifactView id={ui.art} />{/if}
 	{#if ui.found.length}<Found />{/if}
+	{#if jv.quiz}<JarvitoQuiz />{/if}
+	{#if jv.log}<JarvitoLog />{/if}
+	{#if jv.boot}<JarvitoBoot />{/if}
 </div>
 
 <style>

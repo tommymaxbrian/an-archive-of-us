@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+<!-- достижение «айтишник» (тест jarvito): пиксельный монитор с курсором -->
+<rect x="1" y="2" width="14" height="10" fill="#0d0b12"/>
+<rect x="2" y="3" width="12" height="8" fill="#111a05"/>
+<rect x="3" y="5" width="1" height="1" fill="#e4ff3a"/><rect x="4" y="6" width="1" height="1" fill="#e4ff3a"/><rect x="3" y="7" width="1" height="1" fill="#e4ff3a"/>
+<rect x="6" y="7" width="3" height="1" fill="#e4ff3a"/>
+<rect x="10" y="4" width="3" height="1" fill="#7b5cff"/><rect x="10" y="6" width="2" height="1" fill="#3ef0ff"/><rect x="10" y="8" width="3" height="1" fill="#ff3ea5"/>
+<rect x="6" y="12" width="4" height="2" fill="#0d0b12"/>
+<rect x="4" y="14" width="8" height="1" fill="#e3b448"/>
+</svg>

@@ -152,9 +152,14 @@ function unlockIcon(id: string) {
 }
 const add = (list: string[], v: string) => !list.includes(v) && list.push(v);
 
+/* ---------- слушатели событий архива ---------- */
+/** Сюда подписывается jarvito (#lib/jarvito/core.svelte.ts): он только слушает и ничего в архиве не меняет */
+export const archiveHooks: { event: (e: string) => void } = { event: () => {} };
+
 /* ---------- артефакты за события (content/archive/artifacts.json → triggers) ---------- */
 /** Событие случилось (place:<id>, room:<метка>, story:<id>, drive:<куда>) — выдать его артефакты, если они ещё не найдены */
 export function grant(event: string) {
+	archiveHooks.event(event);
 	// достижения — своя коллекция; в уведомлении — с пометкой ach:
 	for (const a of achievementTriggers[event] ?? []) {
 		if (ui.achs.includes(a)) continue;
@@ -414,6 +419,7 @@ export function restart() {
 	clearTimers();
 	Object.assign(ui, fresh());
 	saveProgress();
+	archiveHooks.event('restart');
 }
 
 /* ---------- счётчики ---------- */

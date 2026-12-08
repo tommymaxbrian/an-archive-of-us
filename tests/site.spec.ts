@@ -51,6 +51,7 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.locator('[data-icon="map"]')).toBeVisible();
 		await expect(page.locator('[data-icon="club"]')).toBeVisible();
 	});
+
 });
 
 test.describe('Экраны', () => {
@@ -400,6 +401,107 @@ test.describe('Настройки и сохранение', () => {
 		await page.getByTestId('enter').click();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.locator('[data-folder="port"]')).toHaveClass(/dim/);
+	});
+});
+
+test.describe('jarvito', () => {
+	// «меньше движения» — терминал печатает без задержек, тесты не ждут анимацию
+	test.use({ reducedMotion: 'reduce' });
+	const quizQ = (JSON.parse(readFileSync('content/jarvito/quiz.json', 'utf8')) as { questions: { ok: number }[] }).questions;
+	const jvMem = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'));
+	const archive = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v1') ?? '{}') as { achs?: string[] });
+	/** заставка → история порта → назад на рабочий стол (без прохождения) */
+	async function toDesk(page: Page) {
+		await page.getByTestId('enter').click();
+		await page.getByRole('button', { name: '← ARCHIVE' }).click();
+	}
+
+	test('знакомство в терминале: имя запоминается, терминал больше не появляется, всё строчными', async ({ page }) => {
+		await page.goto('./?jarvito-fresh');
+		const boot = page.getByTestId('jarvito-boot');
+		await expect(boot).toContainText('[ ok ] archive connected');
+		await expect(boot).toContainText('unauthorized assistant detected');
+		await expect(boot).toContainText('как тебя называть?');
+		// пустое имя не принимается
+		await page.getByTestId('jarvito-name').press('Enter');
+		await expect(boot).toContainText('пустое имя не канает');
+		await page.getByTestId('jarvito-name').fill('Кира');
+		await page.getByTestId('jarvito-name').press('Enter');
+		await expect(boot).toContainText('кира. принято');
+		await page.getByTestId('jarvito-quiz-no').click();
+		await expect(boot).toHaveCount(0);
+		// под терминалом — привычная заставка архива
+		await expect(page.getByTestId('enter')).toBeVisible();
+		// весь текст терминала был строчным (кроме системного курсора)
+		const m = await jvMem(page);
+		expect(m.name).toBe('Кира');
+		expect(m.intro).toBe(true);
+		for (const l of m.log as { t: string }[]) expect(l.t).toBe(l.t.toLowerCase());
+		// перезагрузка — терминала нет, имя в истории
+		await page.reload();
+		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+		await expect(page.getByTestId('jarvito-boot')).toHaveCount(0);
+		await toDesk(page);
+		await expect(page.getByTestId('jarvito')).toBeVisible();
+		await page.getByTestId('jarvito-log-btn').click();
+		await expect(page.getByTestId('jarvito-log')).toContainText('кира');
+		await expect(page.getByTestId('jarvito-log')).toContainText('я jarvito');
+	});
+
+	test('тест на айтишника: 7/7 даёт достижение один раз, провал не блокирует архив', async ({ page }) => {
+		test.setTimeout(90_000); // 14 ответов подряд — на медленном телефоне-эмуляторе дольше 30 с
+		await page.goto('./?jarvito-fresh');
+		await page.getByTestId('jarvito-name').fill('кира');
+		await page.getByTestId('jarvito-name').press('Enter');
+		await page.getByTestId('jarvito-quiz-yes').click();
+		const quiz = page.getByTestId('jarvito-quiz');
+		await expect(quiz).toBeVisible();
+		for (const q of quizQ) {
+			await quiz.getByRole('radio').nth(q.ok).click();
+			await page.getByTestId('jarvito-next').click();
+		}
+		await expect(page.getByTestId('jarvito-score')).toHaveText('7 из 7');
+		await expect.poll(async () => (await archive(page)).achs).toEqual(['it']);
+		// ещё раз, всё неправильно: объяснения, достижение не дублируется и не пропадает
+		await page.getByTestId('jarvito-again').click();
+		for (const q of quizQ) {
+			await quiz.getByRole('radio').nth((q.ok + 1) % 3).click();
+			await page.getByTestId('jarvito-next').click();
+		}
+		await expect(page.getByTestId('jarvito-score')).toHaveText('0 из 7');
+		await expect(quiz).toContainText('где ошибка');
+		await quiz.getByRole('button', { name: 'закрыть', exact: true }).click();
+		expect((await archive(page)).achs).toEqual(['it']);
+		expect((await jvMem(page)).quiz).toEqual({ best: 7, last: 0, tries: 2 });
+		// архив доступен
+		await toDesk(page);
+		await expect(page.locator('[data-folder="port"]')).toBeVisible();
+	});
+
+	test('реакции: на артефакт — своя реплика, важное (новый этап) — первым, одноразовое не повторяется', async ({ page }) => {
+		test.setTimeout(90_000); // ждём, пока первое сообщение свернётся и покажется второе (~15 с)
+		await page.addInitScript(() => {
+			// только при первой загрузке (перезагрузка должна видеть уже сохранённую память)
+			if (sessionStorage.getItem('seeded')) return;
+			sessionStorage.setItem('seeded', '1');
+			// jarvito знаком, почти «привык»; находок он ещё не видел, а в архиве уже лежит вейп
+			localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'кира', intro: true, quiet: true, bond: 8, knownArts: [], knownAchs: [] }));
+			localStorage.setItem('aaou:archive:v1', JSON.stringify({ arts: ['vape'] }));
+		});
+		await page.goto('./');
+		await toDesk(page);
+		const text = page.getByTestId('jarvito-text');
+		// очки знакомства 8 + 3 за находку → этап familiar: эта фраза важнее и идёт первой
+		await expect(text).toContainText('можно разговаривать нормально');
+		await expect(text).toContainText('вейп, украденный', { timeout: 30_000 });
+		await expect(text).toHaveText(/^[^A-ZА-ЯЁ]*$/);
+		await page.reload();
+		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
+		await toDesk(page);
+		await page.waitForTimeout(3500);
+		const log = (await jvMem(page)).log as { t: string }[];
+		expect(log.filter((l) => l.t.includes('вейп, украденный'))).toHaveLength(1);
+		expect(log.filter((l) => l.t.includes('можно разговаривать нормально'))).toHaveLength(1);
 	});
 });
 

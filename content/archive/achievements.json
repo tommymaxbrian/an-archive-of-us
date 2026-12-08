@@ -1,5 +1,5 @@
 {
-	"$comment": "Достижения архива — отдельная категория (не артефакты, на полку не попадают). achievements: ключ → title (название), text (что за достижение, по-английски, как на полке), from (откуда), img (картинка, необязательно). triggers: событие → какие достижения оно даёт (то же событие, что у артефактов: grant() в state.svelte.ts). game:mind-maze — прошла THE MIND MAZE; game:dia-noche — концовка DIA NOCHE (игра пока не отправляет это событие — подключить в её финале).",
+	"$comment": "Достижения архива — отдельная категория (не артефакты, на полку не попадают). achievements: ключ → title (название), text (что за достижение, по-английски, как на полке), from (откуда), img (картинка, необязательно). triggers: событие → какие достижения оно даёт (то же событие, что у артефактов: grant() в state.svelte.ts). game:mind-maze — прошла THE MIND MAZE; game:dia-noche — концовка DIA NOCHE (игра пока не отправляет это событие — подключить в её финале). quiz:it — тест jarvito на айтишника, 5 из 7 и больше (src/lib/jarvito/quiz.ts).",
 	"achievements": {
 		"trickster": {
 			"title": "TRICKSTER",
@@ -11,6 +11,12 @@
 			"title": "АЛКАШ",
 			"text": "congratulations. you are officially a problem.",
 			"from": "DIA NOCHE: LAST CALL"
+		},
+		"it": {
+			"title": "АЙТИШНИК",
+			"text": "5 of 7 or better. the server is still alive.",
+			"from": "JARVITO · TEST",
+			"img": "media/achievements/it.svg"
 		}
 	},
 	"triggers": {
@@ -19,6 +25,9 @@
 		],
 		"game:dia-noche": [
 			"alkash"
+		],
+		"quiz:it": [
+			"it"
 		]
 	}
 }

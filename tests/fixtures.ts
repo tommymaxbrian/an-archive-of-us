@@ -24,6 +24,12 @@ export const test = base.extend<{ guard: { errors: string[]; external: string[] 
 					external.push(r.url());
 				}
 			});
+			// jarvito: в обычных тестах знакомство уже пройдено и он «потише» (не болтает сам, не всплывает поверх).
+			// Тест знакомства открывает страницу с ?jarvito-fresh — тогда память пустая, как при первом входе.
+			await page.addInitScript(() => {
+				if (!location.search.includes('jarvito-fresh') && !localStorage.getItem('aaou:jarvito:v1'))
+					localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'тест', intro: true, quiet: true }));
+			});
 			// После каждого перехода ждём, пока страница «оживёт» (JavaScript подключится)
 			const goto = page.goto.bind(page);
 			page.goto = async (url, opts) => {

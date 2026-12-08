@@ -8,12 +8,13 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { texts } from '../data.ts';
-	import { markHeard, progress, tapeLocked, tapeNew, ui } from '../state.svelte.ts';
+	import { markHeard, tapeLocked, tapeNew, ui } from '../state.svelte.ts';
 	import { audio, audioState } from '#lib/audio/audio.svelte.ts';
 	import { settings } from '#lib/storage/settings.svelte.ts';
 	import { media } from '#lib/utils/media.ts';
 	import { currentTape, currentTrack, deck, isPlaying, loadDeck, next, playTrack, prev, setTape, stopTape, tapes as allTapes, toggle } from '../tapes.svelte.ts';
 	import CassetteDeck from './CassetteDeck.svelte';
+	import JarvitoBubble from './JarvitoBubble.svelte';
 
 	// кассеты-артефакты появляются в радио только после находки (content/archive/artifacts.json → tapes)
 	// новые (найденные, но ещё не вставленные) — первыми, с меткой NEW
@@ -21,7 +22,6 @@
 
 	const RACK = 3; // сколько кассет стоит на полочке; остальные — в выдвижном списке
 
-	const p = $derived(progress());
 	const tape = $derived(currentTape());
 	const track = $derived(currentTrack());
 	const playing = $derived(isPlaying());
@@ -208,15 +208,8 @@
 			{/if}
 		</div>
 
-		<div class="gauge">
-			<div class="px scale"><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>0</span></div>
-			<div class="tube"><div class="fill" style="height: {p.bar}%"></div></div>
-			<div class="g-label">
-				<span class="px" style="font-size: 15px; color: var(--dim)">DISCOVERED</span>
-				<span class="dot" style="font-size: 34px; line-height: 1" data-testid="discovered">{p.pct}%</span>
-				<span class="px" style="font-size: 14px; color: var(--dim)">{texts.radio.discoveredNote}</span>
-			</div>
-		</div>
+		<!-- на месте прежней шкалы DISCOVERED — сообщения jarvito (решение D-030) -->
+		<JarvitoBubble />
 	</div>
 </div>
 
@@ -532,39 +525,4 @@
 		white-space: nowrap;
 	}
 
-	.gauge {
-		flex: 1;
-		min-height: 140px;
-		display: flex;
-		gap: 14px;
-		border: 1px solid var(--line);
-		padding: 12px;
-	}
-	.scale {
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		font-size: 18px;
-	}
-	.tube {
-		position: relative;
-		width: 22px;
-		border: 2px solid var(--text);
-		border-radius: 12px;
-	}
-	.fill {
-		position: absolute;
-		left: 2px;
-		right: 2px;
-		bottom: 2px;
-		background: var(--acc);
-		border-radius: 8px;
-		transition: height 0.6s;
-	}
-	.g-label {
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-end;
-		gap: 4px;
-	}
 </style>

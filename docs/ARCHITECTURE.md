@@ -24,6 +24,7 @@
 | Звук | `#lib/audio/audio.svelte.ts`, реестр `sounds.ts` | `audio.sfx(...)`, `audio.playMusic(track, { onend })`. Свои `new Audio()` / `new Howl()` запрещены |
 | Радио и кассеты | `#lib/archive/tapes.svelte.ts`, `scripts/tapes.mjs`, `components/Radio.svelte` + `CassetteDeck.svelte` | Кассета = папка `content/radio/playlist/`; скрипт перед dev/build/check копирует треки в `static/media/tapes/` и пишет `tapes.generated.json` (оба не в git) |
 | Мультсцены | `#lib/cartoon/`: `CartoonScene.svelte` (сцена 1600×900, масштаб под окно), `Actor.svelte` (персонаж + накладки), `timeline.ts` (сценарий → GSAP), `rooms/` (комнаты SVG); данные — `content/cartoon/cast.json` (персонажи) и `<сцена>.json` (расстановка и сценарий) | В истории — слайд `{ "kind": "cartoon", "scene": "party" }`. Новый персонаж: `node scripts/cutout.mjs static/media/characters файл=имя:h640` → запись в `cast.json` (глаза, рот, кисти). Новая сцена: JSON + комната в `rooms/` + строка в `scenes` (`#lib/cartoon/data.ts`) |
+| jarvito (персонаж) | `#lib/jarvito/`: `data.ts` (реплики из `content/jarvito/*.json`), `memory.svelte.ts` (память, этапы, выбор реплики без повторов), `say.svelte.ts` (очередь сообщений), `core.svelte.ts` (слежка за архивом, реакции, предложения, разговоры), `quiz.ts` (тест); экраны `JarvitoBoot` (терминал), `JarvitoBubble` (сообщение под радио), `JarvitoLog` (история), `JarvitoQuiz` | Новая реплика — только JSON: `reactions.json` (на находки, места, события, этапы), `talk.json` (разговоры и предложения; предложение с новым условием — ещё функция в `SUGGEST` в `core.svelte.ts`). Архив сообщает о событиях через `archiveHooks.event` (из `grant()` и RESTART); находки jarvito замечает сам, сравнивая `ui.arts/achs/heard/used` с памятью. Память — localStorage `aaou:jarvito:v1` (решение D-030) |
 | Секреты | `#lib/easter-eggs/engine.svelte.ts` + `content/easter-eggs/eggs.json` | Список пасхалок сейчас пуст (демо убраны), движок готов |
 | Анимации | CSS-классы макета в `src/styles/archive.css`; GSAP — `#lib/animations/gsap.ts` | Макет обходится CSS; GSAP остаётся для будущих сцен |
 | Настройки | `#lib/storage/settings.svelte.ts` | Звук, «меньше движения» |
@@ -35,7 +36,7 @@
 | Компонент | Что это |
 |---|---|
 | `ArchiveApp.svelte` | Корень: тема, верхняя полоска (темы, FX, RESTART), сетка рабочего стола, выбор экрана по `ui.mode` |
-| `DeskLeft`, `Viewer`, `Shelf`, `Radio` | Рабочий стол: иконки и папки; просмотрщик (+ окна ARCHIVE.exe и THOUGHTS.txt); полка предметов; радио и шкала DISCOVERED |
+| `DeskLeft`, `Viewer`, `Shelf`, `Radio` | Рабочий стол: иконки и папки; просмотрщик (+ окна ARCHIVE.exe и THOUGHTS.txt); полка предметов; радио и сообщения jarvito |
 | `Boot` | Заставка PRESS PLAY |
 | `Story` | Кассета: фото-слайды / 360°-панорама / 3D-поездка / мультсцена, текст NARRATIVE, «слишком пьян», награда END_OF_TAPE |
 | `MapScreen` | Карта JULY IN VALENCIA с точками-историями |
