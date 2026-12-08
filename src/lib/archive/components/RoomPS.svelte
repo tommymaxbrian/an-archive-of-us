@@ -100,10 +100,14 @@
 	}
 	.games {
 		flex: 1;
+		/* без min-height: 0 список не сжимается в окне и не прокручивается */
+		min-height: 0;
 		display: flex;
 		flex-wrap: wrap;
-		align-content: center;
-		justify-content: center;
+		/* safe: если игры не влезают, список начинается сверху и прокручивается
+		   (просто center уводил верхние карточки за край окна — на них нельзя было нажать) */
+		align-content: safe center;
+		justify-content: safe center;
 		gap: 18px;
 		overflow-y: auto;
 	}
