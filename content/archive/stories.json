@@ -48,7 +48,6 @@
 				}
 			],
 			"reward": {
-				"art": "bracelet",
 				"folder": "quiet"
 			}
 		},
@@ -83,7 +82,6 @@
 				}
 			],
 			"reward": {
-				"art": "key",
 				"folder": "ride"
 			}
 		},
@@ -117,9 +115,7 @@
 					"note": "билет сохранился"
 				}
 			],
-			"reward": {
-				"art": "ticket"
-			}
+			"reward": {}
 		},
 		"v_bar": {
 			"title": "VALENCIA · THE BAR",
@@ -145,7 +141,6 @@
 				}
 			],
 			"reward": {
-				"art": "cassette",
 				"folder": "nights"
 			}
 		},

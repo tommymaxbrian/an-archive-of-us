@@ -1,13 +1,6 @@
 {
-	"$comment": "Артефакты полки. artifacts: ключ → название. Старые (shell, key, ticket…) рисуются глифом из glyphs.json, новые — PNG-иконкой из images (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине), game:mind-maze:gifts (Локи вручил подарки в игре THE MIND MAZE). Достижения (TRICKSTER, АЛКАШ) — отдельно, в achievements.json. Без события (capybara, tape_retro) пока не выдаётся — условие придёт позже.",
+	"$comment": "Артефакты полки. artifacts: ключ → название. Рисуются PNG-иконкой из images (или глифом из glyphs.json, если иконки нет) (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине), game:mind-maze:gifts (Локи вручил подарки в игре THE MIND MAZE). Достижения (TRICKSTER, АЛКАШ) — отдельно, в achievements.json. Без события (capybara, tape_retro) пока не выдаётся — условие придёт позже.",
 	"artifacts": {
-		"shell": "SEASHELL",
-		"key": "CAR KEY",
-		"ticket": "VLC TICKET",
-		"bracelet": "BRACELET",
-		"painting": "PAINTING",
-		"cassette": "CASSETTE",
-		"wristband": "WRISTBAND",
 		"portrait": "PORTRAIT",
 		"skull": "SKULL W/ CIGARETTE",
 		"sticker": "JOKER CONTROLLER",

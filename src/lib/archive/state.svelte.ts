@@ -103,6 +103,8 @@ export function loadProgress() {
 		// THE MIND MAZE v1 давала свой рисунок «THE JOKER»; в v2 подарок — готовый артефакт sticker (JOKER CONTROLLER)
 		const j = ui.arts.indexOf('joker');
 		if (j >= 0) ui.arts.splice(j, 1, ...(ui.arts.includes('sticker') ? [] : ['sticker']));
+		// предметы, убранные из архива (2026-12-08): в старых сохранениях их больше не показываем
+		ui.arts = ui.arts.filter((a) => a in artifacts);
 	} catch {
 		/* повреждённое сохранение — начинаем с чистого листа */
 	}
@@ -359,9 +361,7 @@ function closeDlg() {
 	ui.dlg = null;
 	if (!ui.clubDone && ['f1', 'f2', 'f3'].every((f) => ui.talked.includes(f))) {
 		ui.clubDone = true;
-		add(ui.arts, 'wristband');
 		add(ui.folders, 'club');
-		sys('ARTIFACT FOUND: WRISTBAND');
 		sys('NEW FOLDER: 06_THE_CLUB');
 	}
 }

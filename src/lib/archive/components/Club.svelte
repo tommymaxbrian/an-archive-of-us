@@ -43,7 +43,6 @@
 		<div class="pop done">
 			<div class="px" style="height: 22px; display: flex; align-items: center; padding: 0 8px; background: #e4ff3a; color: #050505; font-size: 16px">ALL FRIENDS FOUND</div>
 			<div style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
-				<div class="px" style="font-size: 18px">+ ARTIFACT: WRISTBAND → SHELF</div>
 				<div class="px" style="font-size: 18px">+ FOLDER: 06_THE_CLUB</div>
 				<button class="btn-acid" style="align-self: flex-start; padding: 4px 14px" onclick={clubExit}>LEAVE THE CLUB</button>
 			</div>

@@ -425,6 +425,11 @@ test.describe('jarvito', () => {
 	// «меньше движения» — терминал печатает без задержек, тесты не ждут анимацию
 	test.use({ reducedMotion: 'reduce' });
 	const quizQ = (JSON.parse(readFileSync('content/jarvito/quiz.json', 'utf8')) as { questions: { ok: number }[] }).questions;
+	// реплики берём из данных: автор правит тексты, тест от этого не ломается (кусок без {name})
+	const jvReact = JSON.parse(readFileSync('content/jarvito/reactions.json', 'utf8'));
+	const jvIntro = JSON.parse(readFileSync('content/jarvito/intro.json', 'utf8')) as { ask: string[]; retry: string; after: string[] };
+	const vapeLine = String(jvReact.artifacts.vape[0]).slice(0, 30);
+	const stageLine = String(jvReact.stage.familiar[0]).split('. ').slice(-1)[0].replace(/\.$/, '');
 	const jvMem = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'));
 	const archive = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v1') ?? '{}') as { achs?: string[] });
 	/** заставка → история порта → назад на рабочий стол (без прохождения) */
@@ -438,13 +443,13 @@ test.describe('jarvito', () => {
 		const boot = page.getByTestId('jarvito-boot');
 		await expect(boot).toContainText('[ ok ] archive connected');
 		await expect(boot).toContainText('unauthorized assistant detected');
-		await expect(boot).toContainText('как тебя называть?');
+		await expect(boot).toContainText(jvIntro.ask[jvIntro.ask.length - 1]);
 		// пустое имя не принимается
 		await page.getByTestId('jarvito-name').press('Enter');
-		await expect(boot).toContainText('пустое имя не канает');
+		await expect(boot).toContainText(jvIntro.retry);
 		await page.getByTestId('jarvito-name').fill('Кира');
 		await page.getByTestId('jarvito-name').press('Enter');
-		await expect(boot).toContainText('кира. принято');
+		await expect(boot).toContainText(jvIntro.after[0].replace('{name}', 'кира').slice(0, 20));
 		await page.getByTestId('jarvito-quiz-no').click();
 		await expect(boot).toHaveCount(0);
 		// под терминалом — привычная заставка архива
@@ -509,16 +514,16 @@ test.describe('jarvito', () => {
 		await toDesk(page);
 		const text = page.getByTestId('jarvito-text');
 		// очки знакомства 8 + 3 за находку → этап familiar: эта фраза важнее и идёт первой
-		await expect(text).toContainText('можно разговаривать нормально');
-		await expect(text).toContainText('вейп, украденный', { timeout: 30_000 });
+		await expect(text).toContainText(stageLine);
+		await expect(text).toContainText(vapeLine, { timeout: 30_000 });
 		await expect(text).toHaveText(/^[^A-ZА-ЯЁ]*$/);
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await toDesk(page);
 		await page.waitForTimeout(3500);
 		const log = (await jvMem(page)).log as { t: string }[];
-		expect(log.filter((l) => l.t.includes('вейп, украденный'))).toHaveLength(1);
-		expect(log.filter((l) => l.t.includes('можно разговаривать нормально'))).toHaveLength(1);
+		expect(log.filter((l) => l.t.includes(vapeLine))).toHaveLength(1);
+		expect(log.filter((l) => l.t.includes(stageLine))).toHaveLength(1);
 	});
 });
 
