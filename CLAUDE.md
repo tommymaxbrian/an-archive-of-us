@@ -82,6 +82,7 @@ PowerShell может не видеть Node после установки: `$en
 | `docs/TASKS.md` | Сделано / в работе / дальше |
 | `docs/USER-GUIDE.md` | Инструкция для пользователя |
 | `docs/CARTOON-GUIDE.md` | Мультсцены (бумажная перекладка): персонажи, сценарий, как править и добавлять |
+| `docs/JARVITO.md` | Сводка всех веток, реплик и вариантов ответа jarvito (собирается из `content/jarvito/*.json`) |
 | `docs/MEDIA-GUIDE.md`, `EASTER-EGGS.md`, `OFFLINE-GUIDE.md`, `BACKUP-GUIDE.md`, `DEVELOPMENT-GUIDE.md`, `ASSETS-LICENSES.md` | Справочники по темам |
 | `.claude/rules/` | Правила: код, дизайн, медиа, доступность, тесты, порядок работы |
 | `.claude/skills/` | Сценарии: add-memory, add-chapter (новая история/сцена), add-easter-egg, add-game, add-cartoon (мультсцены) |
