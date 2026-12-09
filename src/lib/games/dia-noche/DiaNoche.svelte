@@ -216,6 +216,10 @@
 				<dt>{T.ending.stats.yarik}</dt><dd>{yesno(game.f.yarikSmoked)}</dd>
 				<dt>{T.ending.stats.artur}</dt><dd>{yesno(game.f.arturDone)}</dd>
 				<dt>{T.ending.stats.time}</dt><dd>{mm(game.t)}</dd>
+				{#if game.side.dartsBest}<dt>{T.side.stats.darts}</dt><dd>{game.side.dartsBest}</dd>{/if}
+				{#if game.side.jackpots}<dt>{T.side.stats.arcade}</dt><dd>{game.side.jackpots}</dd>{/if}
+				{#if game.side.foosWins}<dt>{T.side.stats.foos}</dt><dd>{game.side.foosWins}</dd>{/if}
+				{#if game.side.songs}<dt>{T.side.stats.songs}</dt><dd>{game.side.songs}</dd>{/if}
 			</dl>
 			<div class="btns">
 				<button class="big" data-testid="dn-again" onclick={again}>{T.ending.restart}</button>
@@ -587,6 +591,7 @@
 		background: var(--dn-acid);
 	}
 	.say {
+		white-space: pre-line;
 		margin: 6px 0 10px;
 		font-size: 15px;
 		line-height: 1.45;

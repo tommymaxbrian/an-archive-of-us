@@ -320,6 +320,11 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	// клик: захватить мышь; в захвате — «действие» / выбор в диалоге
 	let drag: { id: number; x: number; y: number } | null = null;
 	const stick = { x: 0, y: 0, id: -1, ox: 0, oy: 0 };
+	// где курсор (без захвата): у края экрана камера продолжает поворачиваться сама
+	const hover = { x: 0.5, on: false };
+	const onLeave = () => (hover.on = false);
+	el.addEventListener('pointerleave', onLeave);
+	h.cl.push(() => el.removeEventListener('pointerleave', onLeave));
 	const onDown = (e: PointerEvent) => {
 		if (game.mode === 'title' || game.mode === 'ending' || game.mode === 'blackout' || game.mode === 'pause') return;
 		if (e.pointerType === 'touch') {
@@ -343,6 +348,13 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		if (e.pointerId === stick.id) {
 			stick.x = Math.max(-1, Math.min(1, (e.clientX - stick.ox) / 50));
 			stick.y = Math.max(-1, Math.min(1, (e.clientY - stick.oy) / 50));
+		} else if (e.pointerType === 'mouse' && !locked && !drag && game.mode === 'play') {
+			// просьба автора: обзор просто движением мыши, без зажатия и «перетаскивания»
+			pl.ty -= e.movementX * 0.0035;
+			pl.tp = Math.max(-1.3, Math.min(1.3, pl.tp - e.movementY * 0.0035));
+			const rc = el.getBoundingClientRect();
+			hover.x = (e.clientX - rc.left) / rc.width;
+			hover.on = true;
 		} else if (drag && drag.id === e.pointerId && !locked && game.mode === 'play') {
 			const s = e.pointerType === 'touch' ? 0.006 : 0.004;
 			pl.ty -= (e.clientX - drag.x) * s;
@@ -709,6 +721,11 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			if (k.KeyD) mx += 1;
 			if (k.ArrowLeft) pl.ty += dtReal * 2;
 			if (k.ArrowRight) pl.ty -= dtReal * 2;
+			// курсор у левого/правого края (без захвата мыши) — плавный поворот туда
+			if (hover.on && !locked) {
+				if (hover.x < 0.1) pl.ty += dtReal * 1.8 * (1 - hover.x / 0.1);
+				else if (hover.x > 0.9) pl.ty -= dtReal * 1.8 * ((hover.x - 0.9) / 0.1);
+			}
 			mx += stick.x;
 			mz -= stick.y;
 		}

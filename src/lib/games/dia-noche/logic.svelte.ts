@@ -120,7 +120,9 @@ function fresh() {
 			broken: [] as string[],
 			shouts: 0
 		},
-		stats: { drinks: 0, spent: 0, free: 0, tasks: 0 }
+		stats: { drinks: 0, spent: 0, free: 0, tasks: 0 },
+		/** мини-занятия бара (дартс, автомат, песня, настольный футбол) */
+		side: { dartsBest: 0, dartsGood: false, jackpots: 0, foosWins: 0, songs: 0, songLiked: false }
 	};
 }
 
@@ -611,13 +613,13 @@ export function interact(id: string) {
 		case 'dj':
 			return reply('dj', pick(N.dj));
 		case 'foosball':
-			return reply('', pick(N.foosball));
+			return foosball();
 		case 'arcade':
-			return reply('', pick(N.arcade));
+			return arcade();
 		case 'darts':
-			return reply('', pick(N.darts));
+			return darts();
 		case 'jukebox':
-			return reply('', pick(N.jukebox));
+			return jukebox();
 		case 'staff':
 			return reply('', pick(N.staff));
 		case 'busy':
@@ -661,6 +663,132 @@ export function interact(id: string) {
 				toast(fmt(T.toasts.glassCount, { n: f.dishesDelivered + game.dishes }));
 			}
 	}
+}
+
+/* ---------- мини-занятия (просьба автора: «больше фич») ---------- */
+
+const SD = T.side;
+/** меткость падает с пьяностью: 1 — трезвый, ~0.2 — в хлам */
+const aim = () => Math.max(0.2, 1 - game.drunk / 115);
+
+function darts() {
+	open('', SD.darts.intro, [
+		{ label: SD.darts.again, run: throwDarts },
+		{ label: SD.darts.bye, run: close }
+	]);
+}
+
+function throwDarts() {
+	const a = aim();
+	const lines: string[] = [];
+	let sum = 0;
+	for (let i = 1; i <= 3; i++) {
+		const r = rnd();
+		let v = 0;
+		let hit: string;
+		if (r < 0.06 * a) {
+			v = 50;
+			hit = SD.darts.bull;
+		} else if (r > 0.55 + a * 0.4) hit = SD.darts.miss;
+		else {
+			const n = 1 + Math.floor(rnd() * 20);
+			const m = rnd() < 0.12 * a ? 3 : rnd() < 0.2 * a ? 2 : 1;
+			v = n * m;
+			hit = fmt(SD.darts.sector, { m: m === 3 ? 'T' : m === 2 ? 'D' : '', n, v });
+		}
+		sum += v;
+		lines.push(fmt(SD.darts.throw, { i, hit }));
+	}
+	game.side.dartsBest = Math.max(game.side.dartsBest, sum);
+	sfx(sum >= 60 ? 'discover' : 'click');
+	const good = sum >= 60;
+	lines.push(fmt(SD.darts.total, { sum, best: game.side.dartsBest }), good ? SD.darts.good : SD.darts.bad);
+	open('', lines.join(String.fromCharCode(10)), [
+		{ label: SD.darts.again, run: throwDarts },
+		{ label: SD.darts.bye, run: close }
+	]);
+	if (good && !game.side.dartsGood) {
+		game.side.dartsGood = true;
+		approve(4, 'darts');
+	}
+}
+
+function arcade() {
+	open('', SD.arcade.intro, [
+		{ label: SD.arcade.coin, run: spin },
+		{ label: SD.arcade.bye, run: close }
+	]);
+}
+
+function spin() {
+	if (game.money < 1) {
+		sfx('deny');
+		return reply('', SD.arcade.poor);
+	}
+	game.money = Math.round((game.money - 1) * 100) / 100;
+	game.stats.spent += 1;
+	sfx('coin');
+	const r = rnd();
+	let text: string;
+	if (r < 0.1) {
+		const n = pick([4, 5, 6]);
+		game.money += n;
+		game.side.jackpots++;
+		sfx('fanfare');
+		text = fmt(SD.arcade.win, { n });
+	} else if (r < 0.3) {
+		game.money += 1;
+		text = SD.arcade.small;
+	} else text = pick(SD.arcade.lose);
+	open('', text, [
+		{ label: SD.arcade.coin, run: spin },
+		{ label: SD.arcade.bye, run: close }
+	]);
+}
+
+function jukebox() {
+	// диджею нравится одна песня из трёх; какая — случайно на каждый вечер
+	const fav = Math.floor((game.t * 7 + game.interactions) % 3);
+	open('dj', SD.jukebox.intro, [
+		...SD.jukebox.songs.map((label, i) => ({ label: label + ' · €1', run: () => song(i === fav) })),
+		{ label: SD.jukebox.bye, run: close }
+	]);
+}
+
+function song(liked: boolean) {
+	if (game.money < 1) {
+		sfx('deny');
+		return reply('dj', SD.jukebox.poor);
+	}
+	game.money = Math.round((game.money - 1) * 100) / 100;
+	game.stats.spent += 1;
+	game.side.songs++;
+	sfx('scratch');
+	reply('dj', liked ? SD.jukebox.liked : SD.jukebox.meh);
+	if (liked && !game.side.songLiked) {
+		game.side.songLiked = true;
+		approve(3, 'jukebox');
+	}
+}
+
+function foosball() {
+	open('crowd', SD.foosball.intro, [
+		{ label: SD.foosball.play, run: playFoos },
+		{ label: SD.foosball.bye, run: close }
+	]);
+}
+
+function playFoos() {
+	const win = rnd() < 0.3 + aim() * 0.35;
+	const loser = Math.floor(rnd() * 9);
+	const [a, b] = win ? [10, loser] : [loser, 10];
+	sfx(win ? 'discover' : 'deny');
+	if (win) game.side.foosWins++;
+	open('crowd', fmt(win ? SD.foosball.win : SD.foosball.lose, { a, b }), [
+		{ label: SD.foosball.play, run: playFoos },
+		{ label: SD.foosball.bye, run: close }
+	]);
+	if (win && game.side.foosWins === 1) approve(2, 'foosball');
 }
 
 /** Подсказка «E — …» для объекта (движок спрашивает, можно ли с ним сейчас что-то сделать) */
