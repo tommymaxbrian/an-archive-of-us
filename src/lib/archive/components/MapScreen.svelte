@@ -5,12 +5,53 @@
 	и «метка маршрута». Справа — легенда со списком мест.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { drives, gamePlaces, gtaMap, mapAspect, places as allPlaces, texts } from '../data.ts';
 	import { grant, hasFlag, openCut, play as playStory, setFlag, toArchive, ui } from '../state.svelte.ts';
 	import { placeDone, placeVisible } from '../story.svelte.ts';
 	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
 	import { game as dn } from '#lib/games/dia-noche/logic.svelte.ts';
 	import AlinaScene from './AlinaScene.svelte';
+	import SideJarvito from './SideJarvito.svelte';
+	import mapTalk from '#content/jarvito/map.json';
+	import explainTalk from '#content/jarvito/explain.json';
+	import { markSaid, mem, wasSaid } from '#lib/jarvito/memory.svelte.ts';
+	import { fmt } from '#lib/jarvito/data.ts';
+
+	/* ---------- jarvito сбоку: комментирует карту (content/jarvito/map.json) ---------- */
+	const MT = mapTalk as unknown as { how: string; enter: string[]; places: Record<string, string[]>; kinds: Record<string, string[]>; done: string[]; idle: string[] };
+	let jline = $state<{ t: string; n: number } | null>(null);
+	let jn = 0;
+	const any = (l: string[] | undefined) => (l?.length ? l[Math.floor(Math.random() * l.length)] : '');
+	function jsay(t: string) {
+		if (t) jline = { t: fmt(t, { name: mem.name }), n: ++jn };
+	}
+	// первый раз — как пользоваться картой, потом — короткая реплика при входе
+	$effect(() =>
+		untrack(() => {
+			if (!wasSaid('ex:map')) {
+				markSaid('ex:map');
+				jsay(MT.how);
+			} else jsay(any(MT.enter));
+		})
+	);
+	// выбрала точку — про неё; долго ничего не делает — пинает
+	$effect(() => {
+		const id = sel;
+		if (id) untrack(() => {
+			const k = allPlaces.find((q) => q.id === id)?.kind ?? '';
+			jsay(placeDone(id) && Math.random() < 0.6 ? any(MT.done) : any(MT.places[id]) || any(MT.kinds[k]));
+		});
+		const t = setTimeout(() => jsay(any(MT.idle)), 45_000);
+		return () => clearTimeout(t);
+	});
+	// появилась плашка поездок — объяснить один раз
+	$effect(() => {
+		if (hasFlag('alina') && !wasSaid('ex:car')) {
+			markSaid('ex:car');
+			jsay(explainTalk.car.t);
+		}
+	});
 
 	// точки появляются по сюжету (D-036): сначала выбранный тип (бары / клубы), потом остальные, волга — после диа ноче
 	const places = $derived(allPlaces.filter((p) => placeVisible(p.id)));
@@ -219,7 +260,7 @@
 	<button class="gbtn legend-toggle" aria-expanded={legend} onclick={() => (legend = !legend)}>LEGEND</button>
 	<aside class="legend" class:open={legend} aria-label="легенда карты">
 		<div class="lh">LEGEND</div>
-		{#each Object.entries(KIND) as [kind, k] (kind)}
+		{#each Object.entries(KIND).filter(([kd]) => places.some((p) => p.kind === kd)) as [kind, k] (kind)}
 			<div class="lk"><span class="dot sm" style="--c: {k.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={k.icon} /></svg></span>{k.label}</div>
 			{#each places.filter((p) => p.kind === kind) as p (p.id)}
 				<button class="li" class:on={sel === p.id} onclick={() => focus(p.id)}>{p.name}</button>
@@ -262,6 +303,8 @@
 			{/if}
 		</div>
 	{/if}
+
+	<SideJarvito line={jline} testid="map-jarvito" />
 
 	<div class="zoom">
 		<button class="gbtn" aria-label="приблизить" onclick={() => zoomBy(1.4)}>+</button>

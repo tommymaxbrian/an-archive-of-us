@@ -7,7 +7,7 @@ test('после первого посещения сайт открываетс
 	test.skip(browserName !== 'chromium', 'офлайн-эмуляция проверяется в Chromium');
 	// знакомство с jarvito уже пройдено (иначе терминал первого входа закрывает заставку)
 	await page.addInitScript(() => {
-		if (!localStorage.getItem('aaou:jarvito:v1')) localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'тест', intro: true, quiet: true }));
+		if (!localStorage.getItem('aaou:jarvito:v2')) localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ name: 'тест', intro: true, quiet: true }));
 	});
 
 	await page.goto('./');

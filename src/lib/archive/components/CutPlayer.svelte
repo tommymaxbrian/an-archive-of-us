@@ -8,6 +8,17 @@
 	import { cuts } from '../data.ts';
 	import { endCut, leaveCut } from '../state.svelte.ts';
 	import { media } from '#lib/utils/media.ts';
+	import SideJarvito from './SideJarvito.svelte';
+	import explainTalk from '#content/jarvito/explain.json';
+	import { markSaid, wasSaid } from '#lib/jarvito/memory.svelte.ts';
+
+	// первое видео — jarvito сбоку объясняет правило «досмотреть до конца»
+	let jline = $state<{ t: string; n: number } | null>(null);
+	$effect(() => {
+		if (wasSaid('ex:cut')) return;
+		markSaid('ex:cut');
+		jline = { t: explainTalk.cut.t, n: 1 };
+	});
 
 	let { id }: { id: string } = $props();
 	const def = $derived(cuts[id]);
@@ -54,6 +65,7 @@
 			</div>
 		{/if}
 	</div>
+	{#if jline}<SideJarvito line={jline} testid="cut-jarvito" />{/if}
 	<div class="ctrl">
 		<button class="btn-line" onclick={leaveCut}>✕ ВЫЙТИ</button>
 		<span class="px hint">{ended ? 'досмотрено' : 'досмотри до конца — потом награды'}</span>

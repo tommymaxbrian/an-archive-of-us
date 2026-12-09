@@ -1,12 +1,13 @@
 /**
  * jarvito — ПАМЯТЬ. Всё, что он помнит между заходами: имя, этап знакомства, что уже говорил,
- * ответы, тест, где она бывала. Хранится только в этом браузере (localStorage, ключ aaou:jarvito:v1).
+ * ответы, тест, где она бывала. Хранится только в этом браузере (localStorage, ключ aaou:jarvito:v2).
  * RESTART архива память jarvito НЕ стирает — он это замечает и комментирует.
  */
 import { browser } from '$app/env';
 import { STAGES, lineText, type Line, type Stage } from './data.ts';
 
-export const KEY = 'aaou:jarvito:v1';
+// v2 — новая игра (D-036): jarvito знакомится заново, старая память макета не подхватывается
+export const KEY = 'aaou:jarvito:v2';
 const LOG_MAX = 150;
 const SAID_MAX = 800;
 

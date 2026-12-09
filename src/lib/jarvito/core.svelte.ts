@@ -10,6 +10,7 @@ import { answer, archiveHooks, isTapeArt, openIcon, reopenPending, ui } from '#l
 import { deck } from '#lib/archive/tapes.svelte.ts';
 import { STAGES, intro, reactions, restReply, suggests, topics, type Line } from './data.ts';
 import { fits, loadMemory, markSaid, mem, pick, saveMemory, setStage, stage, stageIndex, wasSaid } from './memory.svelte.ts';
+import { talkEffects } from './talk.svelte.ts';
 import { clock, enqueue, hasQueued, jv, pump, resetQueue, type MsgChoice } from './say.svelte.ts';
 
 /* ---------- условия need: art:<id>, ach:<id>, ans:<тема>=<ответ>, quiz>=N, quiz<N, visit:<ключ>>=N ---------- */
@@ -203,14 +204,14 @@ function tick() {
 		say(reactions.idle, 5, undefined, undefined, true);
 		return;
 	}
-	// инициатива: не чаще раза в 4 минуты, не раньше 90 с после начала, когда давно молчал и очередь пуста
+	// инициатива (просьба автора 2026-12-09 — болтать чаще): раз в ~90 с, не раньше 40 с после начала, когда помолчал минуту
 	if (mem.quiet || hasQueued(5) || jv.open) return;
 	// один раз объяснить два режима: фоновый чат и важный диалог по центру
 	if (!wasSaid('modes') && now - started > 40_000) {
 		enqueue(intro.modes, 1, { once: 'modes', big: true });
 		return;
 	}
-	if (now - started < 90_000 || now - lastInit < 4 * 60_000 || now - Math.max(clock.shownAt, clock.closedAt) < 150_000) return;
+	if (now - started < 40_000 || now - lastInit < 90_000 || now - Math.max(clock.shownAt, clock.closedAt) < 60_000) return;
 	if (now - lastAct > 3 * 60_000) return; // её нет за компьютером — не болтаем в пустоту
 	lastInit = now;
 	if (Math.random() < 0.5 ? offer() || chat() : chat() || offer()) return;
@@ -225,6 +226,8 @@ export function setName(name: string) {
 export function finishIntro() {
 	mem.intro = true;
 	mem.sessions = Math.max(1, mem.sessions);
+	// про два режима (низ справа / центр) он рассказал прямо в знакомстве — отдельно больше не повторяет
+	markSaid('modes');
 	saveMemory();
 }
 
@@ -260,12 +263,15 @@ export function startJarvito(): () => void {
 	// зависимостью этого эффекта, и запись в неё зациклила бы его
 	archiveHooks.event = (e) => untrack(() => onEvent(e));
 	// всё, что архив хочет сказать (бывшие «мысли» сверху), говорит jarvito. Старый вопрос «куда дальше» (тропинки)
-	// пока остаётся в фоновом чате с кнопками — на этапе B его заменит новый вход; сюжетные выборы пойдут важным диалогом
+	// и всё, где нужен ответ, — по центру (просьба автора: вопрос = всегда в центре)
 	archiveHooks.say = (text, choices) =>
-		untrack(() => enqueue(text.toLowerCase(), choices ? 1 : 3, { choices: choices?.map((c) => ({ label: c.label, run: () => answer(c) })), keep: !!choices, big: false }));
+		untrack(() => enqueue(text.toLowerCase(), choices ? 1 : 3, { choices: choices?.map((c) => ({ label: c.label, run: () => answer(c) })), keep: !!choices, big: !!choices }));
 	// вопрос остался без ответа до перезагрузки — задать снова
 	if (mem.intro) reopenPending();
+	let stopTalk = () => {};
 	const stopFx = $effect.root(() => {
+		// больше общения: вопрос при каждом возвращении на стол, разовые объяснения (talk.svelte.ts)
+		stopTalk = talkEffects();
 		$effect(() => {
 			const a = [...ui.arts];
 			untrack(() => (mem.knownArts = diff(a, mem.knownArts, onArt)));
@@ -323,6 +329,7 @@ export function startJarvito(): () => void {
 		archiveHooks.event = () => {};
 		archiveHooks.say = () => {};
 		stopFx();
+		stopTalk();
 		clearInterval(t);
 		clearInterval(save);
 		window.removeEventListener('pointerdown', act);

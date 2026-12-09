@@ -1,11 +1,11 @@
 <!--
-	РОЗЫГРЫШ jarvito (один раз, D-036): «критическая ошибка» → «системное окно macOS» о стёртом диске →
+	РОЗЫГРЫШ jarvito — С НЕГО НАЧИНАЕТСЯ ИГРА (просьба автора 2026-12-09; ArchiveApp показывает его до терминала знакомства): «критическая ошибка» → «системное окно macOS» о стёртом диске →
 	экран гаснет, будто компьютер выключился → «АХАХАХА. ладно, прости».
 	ТОЛЬКО картинка и текст внутри страницы: никаких системных команд, файлов, разрешений и настоящих уведомлений ОС.
 	Режиссёр (story.svelte.ts) запускает его, когда архив свободен (не во время видео, игр, сбоя). Тексты — story.json → prank.
 -->
 <script lang="ts">
-	import { setFlag, ui } from '../state.svelte.ts';
+	import { saveProgress, setFlag, ui } from '../state.svelte.ts';
 	import { storyTexts as T } from '../story.svelte.ts';
 
 	let phase = $state<'code' | 'error' | 'mac' | 'off' | 'joke'>('code');
@@ -26,7 +26,9 @@
 	}
 	function done() {
 		setFlag('prank:done');
-		ui.mode = 'desk';
+		saveProgress();
+		// в начале игры дальше идёт терминал знакомства (ArchiveApp); отдельным режимом — назад на стол
+		if (ui.mode === 'prank') ui.mode = 'desk';
 	}
 </script>
 
@@ -47,7 +49,7 @@
 	{:else if phase === 'joke'}
 		<div class="joke">
 			<pre>{P.after}</pre>
-			<button class="jb" data-testid="prank-done" onclick={done}>&gt; ладно, живи</button>
+			<button class="jb" data-testid="prank-done" onclick={done}>&gt; ну ты и козёл</button>
 		</div>
 	{/if}
 </div>

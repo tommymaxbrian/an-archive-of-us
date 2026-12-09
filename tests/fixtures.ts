@@ -27,8 +27,8 @@ export const test = base.extend<{ guard: { errors: string[]; external: string[] 
 			// jarvito: в обычных тестах знакомство уже пройдено и он «потише» (не болтает сам, не всплывает поверх).
 			// Тест знакомства открывает страницу с ?jarvito-fresh — тогда память пустая, как при первом входе.
 			await page.addInitScript(() => {
-				if (!location.search.includes('jarvito-fresh') && !localStorage.getItem('aaou:jarvito:v1'))
-					localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'тест', intro: true, quiet: true }));
+				if (!location.search.includes('jarvito-fresh') && !localStorage.getItem('aaou:jarvito:v2'))
+					localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ name: 'тест', intro: true, quiet: true }));
 				// режиссёр сюжета (важные диалоги по центру) в обычных тестах молчит, чтобы не закрывать экран; ?story-on — включить
 				if (!location.search.includes('story-on')) localStorage.setItem('aaou:story:off', '1');
 				else localStorage.removeItem('aaou:story:off');

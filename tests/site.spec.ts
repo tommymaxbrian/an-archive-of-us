@@ -486,7 +486,7 @@ test.describe('jarvito', () => {
 	const jvIntro = JSON.parse(readFileSync('content/jarvito/intro.json', 'utf8')) as { philo: unknown[]; ask: string[]; retry: string; after: string[] };
 	const vapeLine = String(jvReact.artifacts.vape[0]).slice(0, 30);
 	const stageLine = String(jvReact.stage.familiar[0]).split('. ').slice(-1)[0].replace(/\.$/, '');
-	const jvMem = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'));
+	const jvMem = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:jarvito:v2') ?? '{}'));
 	const archive = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v2') ?? '{}') as { achs?: string[] });
 	/** заставка → рабочий стол */
 	async function toDesk(page: Page) {
@@ -497,7 +497,7 @@ test.describe('jarvito', () => {
 		await page.clock.install();
 		await page.addInitScript(() => {
 			// jarvito знаком и не «потише»; тропинки уже пройдены — вопрос «куда дальше» не мешает
-			localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'), name: 'тест', intro: true, quiet: false }));
+			localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ ...JSON.parse(localStorage.getItem('aaou:jarvito:v2') ?? '{}'), name: 'тест', intro: true, quiet: false }));
 			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ used: ['out', 'slow', 'ride', 'back'], asked: true }));
 		});
 		await page.goto('./');
@@ -520,6 +520,9 @@ test.describe('jarvito', () => {
 
 	test('знакомство в терминале: имя запоминается, терминал больше не появляется, всё строчными', async ({ page }) => {
 		await page.goto('./?jarvito-fresh');
+		// игра начинается с розыгрыша «диск стёрт» (только картинка), потом терминал знакомства
+		await page.getByTestId('prank-ok').click({ timeout: 15_000 });
+		await page.getByTestId('prank-done').click({ timeout: 10_000 });
 		const boot = page.getByTestId('jarvito-boot');
 		await expect(boot).toContainText('[ ok ] archive connected');
 		await expect(boot).toContainText('unauthorized assistant detected');
@@ -590,7 +593,7 @@ test.describe('jarvito', () => {
 			if (sessionStorage.getItem('seeded')) return;
 			sessionStorage.setItem('seeded', '1');
 			// jarvito знаком, почти «привык»; находок он ещё не видел, а в архиве уже лежит вейп
-			localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'кира', intro: true, quiet: true, bond: 8, knownArts: [], knownAchs: [] }));
+			localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ name: 'кира', intro: true, quiet: true, bond: 8, knownArts: [], knownAchs: [] }));
 			localStorage.setItem('aaou:archive:v2', JSON.stringify({ arts: ['vape'] }));
 		});
 		await page.goto('./');

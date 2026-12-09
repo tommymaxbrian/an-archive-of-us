@@ -4,7 +4,7 @@
 	Прогресс загружается при открытии и сохраняется при каждом изменении (localStorage).
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { ringPage, roomIcon, themes, type ThemeId } from '../data.ts';
 	import { clearTimers, grant, hasFlag, loadProgress, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
 	import Boot from './Boot.svelte';
@@ -12,6 +12,10 @@
 	import CutPlayer from './CutPlayer.svelte';
 	import Glitch from './Glitch.svelte';
 	import Prank from './Prank.svelte';
+	import SideJarvito from './SideJarvito.svelte';
+	import mapTalk from '#content/jarvito/map.json';
+	import explainTalk from '#content/jarvito/explain.json';
+	import { markSaid, wasSaid } from '#lib/jarvito/memory.svelte.ts';
 	import { startStory } from '../story.svelte.ts';
 	import Club from './Club.svelte';
 	import Console from './Console.svelte';
@@ -35,12 +39,41 @@
 	import JarvitoQuiz from './JarvitoQuiz.svelte';
 	import { startJarvito } from '#lib/jarvito/core.svelte.ts';
 	import { jv } from '#lib/jarvito/say.svelte.ts';
+	import { KEY as JV_KEY } from '#lib/jarvito/memory.svelte.ts';
 
 	const themeIds: ThemeId[] = ['dark', 'light', 'night'];
 	const t = $derived(themes[ui.theme] ?? themes.dark);
 	const vars = $derived(
 		`--bg:${t.bg};--grid:${t.grid};--line:${t.line};--text:${t.text};--dim:${t.dim};--win:${t.win};--strip:${t.strip};--strip-text:${t.stripText};--acc:${t.acc}`
 	);
+
+	// RESTART — игра с самого начала: прогресс архива и память jarvito (он знакомится заново, розыгрыш снова)
+	function fullRestart() {
+		restart();
+		try {
+			localStorage.removeItem(JV_KEY);
+		} catch {
+			/* хранилище недоступно */
+		}
+		location.reload();
+	}
+
+	// jarvito в комнате 360° — окошко сбоку: первый раз объясняет, потом комментирует метки
+	let roomLine = $state<{ t: string; n: number } | null>(null);
+	const any = (l: string[]) => l[Math.floor(Math.random() * l.length)];
+	$effect(() => {
+		if (ui.mode !== 'room') return;
+		untrack(() => {
+			if (!wasSaid('ex:room')) {
+				markSaid('ex:room');
+				roomLine = { t: explainTalk.room.t, n: Date.now() };
+			} else roomLine = { t: any(mapTalk.room.enter), n: Date.now() };
+		});
+	});
+	function roomTag(t: string) {
+		grant('room:' + t);
+		roomLine = { t: any(mapTalk.room.tags), n: Date.now() };
+	}
 
 	let loaded = $state(false);
 	onMount(() => {
@@ -74,7 +107,7 @@
 			<button class="px tbtn" aria-pressed={q === ui.theme} style="background: {q === ui.theme ? t.text : 'transparent'}; color: {q === ui.theme ? t.bg : t.dim}" onclick={() => (ui.theme = q)}>{q.toUpperCase()}</button>
 		{/each}
 		<button class="px tbtn" aria-pressed={ui.fx} onclick={() => (ui.fx = !ui.fx)}>FX {ui.fx ? 'ON' : 'OFF'}</button>
-		<button class="px tbtn" onclick={restart}>↺ RESTART</button>
+		<button class="px tbtn" onclick={fullRestart}>↺ RESTART</button>
 	</header>
 
 	<main class="desk">
@@ -97,7 +130,8 @@
 	{#if ui.mode === 'final'}<Final />{/if}
 	{#if ui.mode === 'room' && roomIcon}
 		<!-- панорама комнаты; у метки «телевизор» — выбор: плойка (мини-игры) или телек (мультики) -->
-		<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} onframe={(doc) => hookTv(doc, (app) => (ui.roomApp = app), (t) => grant('room:' + t))} />
+		<Embed src={roomIcon.src} title="komnata_360 — панорама комнаты" testid="room-360" back={{ label: '← ARCHIVE', go: toArchive }} onframe={(doc) => hookTv(doc, (app) => (ui.roomApp = app), roomTag)} />
+		{#if !ui.roomApp}<SideJarvito line={roomLine} testid="room-jarvito" />{/if}
 		{#if ui.roomApp === 'tv'}<RoomTV />{:else if ui.roomApp === 'ps'}<RoomPS />{/if}
 	{/if}
 	{#if ui.mode === 'ring' && ringPage}<Embed src={ringPage.src} title={ringPage.title} testid="ring-3d" place="top" back={{ label: '← BACK', go: () => (ui.mode = 'final') }} />{/if}
@@ -107,7 +141,8 @@
 	{#if jv.quiz}<JarvitoQuiz />{/if}
 	{#if jv.open && jv.cur?.big && !jv.boot}<JarvitoDialog />{/if}
 	{#if jv.log}<JarvitoLog />{/if}
-	{#if jv.boot}<JarvitoBoot />{/if}
+	<!-- самое начало игры (D-036): розыгрыш «диск стёрт» → jarvito извиняется → терминал знакомства -->
+	{#if jv.boot}{#if hasFlag('prank:done')}<JarvitoBoot />{:else}<Prank />{/if}{/if}
 </div>
 
 <style>

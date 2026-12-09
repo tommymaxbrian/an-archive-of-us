@@ -168,8 +168,6 @@ const BEATS: Beat[] = [
 		},
 		gap: 5000
 	},
-	// розыгрыш: один раз, когда она уже освоилась (3+ точки), в случайный спокойный момент
-	{ id: 'prank', when: () => placesDone() >= 3 && !hasFlag('beat:nostalgia') && Math.random() < 0.015, run: () => (ui.mode = 'prank'), gap: 30000 }
 ];
 
 function pickFirst(kind: 'bar' | 'club') {
