@@ -454,6 +454,9 @@ test.describe('jarvito', () => {
 		const dlg = page.getByTestId('jarvito-dialog');
 		await expect(dlg).toHaveCount(0);
 		await page.clock.runFor(60_000);
+		await expect(dlg).toContainText('jarvito@system:~$'); // окно — как код терминала первой встречи
+		await expect(dlg).toContainText('[ ok ]');
+		await page.clock.runFor(15_000); // текст печатается по буквам
 		await expect(dlg).toContainText('обычно это не вирус');
 		await dlg.getByTestId('jarvito-dialog-ok').click();
 		await expect(dlg).toHaveCount(0);
