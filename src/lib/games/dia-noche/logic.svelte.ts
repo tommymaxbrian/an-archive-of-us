@@ -112,9 +112,10 @@ function fresh() {
 			lizaHelpedAt: 0,
 			lucasPending: false,
 			lucasArrived: false,
-			/** финал Лукаса: '' — ещё нет, coming — подходит, pouring — угощает, done — всё */
-			lucasFinal: '' as '' | 'coming' | 'pouring' | 'done',
-			lucasComingAt: 0,
+			/** финал: '' — ещё нет, bar — Лиза и Лукас ждут за стойкой, pouring — Лукас угощает, done — всё */
+			lucasFinal: '' as '' | 'bar' | 'pouring' | 'done',
+			/** когда были сделаны все дела (-1 — ещё нет) */
+			allDoneAt: -1,
 			lucasDrinks: 0,
 			broken: [] as string[],
 			shouts: 0
@@ -508,24 +509,25 @@ function lucas() {
 	]);
 }
 
-/** Финал: Лукас сам подходит и наливает ровно столько, сколько не хватает до отключки */
+/** Финал: за стойкой Лукас наливает последний, убойный коктейль — и всё */
 function lucasFinal() {
 	const f = game.f;
 	f.lucasFinal = 'pouring';
 	game.talkTo = 'lucas';
-	say(T.lucas.final, () => pour(0));
-}
-
-function pour(i: number) {
-	const f = game.f;
-	const lines = T.lucas.drinks;
-	reply('lucas', lines[Math.min(i, lines.length - 1)], () => {
-		close();
-		f.lucasDrinks++;
-		drink(CFG.lucas.drink, 'lucas');
-		if (game.mode === 'blackout') f.lucasFinal = 'done';
-		else pour(i + 1);
-	});
+	say(T.lucas.final, () =>
+		reply('lucas', T.lucas.killer, () => {
+			close();
+			f.lucasDrinks++;
+			game.stats.drinks++;
+			game.stats.free++;
+			game.sips++;
+			sfx('gulp');
+			toast(fmt(T.toasts.drink, { n: Math.max(1, Math.round(CFG.maxDrunk - game.drunk)) }));
+			game.drunk = CFG.maxDrunk;
+			f.lucasFinal = 'done';
+			blackout();
+		})
+	);
 }
 
 /** Движок: Лиза дошла с игроком до туалета */
@@ -533,11 +535,19 @@ export function lizaArrived() {
 	const f = game.f;
 	if (f.lizaFollow !== 'toilet') return;
 	f.lizaFollow = '';
-	say(T.cutscenes.toilet, () => {
-		f.lizaHelped = true;
-		f.lizaHelpedAt = game.t;
-		taskDone();
-	});
+	say(T.cutscenes.toilet, () =>
+		open('liza', T.cutscenes.toiletAsk, [
+			{
+				label: T.cutscenes.hair,
+				run: () =>
+					say(T.cutscenes.toiletAfter, () => {
+						f.lizaHelped = true;
+						f.lizaHelpedAt = game.t;
+						taskDone();
+					})
+			}
+		])
+	);
 }
 
 /** Движок: игрок рядом с жигой — внутренний голос подсказывает заглянуть под стул */
@@ -594,9 +604,10 @@ export function interact(id: string) {
 		case 'artur':
 			return artur();
 		case 'liza':
-			return liza();
 		case 'lucas':
-			return lucas();
+			// финал: подошёл к стойке, где ждут Лиза и Лукас — Лукас угощает
+			if (game.f.lucasFinal === 'bar') return lucasFinal();
+			return id === 'liza' ? liza() : lucas();
 		case 'dj':
 			return reply('dj', pick(N.dj));
 		case 'foosball':
@@ -741,7 +752,7 @@ export function sourcesExhausted() {
 /** Готов ли финал Лукаса (проверяется каждый кадр; срабатывает один раз) */
 export function lucasReady() {
 	const f = game.f;
-	return f.lucasArrived && allRequired() && f.lucasFinal === '' && (game.drunk >= CFG.lucas.threshold || sourcesExhausted());
+	return f.lucasFinal === '' && f.allDoneAt >= 0 && game.t > f.allDoneAt + CFG.lucas.wait;
 }
 
 /** Чек-лист для паузы */
@@ -780,8 +791,7 @@ function objectives(): HintKey[] {
 	if (!f.yarikSmoked && t > 200) out.push('yarikSmoke');
 	if (game.money < CFG.drinks.beer.price && ((!f.yarikPaid && !f.yarikSmoked) || !f.arturDone || game.freeWins < CFG.free.maxWins)) out.push('money');
 	if (f.lucasArrived && f.lucasFinal === '' && !allRequired()) out.push('lucas', 'todo');
-	if (!f.lucasArrived && !f.lucasPending && allRequired()) out.push('waitLucas');
-	if (f.lucasArrived && allRequired() && f.lucasFinal === '') out.push('final');
+	if (!f.lucasArrived && !f.lucasPending && allRequired() && f.lucasFinal === '') out.push('waitLucas');
 	return out;
 }
 
@@ -829,13 +839,16 @@ export function tick(dt: number) {
 		f.lucasPending = true;
 		think('lucasPending');
 	}
-	// финал Лукаса: один раз, когда всё сделано
+	// финал: все дела сделаны — через несколько секунд Лиза и Лукас ждут игрока за стойкой
+	if (f.allDoneAt < 0 && allRequired()) f.allDoneAt = game.t;
 	if (game.mode === 'play' && lucasReady()) {
-		f.lucasFinal = 'coming';
-		f.lucasComingAt = game.t;
+		f.lucasFinal = 'bar';
+		f.lucasArrived = true;
+		f.lucasPending = false;
 		game.thought = '';
+		sfx('discover');
+		think('lucasBar', false);
 	}
-	if (f.lucasFinal === 'coming' && game.mode === 'play' && game.t > f.lucasComingAt + 1.4) lucasFinal();
 
 	if (game.thought && game.t > game.thoughtUntil) game.thought = '';
 	if (game.later.length && !game.thought && game.later[0][0] < game.t) {
@@ -864,7 +877,8 @@ export function tick(dt: number) {
 export function task(): string {
 	const f = game.f;
 	const K = T.tasks;
-	if (f.lucasFinal === 'coming' || f.lucasFinal === 'pouring') return K.lucasFinal;
+	if (f.lucasFinal === 'bar') return K.lucasBar;
+	if (f.lucasFinal === 'pouring') return K.lucasFinal;
 	if (f.lizaFollow === 'toilet') return K.lizaFollow;
 	if (f.lizaWasted && !f.lizaHelped) return K.liza;
 	if (f.lucasPending) return K.lucasNews;

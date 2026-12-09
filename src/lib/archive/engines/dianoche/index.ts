@@ -21,16 +21,16 @@ const PHOTO = 'media/characters/dia-noche/';
 const TEST = typeof location !== 'undefined' && location.search.includes('dntest');
 
 /**
- * Внешность: пятеро друзей (лица — фото, вырез [x, y, w, h]: глаза ≈35% сверху, рот ≈68%),
+ * Внешность: пятеро друзей (лица — фото; точки глаз и рта — доли картинки, по ним фото ставится на голову),
  * бармен и гости бара (простые лица, разные фигуры, одежда, причёски).
  */
 const LOOKS: Record<string, Look> = {
 	bartender: { skin: '#d9a888', hair: '#151515', top: '#141414', pants: '#222226', style: 'bun', apron: '#3a1a14', sleeves: 'short', beard: true, w: 1.05 },
-	yarik: { skin: '#e3b9a0', hair: '#5a4636', top: '#15161a', pants: '#2a2c33', style: 'slick', sleeves: 'long', photo: { src: PHOTO + 'yarik.jpg', crop: [0.223, 0.272, 0.631, 0.611] } },
-	masha: { skin: '#efc3aa', hair: '#e8b088', top: '#ececec', jacket: '#18181c', pants: '#151518', style: 'bob', female: true, photo: { src: PHOTO + 'masha.jpg', crop: [0.26, 0.231, 0.519, 0.673] } },
-	artur: { skin: '#d9b49a', hair: '#2a2220', top: '#3a2630', pants: '#23232b', style: 'short', sleeves: 'long', photo: { src: PHOTO + 'arturchik.jpg', crop: [0.13, 0.16, 0.66, 0.89] } },
-	liza: { skin: '#eec6b0', hair: '#3b2a22', top: '#121212', pants: '#2d3550', style: 'long', female: true, glassesOnHead: true, sleeves: 'long', photo: { src: PHOTO + 'liza.jpg', crop: [0.063, 0.191, 0.878, 0.909] } },
-	lucas: { skin: '#c99a78', hair: '#151515', top: '#e8e8e8', pants: '#3a4a68', style: 'cap', h: 1.03, photo: { src: PHOTO + 'lucas.jpg', crop: [0.224, 0.164, 0.668, 0.748] } },
+	yarik: { skin: '#e3b9a0', hair: '#5a4636', top: '#15161a', pants: '#2a2c33', style: 'slick', sleeves: 'long', photo: { src: PHOTO + 'yarik.jpg', eyeL: [0.394, 0.488], eyeR: [0.694, 0.491], mouth: [0.544, 0.688] } },
+	masha: { skin: '#efc3aa', hair: '#e8b088', top: '#ececec', jacket: '#18181c', pants: '#151518', style: 'bob', female: true, photo: { src: PHOTO + 'masha.jpg', eyeL: [0.372, 0.532], eyeR: [0.563, 0.493], mouth: [0.498, 0.689] } },
+	artur: { skin: '#d9b49a', hair: '#2a2220', top: '#3a2630', pants: '#23232b', style: 'short', sleeves: 'long', photo: { src: PHOTO + 'arturchik.jpg', eyeL: [0.379, 0.488], eyeR: [0.610, 0.475], mouth: [0.455, 0.691] } },
+	liza: { skin: '#eec6b0', hair: '#3b2a22', top: '#121212', pants: '#2d3550', style: 'long', female: true, glassesOnHead: true, sleeves: 'long', photo: { src: PHOTO + 'liza.jpg', eyeL: [0.257, 0.513], eyeR: [0.634, 0.500], mouth: [0.464, 0.811] } },
+	lucas: { skin: '#c99a78', hair: '#151515', top: '#e8e8e8', pants: '#3a4a68', style: 'cap', h: 1.03, photo: { src: PHOTO + 'lucas.jpg', eyeL: [0.426, 0.394], eyeR: [0.807, 0.420], mouth: [0.570, 0.661] } },
 	dj: { skin: '#c49a7a', hair: '#1a1a1a', top: '#2a2a3a', pants: '#1a1a22', style: 'bald', headphones: true, beard: true },
 	crowd1: { skin: '#e8c0a0', hair: '#c89a5a', top: '#3a6a8a', pants: '#2a2a2a', style: 'long', female: true, h: 0.96 },
 	crowd2: { skin: '#b88a6a', hair: '#151515', top: '#8a8a3a', pants: '#2a2a3a', style: 'short', belly: 1.25, w: 1.1 },
@@ -395,7 +395,9 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 				const n = npcs.find((q) => q.id === id);
 				return n ? { x: n.p.g.position.x, z: n.p.g.position.z, rot: n.p.g.rotation.y, pose: n.p.pose, visible: n.p.g.visible, head: n.p.head.getWorldPosition(new T.Vector3()).toArray() } : null;
 			},
-			npcCount: () => npcs.filter((n) => n.id.startsWith('crowd')).length
+			npcCount: () => npcs.filter((n) => n.id.startsWith('crowd')).length,
+			/** переставить человека (для тестов и снимков) */
+			place: (id: string, x: number, z: number) => npcs.find((q) => q.id === id)?.p.g.position.set(x, 0, z)
 		};
 
 	/* ---------- состояние мира, которое зависит от правил ---------- */
@@ -518,22 +520,9 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		n.p.g.rotation.y += diff * Math.min(1, dt * 3);
 	};
 
-	/** Лукас в финале подходит к игроку: ищем свободное место рядом, чуть впереди */
-	const lucasApproach = () => {
-		for (const da of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, Math.PI]) {
-			for (const dist of [1.2, 1.6]) {
-				const a = pl.yaw + da;
-				const x = pl.x - Math.sin(a) * dist;
-				const z = pl.z - Math.cos(a) * dist;
-				if (free(x, z, 0.3) && sees(pl.x, pl.z, x, z)) {
-					lucas.p.g.position.set(x, 0, z);
-					lucas.p.g.rotation.y = towards(x, z, pl.x, pl.z);
-					return;
-				}
-			}
-		}
-	};
-	let lucasCame = false;
+	/** финал: Лиза и Лукас за стойкой (бармен уходит к другому концу) */
+	const BAR_LUCAS = { x: 7.3, z: 3.75 };
+	const BAR_LIZA = { x: 7.3, z: 4.5 };
 
 	const people = (dt: number, t: number) => {
 		const f = game.f;
@@ -541,7 +530,9 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		// бармен ходит за стойкой и подходит, если игрок у стойки
 		{
 			const near = pl.x > 8.3 && pl.x < 10.6 && pl.z < 5.6;
-			const tz = near ? Math.max(0.6, Math.min(4.8, pl.z)) : 2.6 + Math.sin(t * 0.15) * 2.0;
+			// в финале за стойкой стоят Лиза и Лукас — бармен держится ближе к началу стойки
+			const zMax = game.f.lucasFinal ? 2.6 : 4.8;
+			const tz = near ? Math.max(0.6, Math.min(zMax, pl.z)) : Math.min(zMax, 2.6 + Math.sin(t * 0.15) * 2.0);
 			const arrived = walkTo(bartender, 7.25, tz, near ? 1.6 : 0.6, dt);
 			bartender.p.pose = arrived || near ? 'tend' : 'walk';
 			if (arrived) face(bartender, 9, bartender.p.g.position.z, dt);
@@ -594,17 +585,26 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			// дошли до туалета
 			if (areaAt(pl.x, pl.z) === 'toilet' && dMe < 2.4) {
 				lizaArrived();
-				L.set(1.0, 0, 6.4);
+				// на коленях перед унитазом, лицом к нему
+				L.set(0.45, 0, 6.38);
+				liza.p.g.rotation.y = Math.PI;
 				lizaHome = 'toilet';
 			}
 		} else if (lizaHome === 'toilet') {
-			liza.p.pose = 'wasted';
+			liza.p.pose = 'kneel';
 			// после сценки в туалете садится на диван рядом с Машей
 			if (f.lizaHelped && game.mode === 'play') {
 				L.set(11.2, 0, 9.62);
 				liza.p.g.rotation.y = Math.PI;
 				lizaHome = 'sofa';
 			}
+		} else if (f.lucasFinal && lizaHome !== 'bar') {
+			// финал: Лиза уже за стойкой, рядом с Лукасом
+			L.set(BAR_LIZA.x, 0, BAR_LIZA.z);
+			lizaHome = 'bar';
+		} else if (lizaHome === 'bar') {
+			liza.p.pose = f.lucasFinal === 'pouring' ? 'talk' : 'stand';
+			face(liza, pl.x, pl.z, dt);
 		} else if (lizaHome === 'sofa') {
 			liza.p.pose = 'sitTalk';
 			liza.p.seat = 0.43;
@@ -629,13 +629,16 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			lucas.p.g.visible = true;
 			lucasWalk = 1;
 		}
-		if (f.lucasFinal === 'coming' && !lucasCame) {
-			lucasCame = true;
-			lucasWalk = 0;
-			lucasApproach();
+		if (f.lucasFinal && lucasWalk >= 0) {
+			// финал: Лукас за стойкой, наливает
+			lucas.p.g.visible = true;
+			lucas.p.g.position.set(BAR_LUCAS.x, 0, BAR_LUCAS.z);
+			lucasWalk = -1;
 		}
-		if (f.lucasFinal === '') lucasCame = false;
-		if (lucasWalk === 1) {
+		if (lucasWalk === -1) {
+			lucas.p.pose = f.lucasFinal === 'bar' ? 'tend' : 'talk';
+			face(lucas, pl.x, pl.z, dt);
+		} else if (lucasWalk === 1) {
 			lucas.p.pose = 'walk';
 			if (walkTo(lucas, 13.7, 2.8, 1.1, dt)) lucasWalk = 2;
 		} else if (lucasWalk === 2) {

@@ -553,7 +553,7 @@ test.describe('Ресурсы', () => {
 });
 
 test.describe('Игра DIA NOCHE: LAST CALL', () => {
-	type Pos = { x: number; z: number; rot: number; head: number[]; visible: boolean };
+	type Pos = { x: number; z: number; rot: number; head: number[]; visible: boolean; pose: string };
 	type Hook = {
 		look: (x: number, z: number, tx: number, ty: number, tz: number) => void;
 		pos: (id: string) => Pos | null;
@@ -681,7 +681,7 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 		await expect(canvas).toHaveAttribute('data-mode', 'play');
 	});
 
-	test('весь вечер: все задания → Ярик про Лукаса → Лукас сам угощает → отключка и «ВЫ АЛКАШ»', async ({ page, browserName }, info) => {
+	test('весь вечер: все задания → Лиза на коленях, «схватить за волосы» → Лиза и Лукас за стойкой → убойный коктейль → «ВЫ АЛКАШ»', async ({ page, browserName }, info) => {
 		test.skip(info.project.name === 'mobile', 'длинный проход — один раз, на компьютере');
 		void browserName;
 		test.setTimeout(600_000);
@@ -761,8 +761,9 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 		await expect.poll(async () => (await st()).f.lizaWasted, { timeout: 30_000 }).toBe(true);
 		await talk('liza', 0.9);
 		await pick(/./);
+		// клавиши игра читает раз в кадр — ждём, пока выбор применится, и только потом закрываем
+		await expect.poll(async () => (await st()).f.lizaFollow, { timeout: 20_000 }).toBe('toilet');
 		await closeAll();
-		expect((await st()).f.lizaFollow).toBe('toilet');
 		// идём к туалету по точкам, ждём Лизу на каждой
 		for (const [x, z] of [
 			[7.0, 7.4],
@@ -783,49 +784,48 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 				)
 				.toBe(true);
 		}
+		// туалет: Лиза на коленях, у игрока ровно кнопка «схватить за волосы»
 		await expect.poll(async () => (await st()).mode, { timeout: 30_000 }).toBe('dialog');
+		for (let i = 0; i < 10 && !((await st()).dialog?.choices ?? []).some((c) => c.label === 'схватить за волосы'); i++) {
+			await press('Digit1');
+			await page.waitForTimeout(250);
+		}
+		expect(((await st()).dialog?.choices ?? []).map((c) => c.label)).toEqual(['схватить за волосы']);
+		expect(await page.evaluate(() => (window as unknown as { __dianoche: Hook }).__dianoche.pos('liza')!.pose)).toBe('kneel');
+		await pick(/схватить за волосы/);
 		await closeAll();
 		expect((await st()).f.lizaHelped).toBe(true);
 
-		// через ~20 с Ярик узнаёт, что пришёл Лукас; Маша об этом молчит
-		await page.evaluate(() => ((window as unknown as { __dianoche: Hook }).__dianoche.game.t += 25));
-		await expect.poll(async () => (await st()).f.lucasPending, { timeout: 30_000 }).toBe(true);
-		await talk('masha', 1.2);
-		expect((await st()).dialog!.text).not.toMatch(/Лукас/);
-		await closeAll();
-		await expect(canvas).toHaveAttribute('data-lucas', 'hidden');
-		await talk('yarik');
-		expect((await st()).dialog!.text).toMatch(/Лукас/);
-		await closeAll();
-		expect((await st()).f.lucasArrived).toBe(true);
+		// все дела сделаны → через несколько секунд Лиза и Лукас ждут за стойкой (пить до 85 не нужно)
+		expect((await st()).drunk).toBeLessThan(85);
+		await expect.poll(async () => (await st()).f.lucasFinal, { timeout: 30_000 }).toBe('bar');
 		await expect(canvas).toHaveAttribute('data-lucas', 'shown');
+		await expect
+			.poll(async () => page.evaluate(() => ['liza', 'lucas'].map((id) => (window as unknown as { __dianoche: Hook }).__dianoche.pos(id)!.x)), { timeout: 10_000 })
+			.toEqual([expect.closeTo(7.3, 1), expect.closeTo(7.3, 1)]);
 		// Маша может только удивиться: она Лукаса не знает
 		await talk('masha', 1.2);
 		await pick(/Лукас/);
 		await expect.poll(async () => (await st()).dialog?.text ?? '').toMatch(/Какой ещё Лукас/);
 		await closeAll();
-		// у Лукаса нельзя попросить выпить
-		await talk('lucas', 1.2);
-		expect(((await st()).dialog?.choices ?? []).some((c) => /выпить|угости|налей|коктейл|пив/i.test(c.label))).toBe(false);
-		await closeAll();
-
-		// пьём на свои: 6 вин по €3 → €2 и 85 — дальше всё зависит от Лукаса
-		for (let i = 0; i < 6; i++) {
-			if ((await st()).mode === 'dialog') break; // Лукас уже идёт
-			await talk('bartender', 2.4);
-			await pick(/Вино/);
-			await closeAll();
-		}
-		g = await st();
-		expect(g.drunk).toBeLessThan(100);
-		// Лукас сам подходит и угощает до отключки
-		await expect.poll(async () => (await st()).f.lucasFinal, { timeout: 60_000 }).not.toBe('');
-		for (let i = 0; i < 120 && !['blackout', 'ending'].includes((await st()).mode); i++) {
-			if ((await st()).mode !== 'dialog') {
-				await page.waitForTimeout(300);
-				continue;
-			}
-			await press('Digit1');
+		// подходим к стойке, говорим с Лукасом — он наливает последний, убойный коктейль
+		await expect
+			.poll(
+				async () => {
+					await page.evaluate(() => {
+						const d = (window as unknown as { __dianoche: Hook }).__dianoche;
+						const h = d.pos('lucas')!.head;
+						d.look(9.6, h[2], h[0], h[1] - 0.1, h[2]);
+					});
+					await page.waitForTimeout(150);
+					return canvas.getAttribute('data-target');
+				},
+				{ timeout: 40_000 }
+			)
+			.toBe('lucas');
+		await press('KeyE');
+		for (let i = 0; i < 40 && !['blackout', 'ending'].includes((await st()).mode); i++) {
+			if ((await st()).mode === 'dialog') await press('Digit1');
 			await page.waitForTimeout(300);
 		}
 		await expect(page.getByTestId('dn-ending')).toBeVisible({ timeout: 60_000 });
@@ -833,7 +833,7 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 		await expect(page.getByTestId('dn-ending')).toContainText('ВЫ АЛКАШ');
 		g = await st();
 		expect(g.drunk).toBeGreaterThanOrEqual(100);
-		expect(g.f.lucasDrinks).toBeGreaterThanOrEqual(1);
+		expect(g.f.lucasDrinks).toBe(1);
 		// в безголовом браузере программная отрисовка не успевает за анимацией «ачивки» — жмём кнопку событием (живой клик проверен глазами)
 		await page.getByTestId('dn-again').dispatchEvent('click');
 		await expect(page.getByTestId('dn-money')).toHaveText('€20.00');

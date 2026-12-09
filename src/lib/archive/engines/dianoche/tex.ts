@@ -428,47 +428,108 @@ export const plainFace = (skin: string, hair = '#222', beard = false) =>
 		grime(c, w, h, 0.05, 160);
 	});
 
+/** Точки на фото друга (доли ширины/высоты картинки): центры глаз и рта */
+export interface FaceMarks {
+	eyeL: [number, number];
+	eyeR: [number, number];
+	mouth: [number, number];
+}
+
+/** Размер текстуры лица из фото — вдвое больше нарисованного, чтобы фото не «мылилось» */
+const PW = 256;
+const PH = 352;
+
 /**
- * Лицо друга из фото: вырезаем лицо (crop — доли картинки [x, y, w, h], глаза ≈35% сверху, рот ≈68%),
- * без «постеризации» — чёткая текстура уровня игр 2004 года. Края уходят в цвет кожи;
- * onSkin получает средний цвет щёк — им красится остальная голова, шеи и руки.
+ * Лицо друга из фото. Фото ставится по точкам: глаза — на линию глаз головы (35,5% сверху, 31% и 69% по ширине),
+ * рот — на 68%; наклон головы на фото выравнивается. Вокруг лица — мягкий овал в цвет кожи, поэтому
+ * края фото (волосы, фон) не видны и шва с головой нет. Лёгкая резкость — фото в игре не расплывается.
+ * onSkin получает цвет кожи с фото — им красится остальная голова, шея и руки.
  */
-export function photoFace(src: string, crop: [number, number, number, number], skin: string, onSkin?: (c: string) => void) {
+export function photoFace(src: string, m: FaceMarks, skin: string, onSkin?: (c: string) => void) {
 	const cv = document.createElement('canvas');
-	cv.width = FW;
-	cv.height = FH;
-	const c = cv.getContext('2d')!;
+	cv.width = PW;
+	cv.height = PH;
+	const c = cv.getContext('2d', { willReadFrequently: true })!;
 	c.fillStyle = skin;
-	c.fillRect(0, 0, FW, FH);
+	c.fillRect(0, 0, PW, PH);
 	const t = new T.CanvasTexture(cv);
 	t.minFilter = T.LinearMipmapLinearFilter;
-	t.anisotropy = 4;
+	t.anisotropy = 8;
 	const img = new Image();
 	img.onload = () => {
-		const [x, y, w, h] = crop;
-		// часть выреза может выходить за фото — рисуем только то, что есть
-		const sx = Math.max(0, x * img.width);
-		const sy = Math.max(0, y * img.height);
-		const ex = Math.min(img.width, (x + w) * img.width);
-		const ey = Math.min(img.height, (y + h) * img.height);
-		const kx = FW / (w * img.width);
-		const ky = FH / (h * img.height);
-		c.drawImage(img, sx, sy, ex - sx, ey - sy, (sx - x * img.width) * kx, (sy - y * img.height) * ky, (ex - sx) * kx, (ey - sy) * ky);
-		// цвет кожи: самый светлый из трёх участков (две щеки и лоб) — тень и фон не мешают
+		const W = img.width;
+		const H = img.height;
+		const eL = [m.eyeL[0] * W, m.eyeL[1] * H];
+		const eR = [m.eyeR[0] * W, m.eyeR[1] * H];
+		const mo = [m.mouth[0] * W, m.mouth[1] * H];
+		const mid = [(eL[0] + eR[0]) / 2, (eL[1] + eR[1]) / 2];
+		const ang = Math.atan2(eR[1] - eL[1], eR[0] - eL[0]);
+		const eyeD = Math.hypot(eR[0] - eL[0], eR[1] - eL[1]);
+		// расстояние «глаза → рот» поперёк линии глаз
+		const mdy = -(mo[0] - mid[0]) * Math.sin(ang) + (mo[1] - mid[1]) * Math.cos(ang);
+		const sx = (0.38 * PW) / eyeD;
+		const sy = Math.max(sx * 0.8, Math.min(sx * 1.25, (0.325 * PH) / mdy));
+		// фото — на отдельный холст, потом мягкий овал
+		const ph = document.createElement('canvas');
+		ph.width = PW;
+		ph.height = PH;
+		const q = ph.getContext('2d', { willReadFrequently: true })!;
+		q.imageSmoothingQuality = 'high';
+		q.translate(0.5 * PW, 0.355 * PH);
+		q.scale(sx, sy);
+		q.rotate(-ang);
+		q.translate(-mid[0], -mid[1]);
+		q.drawImage(img, 0, 0);
+		q.setTransform(1, 0, 0, 1, 0, 0);
+		sharpen(q, PW, PH, 0.45);
+		// цвет кожи: самый светлый из участков щёк и лба (тень, волосы и фон не мешают)
 		const avg = (x0: number, y0: number) => {
-			const d = c.getImageData(FW * x0, FH * y0, FW * 0.1, FH * 0.06).data;
+			const d = q.getImageData(PW * x0, PH * y0, PW * 0.08, PH * 0.05).data;
 			const s = [0, 0, 0];
 			for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k];
 			return s.map((v) => Math.round(v / (d.length / 4)));
 		};
-		const [r, g, b] = [avg(0.24, 0.48), avg(0.66, 0.48), avg(0.45, 0.2)].sort((p, q) => q[0] + q[1] + q[2] - (p[0] + p[1] + p[2]))[0];
+		// две щеки, лоб, нос: убираем самый тёмный (волосы/тень) и самый светлый (блик), остальное усредняем
+		const ps = [avg(0.24, 0.52), avg(0.68, 0.52), avg(0.46, 0.2), avg(0.46, 0.5)].sort((p, o) => p[0] + p[1] + p[2] - (o[0] + o[1] + o[2])).slice(1, 3);
+		const [r, g, b] = [0, 1, 2].map((k) => Math.round((ps[0][k] + ps[1][k]) / 2));
 		const cs = `rgb(${r},${g},${b})`;
-		feather(c, cs);
+		// маска: овал лица непрозрачный, к краям — плавно в прозрачность
+		q.globalCompositeOperation = 'destination-in';
+		q.save();
+		q.translate(0.5 * PW, 0.47 * PH);
+		q.scale(1, (0.5 * PH) / (0.47 * PW));
+		const gr = q.createRadialGradient(0, 0, 0, 0, 0, 0.47 * PW);
+		gr.addColorStop(0, 'rgba(0,0,0,1)');
+		gr.addColorStop(0.78, 'rgba(0,0,0,1)');
+		gr.addColorStop(1, 'rgba(0,0,0,0)');
+		q.fillStyle = gr;
+		q.fillRect(-PW, -PH, PW * 2, PH * 2);
+		q.restore();
+		c.fillStyle = cs;
+		c.fillRect(0, 0, PW, PH);
+		c.drawImage(ph, 0, 0);
 		onSkin?.(cs);
 		t.needsUpdate = true;
 	};
 	img.src = src;
 	return t;
+}
+
+/** Мягкая резкость (unsharp 3×3): маленькие фото после увеличения не выглядят мылом */
+function sharpen(c: CanvasRenderingContext2D, w: number, h: number, k: number) {
+	const im = c.getImageData(0, 0, w, h);
+	const s = im.data;
+	const o = new Uint8ClampedArray(s);
+	for (let y = 1; y < h - 1; y++)
+		for (let x = 1; x < w - 1; x++) {
+			const i = (y * w + x) * 4;
+			for (let ch = 0; ch < 3; ch++) {
+				const n = s[i - 4 + ch] + s[i + 4 + ch] + s[i - w * 4 + ch] + s[i + w * 4 + ch];
+				o[i + ch] = s[i + ch] + k * (4 * s[i + ch] - n);
+			}
+		}
+	im.data.set(o);
+	c.putImageData(im, 0, 0);
 }
 
 /** Табличка с надписью (PRIVADO, WC) */

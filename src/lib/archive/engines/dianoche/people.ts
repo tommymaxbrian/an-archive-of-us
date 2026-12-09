@@ -7,9 +7,9 @@
  * Позы: stand, talk, drink, sit, sitTalk, walk, dance, smoke, wasted, foos, dj, tend, relaxed, arcade.
  */
 import * as T from 'three';
-import { plainFace, photoFace } from './tex.ts';
+import { type FaceMarks, plainFace, photoFace } from './tex.ts';
 
-export type Pose = 'stand' | 'talk' | 'drink' | 'sit' | 'sitTalk' | 'walk' | 'dance' | 'smoke' | 'wasted' | 'foos' | 'dj' | 'tend' | 'relaxed' | 'arcade';
+export type Pose = 'stand' | 'talk' | 'drink' | 'sit' | 'sitTalk' | 'walk' | 'dance' | 'smoke' | 'wasted' | 'foos' | 'dj' | 'tend' | 'relaxed' | 'arcade' | 'kneel';
 
 export interface Look {
 	skin: string;
@@ -20,7 +20,8 @@ export interface Look {
 	/** short — коротко, slick — зачёс, long — длинные, bob — каре, bun — пучок, cap — кепка назад, bald — почти лысый, curly — кудри */
 	style: 'short' | 'slick' | 'long' | 'bob' | 'bun' | 'cap' | 'bald' | 'curly';
 	/** фото лица: путь и вырез [x, y, w, h] в долях картинки */
-	photo?: { src: string; crop: [number, number, number, number] };
+	/** фото лица и точки глаз/рта на нём (доли картинки) */
+	photo?: { src: string } & FaceMarks;
 	female?: boolean;
 	jacket?: string;
 	glassesOnHead?: boolean;
@@ -271,20 +272,21 @@ function addHair(head: T.Group, L: Look) {
 			break;
 		case 'long': {
 			shell(0, Math.PI * 2, 0, 1.12);
-			shell(back - 0.9, Math.PI + 1.8, 0.8, 1.35);
+			// бока и затылок; лицо открыто примерно на ±70° (иначе волосы закрывают щёки «капюшоном»)
+			shell(back - 0.35, Math.PI + 0.7, 0.8, 1.35);
 			// волосы до лопаток: открытая «труба» сзади и пряди по бокам лица
-			const curtain = new T.CylinderGeometry(0.12, 0.135, 0.36, 14, 2, true, Math.PI * 0.62, Math.PI * 1.76);
-			const c = mesh(curtain, hm, 0, -0.16, -0.005);
+			// открыто спереди (θ=0 — лицо): волосы только по бокам и сзади
+			const curtain = new T.CylinderGeometry(0.118, 0.135, 0.36, 16, 2, true, Math.PI * 0.36, Math.PI * 1.28);
+			const c = mesh(curtain, hm, 0, -0.16, -0.02);
 			c.scale.set(0.95, 1, 0.9);
 			(c.material as T.Material).side = T.DoubleSide;
 			head.add(c);
 			break;
 		}
 		case 'bob':
-			shell(0, Math.PI * 2, 0, 1.12);
-			shell(back - 1.0, Math.PI + 2.0, 0.8, 1.15);
-			// чёлка
-			head.add(mesh(sphere(0.075, 1.25, 0.45, 0.8, 12, 6), hm, 0, 0.09, 0.07));
+			// макушка до линии лба; боковые пряди и затылок — до подбородка, лицо открыто
+			shell(0, Math.PI * 2, 0, 0.95);
+			shell(back - 0.35, Math.PI + 0.7, 0.7, 1.35, HR * 1.06);
 			break;
 		case 'bun':
 			shell(0, Math.PI * 2, 0, 1.1);
@@ -450,7 +452,7 @@ export function makePerson(L: Look, faceUrl?: (p: string) => string): Person {
 	const head = joint(body, 0, 1.62, 0);
 	const faceTex =
 		L.photo && faceUrl
-			? photoFace(faceUrl(L.photo.src), L.photo.crop, L.skin, (c) => (skin as T.MeshLambertMaterial).color.set(c))
+			? photoFace(faceUrl(L.photo.src), L.photo, L.skin, (c) => (skin as T.MeshLambertMaterial).color.set(c))
 			: plainFace(L.skin, L.hair, !!L.beard);
 	const faceMat = new T.MeshLambertMaterial({ map: faceTex });
 	const skull = makeHead(skin, faceMat);
@@ -644,6 +646,18 @@ export function makePerson(L: Look, faceUrl?: (p: string) => string): Person {
 				rE = -0.7;
 				headTilt = Math.abs(Math.sin(ph * 4)) * 0.2;
 				bodyY = Math.abs(Math.sin(ph * 4)) * 0.02;
+				break;
+			case 'kneel':
+				// на коленях, наклонилась вперёд, руками держится за край
+				lL = rL = 0;
+				lS = rS = 1.5;
+				bodyY = -0.42;
+				lean = 0.55 + Math.sin(ph * 0.9) * 0.05;
+				lA = rA = -1.0;
+				lE = rE = -0.35;
+				lAz = 0.25;
+				rAz = -0.25;
+				headTilt = 0.35 + Math.sin(ph * 1.3) * 0.08;
 				break;
 			case 'tend':
 				lA = -0.6 + Math.sin(ph * 2) * 0.12;

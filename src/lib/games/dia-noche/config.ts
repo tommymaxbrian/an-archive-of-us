@@ -46,7 +46,8 @@ export const CFG = {
 	/** напиток от друзей (Ярик — один, Артурчик — один за жигу) */
 	friends: { drink: 'gin' as DrinkId },
 	/** финал Лукаса: когда игрок уже почти в хлам (или ему больше неоткуда пить) */
-	lucas: { threshold: 85, drink: 'gin' as DrinkId },
+	/** финал: сколько секунд «ждать чуда» после того, как все дела сделаны */
+	lucas: { wait: 5 },
 	/** «трава» с Яриком: стартовое значение и спад в минуту */
 	high: { start: 80, perMinute: 9, floor: 0 },
 	dishesCount: 4,
@@ -62,7 +63,7 @@ export const CFG = {
 		lizaWastedInteractions: 12,
 		lizaWastedForce: 420,
 		/** Лукас приходит после помощи Лизе — или просто поздно вечером */
-		lucasAfterHelp: 20,
+		lucasAfterHelp: 4,
 		lucasForce: 720
 	},
 	/** внутренний голос: пауза между случайными мыслями, время показа, подсказки по заданиям */
