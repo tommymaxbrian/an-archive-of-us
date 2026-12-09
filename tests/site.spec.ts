@@ -385,7 +385,7 @@ test.describe('Готовые страницы: панорама комнаты 
 		test.setTimeout(120_000);
 		// сразу открываем иконку финала (final.tape), не проходя весь архив
 		await page.addInitScript(() => {
-			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ unlocked: ['archive', 'thoughts', 'console', 'tape_port', 'ring'] }));
+			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ unlocked: ['start', 'archive', 'thoughts', 'console', 'tape_port', 'ring'] }));
 		});
 		await passIntro(page);
 		await page.locator('[data-icon="ring"]').dispatchEvent('click');
@@ -526,24 +526,32 @@ test.describe('jarvito', () => {
 		await page.addInitScript(() => {
 			// jarvito знаком и не «потише»; тропинки уже пройдены — вопрос «куда дальше» не мешает
 			localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ ...JSON.parse(localStorage.getItem('aaou:jarvito:v2') ?? '{}'), name: 'тест', intro: true, quiet: false }));
-			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ used: ['out', 'slow', 'ride', 'back'], asked: true }));
+			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ used: ['out', 'slow', 'ride', 'back'], asked: true, flags: ['prank:done', 'start:done', 'radio'] }));
 		});
 		await page.goto('./');
 		await toDesk(page);
 		const dlg = page.getByTestId('jarvito-dialog');
 		await expect(dlg).toHaveCount(0);
-		await page.clock.runFor(60_000);
-		await expect(dlg).toContainText('jarvito@system:~$'); // окно — как код терминала первой встречи
-		await expect(dlg).toContainText('[ ok ]');
-		await page.clock.runFor(15_000); // текст печатается по буквам
-		await expect(dlg).toContainText('обычно это не вирус');
+		// по новому сюжету по центру могут сначала спросить что-то своё (вопрос при возвращении) — пропускаем такие окна
+		let seen = false;
+		for (let i = 0; i < 8 && !seen; i++) {
+			await page.clock.runFor(20_000); // текст печатается по буквам
+			if (!(await dlg.count())) continue;
+			await expect(dlg).toContainText('jarvito@system:~$'); // окно — как код терминала первой встречи
+			if ((await dlg.textContent())?.includes('обычно это не вирус')) seen = true;
+			else if (await dlg.getByTestId('jarvito-dialog-ok').count()) await dlg.getByTestId('jarvito-dialog-ok').click();
+			else await dlg.getByRole('button').first().click();
+		}
+		expect(seen).toBe(true);
 		await dlg.getByTestId('jarvito-dialog-ok').click();
-		await expect(dlg).toHaveCount(0);
+		expect((await dlg.count()) ? await dlg.textContent() : '').not.toContain('обычно это не вирус');
 		// второй раз не повторяется
 		await page.reload();
 		await toDesk(page);
-		await page.clock.runFor(60_000);
-		await expect(dlg).toHaveCount(0);
+		for (let i = 0; i < 4; i++) {
+			await page.clock.runFor(20_000);
+			expect((await dlg.count()) ? await dlg.textContent() : '').not.toContain('обычно это не вирус');
+		}
 	});
 
 	test('знакомство в терминале: имя запоминается, терминал больше не появляется, всё строчными', async ({ page }) => {
@@ -572,7 +580,12 @@ test.describe('jarvito', () => {
 		expect(m.name).toBe('Кира');
 		expect(m.intro).toBe(true);
 		for (const l of m.log as { t: string }[]) expect(l.t).toBe(l.t.toLowerCase());
-		// перезагрузка — терминала нет, имя в истории
+		// перезагрузка — терминала нет, имя в истории (журнал — в радио; по сюжету радио открывается позже — открываем сразу)
+		await page.evaluate(() => {
+			const o = JSON.parse(localStorage.getItem('aaou:archive:v2') ?? '{}');
+			o.flags = [...new Set([...(o.flags ?? []), 'start:done', 'radio'])];
+			localStorage.setItem('aaou:archive:v2', JSON.stringify(o));
+		});
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await expect(page.getByTestId('jarvito-boot')).toHaveCount(0);
@@ -585,7 +598,10 @@ test.describe('jarvito', () => {
 
 	test('тест на айтишника: 7/7 даёт достижение один раз, провал не блокирует архив', async ({ page }) => {
 		test.setTimeout(90_000); // 14 ответов подряд — на медленном телефоне-эмуляторе дольше 30 с
-		// тест открывается из журнала jarvito (при входе его больше не предлагают)
+		// тест открывается из журнала jarvito (при входе его больше не предлагают); журнал — в радио, оно открыто по сюжету
+		await page.addInitScript(() => {
+			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ flags: ['prank:done', 'start:done', 'radio'] }));
+		});
 		await page.goto('./');
 		await page.getByTestId('enter').click();
 		await page.getByTestId('jarvito-log-btn').click();
@@ -609,8 +625,7 @@ test.describe('jarvito', () => {
 		await quiz.getByRole('button', { name: 'закрыть', exact: true }).click();
 		expect((await archive(page)).achs).toEqual(['it']);
 		expect((await jvMem(page)).quiz).toEqual({ best: 7, last: 0, tries: 2 });
-		// архив доступен
-		await toDesk(page);
+		// архив доступен (мы уже на рабочем столе — тест открывался из журнала)
 		await expect(page.locator('[data-icon="start"]')).toBeVisible();
 	});
 
@@ -622,7 +637,7 @@ test.describe('jarvito', () => {
 			sessionStorage.setItem('seeded', '1');
 			// jarvito знаком, почти «привык»; находок он ещё не видел, а в архиве уже лежит вейп
 			localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ name: 'кира', intro: true, quiet: true, bond: 8, knownArts: [], knownAchs: [] }));
-			localStorage.setItem('aaou:archive:v2', JSON.stringify({ arts: ['vape'] }));
+			localStorage.setItem('aaou:archive:v2', JSON.stringify({ arts: ['vape'], flags: ['prank:done', 'start:done', 'radio'] }));
 		});
 		await page.goto('./');
 		await toDesk(page);

@@ -25,6 +25,7 @@ test('после первого посещения сайт открываетс
 	// фон заставки (картинка макета) тоже должен быть сохранён
 	await expect.poll(() => page.evaluate(() => document.querySelector<HTMLImageElement>('.boot img')?.naturalWidth ?? 0)).toBeGreaterThan(0);
 	await page.getByTestId('enter').click();
-	await expect(page.getByText('PORT INTRO').first()).toBeVisible();
+	// по новому сюжету после заставки — рабочий стол (или розыгрыш при первом входе): заставка ушла, ошибок сети нет
+	await expect(page.getByTestId('enter')).toHaveCount(0);
 	await context.setOffline(false);
 });
