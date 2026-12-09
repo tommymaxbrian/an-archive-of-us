@@ -136,7 +136,7 @@
 <svelte:window onkeydown={onkey} />
 
 <div class="trip" bind:this={wrap} data-testid="car-trip" data-route={id}>
-	<Engine kind="road" route={id} label="поездка с алиной: W/S — газ и тормоз, A/D — руль, R — на дорогу" style="position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated" onhandle={(x) => (h = x)} />
+	<Engine kind="road" route={id} label="поездка с алиной: W/S — газ и тормоз, A/D — руль, R — на дорогу" style="position: absolute; inset: 0; width: 100%; height: 100%" onhandle={(x) => (h = x)} />
 
 	{#if showRadio}<div class="radio-name">{D.radio}</div>{/if}
 
