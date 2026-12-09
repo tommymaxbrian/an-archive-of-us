@@ -9,6 +9,7 @@
 	import { openCut, ui } from '../state.svelte.ts';
 	import type { EngineHandle } from '../engines/helpers.ts';
 	import Engine from './Engine.svelte';
+	import AlinaArt from './AlinaArt.svelte';
 
 	let { id }: { id: string } = $props();
 	const D = $derived(drives.find((d) => d.id === id) ?? drives[0]);
@@ -147,7 +148,10 @@
 
 	<canvas class="mini" bind:this={mini} width="150" height="150" aria-hidden="true"></canvas>
 
-	{#if line}<div class="sub" aria-live="polite">{line}</div>{/if}
+	{#if line}
+		<!-- реплика с портретом, как звонок в старых играх -->
+		<div class="sub" aria-live="polite"><span class="face"><AlinaArt crop="head" /></span><span>{line}</span></div>
+	{/if}
 
 	<div class="top">
 		<button class="g" onclick={() => (ui.mode = 'map')}>← КАРТА</button>
@@ -261,7 +265,18 @@
 		background: rgb(0 0 0 / 0.55);
 		font-family: var(--font-mono);
 		font-size: 16px;
-		text-align: center;
+		text-align: left;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.face {
+		flex: none;
+		width: 52px;
+		height: 52px;
+		border: 2px solid #fff;
+		background: #ff8a5e;
+		overflow: hidden;
 	}
 	.top {
 		position: absolute;
