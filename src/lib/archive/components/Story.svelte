@@ -7,6 +7,7 @@
 	import Engine from './Engine.svelte';
 	import Glyph from './Glyph.svelte';
 	import CartoonScene from '#lib/cartoon/CartoonScene.svelte';
+	import { audio } from '#lib/audio/audio.svelte.ts';
 
 	let { st }: { st: { id: string; i: number; end: boolean } } = $props();
 
@@ -21,6 +22,23 @@
 	const showText = $derived(!st.end && ui.drunk < 3 && kind !== 'drive');
 	const r = $derived(S.reward ?? {});
 	const station = $derived(stations[ui.station]);
+
+	// пруд — чилл-место: пока открыта панорама, звучит ночь у воды (настоящий звук с видео + сверчки, листья, вода)
+	const pond = $derived(kind === 'pano' && !st.end && panoramas[ui.place]?.label === 'POND');
+	$effect(() => {
+		if (!pond) return;
+		void audio.playMusic({ id: 'pond-night', src: 'media/panorama/pond-night.m4a', title: 'пруд · ночь' }, { loop: true, fadeMs: 2500 });
+		return () => audio.stopMusic();
+	});
+	// часы записи в углу, как у панорамы комнаты
+	let rec = $state(0);
+	$effect(() => {
+		if (!pond) return;
+		const t0 = performance.now();
+		const id = setInterval(() => (rec = Math.floor((performance.now() - t0) / 1000)), 1000);
+		return () => clearInterval(id);
+	});
+	const p2 = (n: number) => String(n).padStart(2, '0');
 
 	let drive: EngineHandle | null = null;
 </script>
@@ -37,12 +55,17 @@
 	{#if kind === 'pano' && !st.end}
 		<Engine kind="pano" label="360° панорама: двигай мышкой, чтобы осмотреться" style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair" />
 		<div class="flash" style="opacity: {ui.panoFlash}"></div>
-		<div class="places">
-			{#each panoramas as p, i (p.label)}
-				<button class="px" class:on={i === ui.place} onclick={() => setPlace(i)}>{p.label}</button>
-			{/each}
-		</div>
+		{#if panoramas.length > 1}
+			<div class="places">
+				{#each panoramas as p, i (p.label)}
+					<button class="px" class:on={i === ui.place} onclick={() => setPlace(i)}>{p.label}</button>
+				{/each}
+			</div>
+		{/if}
 		<div class="px pano-hint">◎ ДВИГАЙ МЫШКОЙ — ОСМАТРИВАЙСЯ</div>
+		{#if pond}
+			<div class="px pond-hud" data-testid="pond-hud"><span class="rec">● REC</span> POND · NIGHT · {p2(Math.floor(rec / 3600))}:{p2(Math.floor(rec / 60) % 60)}:{p2(rec % 60)} · ♪ сверчки, листья, вода</div>
+		{/if}
 	{/if}
 	{#if kind === 'drive' && !st.end}
 		<Engine kind="drive" label="3D-поездка к собору: W/S — газ и тормоз, A/D — руль" style="position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated" onhandle={(h) => (drive = h)} />
@@ -188,6 +211,18 @@
 	.places button.on {
 		background: #e4ff3a;
 		color: #050505;
+	}
+	.pond-hud {
+		position: absolute;
+		left: 30px;
+		top: 84px;
+		z-index: 96;
+		font-size: 17px;
+		color: #e8e8e8;
+		text-shadow: 0 0 6px #000;
+	}
+	.pond-hud .rec {
+		color: #ff3ea5;
 	}
 	.pano-hint {
 		position: absolute;
@@ -390,6 +425,11 @@
 		.drive-hint,
 		.pano-hint {
 			display: none;
+		}
+		.pond-hud {
+			left: 12px;
+			top: 64px;
+			font-size: 14px;
 		}
 		.drive-btns {
 			right: 10px;

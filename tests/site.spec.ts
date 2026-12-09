@@ -248,7 +248,8 @@ test.describe('Экраны', () => {
 
 		await page.locator('[data-icon="tape_quiet"]').click();
 		await expect(page.locator('canvas[data-scene="pano"]')).toBeVisible();
-		await page.getByRole('button', { name: 'POND' }).click();
+		// одно место — пруд: без кнопок мест, с часами записи
+		await expect(page.getByTestId('pond-hud')).toBeVisible();
 		await page.waitForTimeout(800);
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 

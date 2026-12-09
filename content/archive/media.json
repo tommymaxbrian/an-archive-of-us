@@ -16,16 +16,9 @@
 	},
 	"panoramas": [
 		{
-			"label": "BALCONY",
-			"src": "media/mockup/panoramas/pano_balcony.jpg"
-		},
-		{
 			"label": "POND",
-			"src": "media/mockup/panoramas/pano_pond.jpg"
-		},
-		{
-			"label": "PIER",
-			"src": "media/mockup/panoramas/pano_pier.jpg"
+			"src": "media/panorama/pond.jpg",
+			"$comment": "Пруд ночью — склеен из видео автора (content/panorama/pond). Балкон и пирс убраны по просьбе автора 2026-12-09."
 		}
 	]
 }
