@@ -127,6 +127,8 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 
 	function nextWave() {
 		wave++;
+		// пережила 3 волны — победа: событие для архива (RoomPS → grant('game:bugs') → «гроза клопов»). Движок state не знает
+		if (wave === 4) el.dispatchEvent(new CustomEvent('archive:game', { bubbles: true, detail: 'game:bugs' }));
 		const cols = Math.max(4, Math.min(8, Math.floor((v.w - 20) / 21)));
 		const rows = Math.min(5, 2 + Math.floor(wave / 2));
 		bugs = [];

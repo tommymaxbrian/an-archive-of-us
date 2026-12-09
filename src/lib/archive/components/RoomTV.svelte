@@ -6,7 +6,7 @@
 	import room from '#content/archive/room.json';
 	import CartoonScene from '#lib/cartoon/CartoonScene.svelte';
 	import { scenes } from '#lib/cartoon/data.ts';
-	import { ui } from '../state.svelte.ts';
+	import { grant, ui } from '../state.svelte.ts';
 
 	// только серии, для которых есть сцена
 	const eps = room.tv.episodes.filter((e) => scenes[e.scene]);
@@ -23,19 +23,16 @@
 	}
 	$effect(() => () => clearTimeout(tm));
 	const off = () => (ui.roomApp = '');
+	// какие серии она уже видела: все → папка gang bang (content/archive/game.json → folders → tv:all)
+	$effect(() => {
+		const id = ep.scene;
+		if (!ui.tvSeen.includes(id)) ui.tvSeen.push(id);
+		if (eps.every((e) => ui.tvSeen.includes(e.scene))) grant('tv:all');
+	});
 </script>
 
 <div class="room-app" role="dialog" aria-modal="true" aria-label={room.tv.title} data-testid="room-tv">
-	<!-- фильтр «крупные пиксели» для живой картинки на экране -->
-	<svg width="0" height="0" style="position: absolute" aria-hidden="true">
-		<filter id="tv-px" x="0" y="0" width="1" height="1">
-			<feFlood x="1" y="1" height="1" width="1" />
-			<feComposite width="3" height="3" />
-			<feTile result="grid" />
-			<feComposite in="SourceGraphic" in2="grid" operator="in" />
-			<feMorphology operator="dilate" radius="1" />
-		</filter>
-	</svg>
+	<!-- телевизор «как настоящий старый» (D-036): деревянный корпус, выпуклый кинескоп, картинка чёткая, без пикселизации -->
 
 	<div class="tv">
 		<div class="ant" aria-hidden="true"><i></i><i></i></div>
@@ -115,24 +112,30 @@
 		grid-template-columns: 1fr auto;
 		gap: 3%;
 		padding: 3.2%;
-		background: var(--tv-shell);
+		border-radius: 22px;
+		background:
+			repeating-linear-gradient(92deg, rgb(0 0 0 / 0.06) 0 3px, transparent 3px 11px),
+			linear-gradient(160deg, #8a5a34, #5b371d 60%, #43280f);
 		box-shadow:
-			inset -8px -8px 0 var(--tv-shell-d),
-			inset 8px 8px 0 #d9c69f,
-			0 0 0 6px var(--tv-ink);
-		clip-path: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px));
+			inset 0 2px 0 rgb(255 255 255 / 0.18),
+			inset 0 -6px 12px rgb(0 0 0 / 0.45),
+			0 24px 50px rgb(0 0 0 / 0.6);
 	}
 	.screen-box {
 		position: relative;
 		aspect-ratio: 16 / 9;
 		background: #000;
-		box-shadow: 0 0 0 6px var(--tv-ink);
+		border-radius: 18px / 26px;
+		box-shadow:
+			0 0 0 8px #1a1410,
+			0 0 0 11px #3a2a1c,
+			inset 0 0 40px rgb(0 0 0 / 0.8);
 		overflow: hidden;
 	}
 	.pic {
 		position: absolute;
 		inset: 0;
-		filter: url(#tv-px) saturate(1.25) contrast(1.08);
+		filter: saturate(1.1) contrast(1.05);
 	}
 	.pic :global(.cartoon) {
 		width: 100%;
@@ -143,8 +146,9 @@
 		inset: 0;
 		pointer-events: none;
 		background:
-			repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 4px),
-			radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+			radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.12), transparent 40%),
+			repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px),
+			radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.6) 100%);
 	}
 	.noise {
 		position: absolute;

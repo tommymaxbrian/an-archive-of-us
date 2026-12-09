@@ -177,6 +177,67 @@
 				}
 			],
 			"reward": {}
+		},
+		"pond": {
+			"title": "THE POND",
+			"slides": [
+				{
+					"kind": "pano",
+					"place": "POND",
+					"tc": "00:00:10",
+					"text": "[пруд. просто посиди тут. никуда не надо.]",
+					"note": "осмотрись — тяни мышью или пальцем"
+				}
+			],
+			"reward": {}
+		},
+		"car_barcelona": {
+			"title": "ROAD TRIP · BARCELONA",
+			"slides": [
+				{
+					"kind": "drive",
+					"tc": "LIVE"
+				},
+				{
+					"img": "train",
+					"tc": "00:00:30",
+					"text": "[видео поездки — barcelona. автор добавит позже]",
+					"note": "с алиной"
+				}
+			],
+			"reward": {}
+		},
+		"car_hiking": {
+			"title": "ROAD TRIP · HIKING",
+			"slides": [
+				{
+					"kind": "drive",
+					"tc": "LIVE"
+				},
+				{
+					"img": "wires",
+					"tc": "00:00:30",
+					"text": "[видео поездки — hiking. автор добавит позже]",
+					"note": "с алиной"
+				}
+			],
+			"reward": {}
+		},
+		"car_lake": {
+			"title": "ROAD TRIP · THE LAKE",
+			"slides": [
+				{
+					"kind": "drive",
+					"tc": "LIVE"
+				},
+				{
+					"img": "trees",
+					"tc": "00:00:30",
+					"text": "[видео поездки — the lake. автор добавит позже]",
+					"note": "с алиной"
+				}
+			],
+			"reward": {}
 		}
 	}
 }

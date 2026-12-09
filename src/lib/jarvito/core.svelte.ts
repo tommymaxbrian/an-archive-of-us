@@ -132,13 +132,9 @@ const SUGGEST: Record<string, () => Offer | null> = {
 		const id = ui.arts.find((a) => !isTapeArt(a) && !ui.read.includes(a) && artifacts[a]);
 		return id ? { what: artifacts[id].toLowerCase(), run: () => (ui.art = id) } : null;
 	},
-	storyUnseen: () => {
-		const icon = ['tape_quiet', 'tape_ride', 'tape_bday'].find((i) => ui.unlocked.includes(i) && !mem.visits['story:' + i.slice(5)]);
-		return icon ? { what: (icons[icon]?.label ?? icon).toLowerCase(), run: () => openIcon(icon) } : null;
-	},
 	map: () => (ui.unlocked.includes('map') && !ui.pins.length && !Object.keys(mem.visits).some((k) => k.startsWith('place:')) ? { run: () => openIcon('map') } : null),
-	mindMaze: () => (roomIcon && stage() >= 1 && !ui.achs.includes('trickster') ? { run: () => openIcon('room') } : null),
-	quiz: () => (mem.quiz.tries === 0 ? { run: () => (jv.quiz = true) } : null),
+	// тест на айтишника — не при входе, а когда она уже нашла карту (D-036)
+	quiz: () => (mem.quiz.tries === 0 && ui.unlocked.includes('map') ? { run: () => (jv.quiz = true) } : null),
 	rest: () => (sessionMin() >= 50 && !restOffered ? ((restOffered = true), { run: () => enqueue(restReply, 0) }) : null)
 };
 let restOffered = false;

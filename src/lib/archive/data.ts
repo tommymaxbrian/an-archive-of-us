@@ -16,6 +16,7 @@ import clubJson from '#content/archive/club.json';
 import radioJson from '#content/archive/radio.json';
 import consoleJson from '#content/archive/console.json';
 import textsJson from '#content/archive/texts.json';
+import gameJson from '#content/archive/game.json';
 import { media } from '#lib/utils/media.ts';
 import embeds from './embeds.generated.json';
 
@@ -38,6 +39,8 @@ export interface Folder {
 	place: string;
 	hint: string;
 	photos: string[];
+	/** папка старого макета (тропинки) — в новом сценарии не показывается */
+	legacy?: boolean;
 }
 
 export interface StoryChoice {
@@ -55,6 +58,8 @@ export interface Slide {
 	text?: string;
 	note?: string;
 	choices?: StoryChoice[];
+	/** для kind: 'pano' — с какого места панорамы начать (подпись из media.json → panoramas) */
+	place?: string;
 }
 export interface Story {
 	title: string;
@@ -132,7 +137,8 @@ export const achievements = achievementsJson.achievements as Record<string, Achi
 export const achievementTriggers = achievementsJson.triggers as Record<string, string[]>;
 export const achievementImg = (id: string): string => (achievements[id]?.img ? media(achievements[id].img!) : '');
 export const folders = foldersJson.folders as Record<string, Folder>;
-export const folderIds = Object.keys(folders);
+/** папки нового сценария по порядку (старые папки макета — legacy — не показываются) */
+export const folderIds = Object.keys(folders).filter((k) => !folders[k].legacy);
 export const stories = storiesJson.stories as Record<string, Story>;
 export const paths = pathsJson.paths as PathDef[];
 export const again = pathsJson.again as { label: string }[];
@@ -163,3 +169,34 @@ export const texts = textsJson;
 /** Подставить значения в шаблон текста: «[{name}: …]» */
 export const fill = (tpl: string, vars: Record<string, string | number>) =>
 	tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+
+/* ---------- ИГРА ЦЕЛИКОМ (content/archive/game.json, D-036) ---------- */
+export interface StartEpisode {
+	id: string;
+	kind?: 'graffiti';
+	title: string;
+	tc: string;
+	photos: string[];
+	caption: string;
+	jv: string;
+}
+export interface PlaceGame {
+	kind: 'cut' | 'game' | 'alina' | 'instant';
+	event: string;
+	needs?: string;
+}
+export interface Cut {
+	title: string;
+	src: string;
+	sec: number;
+	note: string;
+	next?: string;
+}
+export const gameStart = gameJson.start as { title: string; episodes: StartEpisode[]; graffiti: { text: string; sub: string; need: number } };
+export const gamePlaces = gameJson.places as Record<string, PlaceGame>;
+export const cuts = gameJson.cuts as Record<string, Cut>;
+export const drives = gameJson.drives as { id: string; title: string }[];
+/** событие → какие папки оно открывает */
+export const gameFolders = gameJson.folders as Record<string, string[]>;
+/** что нужно пройти до файла «подарок» */
+export const finale = gameJson.finale as string[];

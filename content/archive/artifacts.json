@@ -1,5 +1,5 @@
 {
-	"$comment": "Артефакты полки. artifacts: ключ → название. Рисуются PNG-иконкой из images (или глифом из glyphs.json, если иконки нет) (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине), game:mind-maze:gifts (Локи вручил подарки в игре THE MIND MAZE). Достижения (TRICKSTER, АЛКАШ) — отдельно, в achievements.json. Без события (capybara, tape_retro) пока не выдаётся — условие придёт позже.",
+	"$comment": "Артефакты полки. artifacts: ключ → название. Рисуются PNG-иконкой из images (или глифом из glyphs.json, если иконки нет) (делает scripts/artifact-icons.mjs из фото в content/artifacts/). about: что это (text) и сарказм архива ниже (quip) — показывается, когда предмет открывают на полке; пока не открыт — метка NEW. tapes: кассета-находка → папка в content/radio/playlist/; на полку не попадает, появляется под радио с меткой NEW, пока её не вставят. triggers: событие → что оно даёт. События: place:<id места на карте> (открыла карточку места), room:<метка панорамы> (открыла метку в комнате 360°), story:<id истории> (досмотрела историю), drive:<куда> (доехала на машине), game:mind-maze:gifts (Локи вручил подарки в игре THE MIND MAZE). Достижения (TRICKSTER, АЛКАШ) — отдельно, в achievements.json. С 2026-12-09 (D-036) награды — за прохождение: cut:<место> (досмотрена нарезка), game:dia-noche (финал игры), start:birthday (эпизод «начала»), drive:all (все 3 поездки с Алиной), story:pond (панорама пруда). Сюжет — content/archive/game.json.",
 	"artifacts": {
 		"portrait": "PORTRAIT",
 		"skull": "SKULL W/ CIGARETTE",
@@ -51,8 +51,8 @@
 			"quip": "most people bring back a fridge magnet. most people."
 		},
 		"capybara": {
-			"text": "[description — later]",
-			"quip": ""
+			"text": "the chillest animal on the planet. found by the pond, sitting there like it pays rent.",
+			"quip": "it has seen wars, floods and two of your hangovers. it did not blink once."
 		},
 		"sticker": {
 			"text": "a gift from loki. a small reminder that rules can be rewritten.",
@@ -67,29 +67,34 @@
 		"tape_hardtechno": "hard techno"
 	},
 	"triggers": {
-		"place:dia-noche": [
-			"vape"
-		],
-		"place:st-patrick": [
-			"towel"
-		],
-		"place:fatalist": [
-			"flag"
-		],
-		"place:indiana": [
-			"tape_russian"
-		],
 		"place:spook": [
 			"tape_hardtechno"
 		],
 		"room:постер с черепом": [
 			"skull"
 		],
-		"story:bday": [
+		"cut:indiana": [
+			"tape_russian"
+		],
+		"cut:fatalist": [
+			"flag",
 			"tape_postpunk"
 		],
-		"drive:barcelona": [
-			"panties"
+		"game:dia-noche": [
+			"vape"
+		],
+		"cut:st-patrick": [
+			"towel"
+		],
+		"start:birthday": [
+			"portrait"
+		],
+		"drive:all": [
+			"panties",
+			"tape_retro"
+		],
+		"story:pond": [
+			"capybara"
 		],
 		"game:mind-maze:gifts": [
 			"tape_trickster",

@@ -1,5 +1,5 @@
 {
-	"$comment": "Достижения архива — отдельная категория (не артефакты, на полку не попадают). achievements: ключ → title (название), text (что за достижение, по-английски, как на полке), from (откуда), img (картинка, необязательно). triggers: событие → какие достижения оно даёт (то же событие, что у артефактов: grant() в state.svelte.ts). game:mind-maze — прошла THE MIND MAZE; game:dia-noche — концовка DIA NOCHE (игра пока не отправляет это событие — подключить в её финале). quiz:it — тест jarvito на айтишника, 5 из 7 и больше (src/lib/jarvito/quiz.ts).",
+	"$comment": "Достижения архива — отдельная категория (не артефакты, на полку не попадают). achievements: ключ → title (название), text (что за достижение, по-английски, как на полке), from (откуда), img (картинка, необязательно). triggers: событие → какие достижения оно даёт (то же событие, что у артефактов: grant() в state.svelte.ts). game:mind-maze — прошла THE MIND MAZE; game:dia-noche — концовка DIA NOCHE (шлёт карта, когда игра дошла до финала). quiz:it — тест jarvito на айтишника, 5 из 7 и больше (src/lib/jarvito/quiz.ts). cut:<место> — досмотрена видеонарезка; game:bugs — победа в клопах (3 волны). Сюжет — content/archive/game.json.",
 	"achievements": {
 		"trickster": {
 			"title": "TRICKSTER",
@@ -17,6 +17,31 @@
 			"text": "5 of 7 or better. the server is still alive.",
 			"from": "JARVITO · TEST",
 			"img": "media/achievements/it.svg"
+		},
+		"wild": {
+			"title": "ДИКАЯ ЛЕСБИЯНКА",
+			"text": "world cup final. you knew every player. nobody else did.",
+			"from": "FATALIST"
+		},
+		"tostada": {
+			"title": "ТОСТАДА",
+			"text": "димасик угостил вас тостадой с лососем и авокадо. вы довольны и сыты.",
+			"from": "DEL MUNDO"
+		},
+		"solyanka": {
+			"title": "ЛУЧШАЯ СОЛЯНКА В ГОРОДЕ",
+			"text": "hangover: cured. soul: partially.",
+			"from": "VOLGA"
+		},
+		"tuberculosis": {
+			"title": "ТУБЕРКУЛЁЗ",
+			"text": "ibiza took your lungs and gave nothing back.",
+			"from": "IBIZA"
+		},
+		"bugs": {
+			"title": "ГРОЗА КЛОПОВ",
+			"text": "three waves. zero mercy. the bed is yours again.",
+			"from": "ROOM · GAME STATION"
 		}
 	},
 	"triggers": {
@@ -28,6 +53,21 @@
 		],
 		"quiz:it": [
 			"it"
+		],
+		"cut:fatalist": [
+			"wild"
+		],
+		"place:del-mundo": [
+			"tostada"
+		],
+		"cut:volga": [
+			"solyanka"
+		],
+		"cut:ibiza": [
+			"tuberculosis"
+		],
+		"game:bugs": [
+			"bugs"
 		]
 	}
 }

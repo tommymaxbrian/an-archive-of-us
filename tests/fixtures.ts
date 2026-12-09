@@ -29,6 +29,9 @@ export const test = base.extend<{ guard: { errors: string[]; external: string[] 
 			await page.addInitScript(() => {
 				if (!location.search.includes('jarvito-fresh') && !localStorage.getItem('aaou:jarvito:v1'))
 					localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'тест', intro: true, quiet: true }));
+				// режиссёр сюжета (важные диалоги по центру) в обычных тестах молчит, чтобы не закрывать экран; ?story-on — включить
+				if (!location.search.includes('story-on')) localStorage.setItem('aaou:story:off', '1');
+				else localStorage.removeItem('aaou:story:off');
 			});
 			// После каждого перехода ждём, пока страница «оживёт» (JavaScript подключится)
 			const goto = page.goto.bind(page);

@@ -6,8 +6,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ringPage, roomIcon, themes, type ThemeId } from '../data.ts';
-	import { clearTimers, grant, loadProgress, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
+	import { clearTimers, grant, hasFlag, loadProgress, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
 	import Boot from './Boot.svelte';
+	import StartFile from './StartFile.svelte';
+	import CutPlayer from './CutPlayer.svelte';
+	import Glitch from './Glitch.svelte';
+	import Prank from './Prank.svelte';
+	import { startStory } from '../story.svelte.ts';
 	import Club from './Club.svelte';
 	import Console from './Console.svelte';
 	import DeskLeft from './DeskLeft.svelte';
@@ -43,8 +48,11 @@
 		loaded = true;
 		// jarvito: память, слежка за архивом, сообщения (#lib/jarvito/core.svelte.ts)
 		const stopJv = startJarvito();
+		// режиссёр сюжета: следующий шаг игры, когда архив свободен (D-036)
+		const stopStory = startStory();
 		return () => {
 			stopJv();
+			stopStory();
 			clearTimers();
 		};
 	});
@@ -72,11 +80,16 @@
 	<main class="desk">
 		<DeskLeft />
 		<Viewer />
-		<Shelf />
-		<Radio />
+		<!-- полка и радио появляются по сюжету: полка — с первой находкой, радио — когда jarvito его «нашёл» (D-036) -->
+		{#if ui.arts.length || ui.achs.length}<Shelf />{/if}
+		{#if hasFlag('radio')}<Radio />{/if}
 	</main>
 
 	{#if ui.mode === 'boot'}<Boot />{/if}
+	{#if ui.mode === 'start'}<StartFile />{/if}
+	{#if ui.mode === 'cut' && ui.cut}{#key ui.cut.id}<CutPlayer id={ui.cut.id} />{/key}{/if}
+	{#if ui.mode === 'glitch'}<Glitch />{/if}
+	{#if ui.mode === 'prank'}<Prank />{/if}
 	{#if ui.mode === 'story' && ui.st}<Story st={ui.st} />{/if}
 	{#if ui.mode === 'club'}<Club />{/if}
 	{#if ui.mode === 'map'}<MapScreen />{/if}
@@ -117,6 +130,19 @@
 	.desk :global(:is(.hand, .dot):not(.title)) {
 		font-family: var(--font-px);
 		font-weight: 400;
+	}
+	/* сюжетный сбой: рабочий стол дёргается и теряет синхронизацию (Glitch.svelte) */
+	.app[data-mode='glitch'] .desk {
+		animation: desync 0.18s steps(2) infinite;
+		filter: hue-rotate(40deg) contrast(1.3);
+	}
+	@keyframes desync {
+		50% {
+			transform: translate(4px, -2px) skewX(1deg);
+		}
+	}
+	:global(:root[data-motion='reduced']) .app[data-mode='glitch'] .desk {
+		animation: none;
 	}
 	.topbar {
 		position: absolute;
@@ -170,6 +196,16 @@
 		grid-template-columns: 250px minmax(0, 1fr) 260px;
 		grid-template-rows: minmax(0, 1fr) 150px;
 		gap: 14px;
+	}
+	/* места закреплены: окно — по центру, полка — внизу под ним, правая колонка — только радио
+	   (радио и полка появляются по сюжету; без закрепления полка «уезжала» в пустую правую колонку) */
+	.desk > :global(.viewer) {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.desk > :global(.shelf) {
+		grid-column: 2;
+		grid-row: 2;
 	}
 
 	/* Телефон и узкое окно: колонки встают друг под друга, страница прокручивается */

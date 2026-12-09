@@ -8,23 +8,24 @@ const artifactTapes = (JSON.parse(readFileSync('content/archive/artifacts.json',
  * Каждый тест начинает с чистого прогресса (новый браузерный контекст = пустой localStorage).
  */
 
-/** Пройти заставку и первую кассету (порт) и вернуться на рабочий стол */
+/** Заставка → рабочий стол (новый сценарий D-036: на столе сначала только файл «начало») */
 async function passIntro(page: Page) {
 	await page.goto('./');
 	await page.getByTestId('enter').click();
-	await expect(page.getByText('PORT INTRO').first()).toBeVisible();
-	for (let i = 0; i < 3; i++) await page.getByTestId('next').click();
-	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toBeVisible();
-	await expect(page.getByRole('dialog', { name: 'END_OF_TAPE.sys' })).toContainText('00_PORT');
-	await page.getByTestId('back').click();
+	await expect(page.locator('[data-icon="start"]')).toBeVisible();
+}
+/** Прогресс «середины игры»: карта, радио, балкон, комната открыты; на карте все точки (для тестов экранов) */
+const MID = {
+	unlocked: ['start', 'map'],
+	folders: ['yacht', 'exhibition', 'birthday', 'graffiti'],
+	flags: ['start:done', 'radio', 'reveal:bar', 'reveal:club', 'reveal:trip', 'beat:volga', 'balcony:open', 'room:found']
+};
+async function seedMid(page: Page, extra: Record<string, unknown> = {}) {
+	await page.addInitScript((o) => {
+		if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify(o));
+	}, { ...MID, ...extra });
 }
 
-/** Ответить на вопрос «куда дальше» вариантом, содержащим текст (вопрос задаёт jarvito в своём чате под радио) */
-async function choosePath(page: Page, label: RegExp) {
-	const dlg = page.getByTestId('jarvito');
-	await expect(dlg.getByRole('button', { name: label })).toBeVisible({ timeout: 25_000 }); // сначала реплики jarvito, потом вопрос
-	await dlg.getByRole('button', { name: label }).click();
-}
 
 test.describe('Заставка и первая история', () => {
 	test('заставка открывается', async ({ page }) => {
@@ -34,31 +35,81 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.getByTestId('enter')).toBeVisible();
 	});
 
-	test('кассета порта даёт папку (ракушка пока убрана), затем вопрос «куда дальше»', async ({ page }) => {
+	test('файл «начало»: 4 эпизода, граффити баллончиком → первые папки и портрет на полке', async ({ page }) => {
 		await passIntro(page);
-		await expect(page.locator('[data-art]')).toHaveCount(0);
-		await expect(page.locator('[data-folder="port"]')).toContainText('00_PORT');
-		// сообщения сверху больше нет: вопрос задаёт jarvito (одна система сообщений) и ждёт ответа
-		await expect(page.getByTestId('jarvito-text')).toContainText('where do we go first?', { timeout: 25_000 });
-		await expect(page.getByTestId('popup')).toHaveCount(0);
-		// после перезагрузки вопрос без ответа задаётся снова
-		await page.reload();
-		await page.getByTestId('enter').click(); // заставка снова ведёт в кассету порта
-		for (let i = 0; i < 3; i++) await page.getByTestId('next').click();
-		await page.getByTestId('back').click();
-		await expect(page.getByTestId('jarvito-text')).toContainText('where do we go first?', { timeout: 25_000 });
-		await choosePath(page, /SLOW DOWN/i);
-		await expect(page.locator('[data-icon="tape_quiet"]')).toBeVisible();
+		// сначала на столе только «начало»: ни папок, ни радио, ни карты
+		await expect(page.locator('[data-folder]')).toHaveCount(0);
+		await expect(page.locator('[data-icon="map"]')).toHaveCount(0);
+		await page.locator('[data-icon="start"]').click();
+		const sf = page.getByTestId('start-file');
+		for (const ep of ['yacht', 'exhibition', 'birthday']) {
+			await expect(sf).toHaveAttribute('data-ep', ep);
+			await page.getByTestId('start-next').click({ timeout: 10_000 });
+		}
+		await expect(sf).toHaveAttribute('data-ep', 'graffiti');
+		// баллончик: водим по стене полосами, пока рисунок не проявится
+		const box = (await page.getByTestId('graffiti').boundingBox())!;
+		for (let y = box.y + 10; y < box.y + box.height - 10; y += 16) {
+			await page.mouse.move(box.x + 5, y);
+			await page.mouse.down();
+			await page.mouse.move(box.x + box.width - 5, y, { steps: 12 });
+			await page.mouse.up();
+		}
+		await page.getByTestId('graffiti-done').click();
+		await expect(sf).toHaveCount(0);
+		await expect(page.locator('[data-folder]')).toHaveCount(4);
+		await expect(page.locator('[data-art="portrait"]')).toBeAttached();
 	});
 
-	test('тропинка GO OUT открывает карту и клуб', async ({ page }) => {
-		await passIntro(page);
-		await choosePath(page, /GO OUT/i);
-		await expect(page.locator('[data-icon="map"]')).toBeVisible();
-		await expect(page.locator('[data-icon="club"]')).toBeVisible();
+	test('сюжет: после «начала» jarvito по центру открывает радио и карту, выбор «выпить» — бары на карте', async ({ page }) => {
+		test.setTimeout(120_000);
+		await page.clock.install();
+		await page.addInitScript(() => localStorage.setItem('aaou:archive:v2', JSON.stringify({ folders: ['yacht'], flags: ['start:done'] })));
+		await page.goto('./?story-on');
+		await page.getByTestId('enter').click();
+		const dlg = page.getByTestId('jarvito-dialog');
+		const next = async () => {
+			await page.clock.runFor(30_000);
+			await dlg.getByTestId('jarvito-dialog-ok').click();
+		};
+		await page.clock.runFor(5_000);
+		await expect(dlg).toContainText('папки');
+		await next();
+		await page.clock.runFor(15_000);
+		await expect(dlg).toContainText('радио');
+		await next();
+		await expect(page.locator('.deck').first()).toBeVisible();
+		await page.clock.runFor(25_000);
+		await expect(dlg).toContainText('карта');
+		await page.clock.runFor(30_000);
+		await dlg.getByRole('button', { name: /открывай/ }).click();
+		await page.clock.runFor(10_000);
+		await expect(dlg).toContainText('чем займёмся');
+		await page.clock.runFor(30_000);
+		await dlg.getByRole('button', { name: /выпить/ }).click();
+		await page.clock.runFor(10_000);
+		await expect(page.locator('[data-place="fatalist"]')).toBeVisible();
+		await expect(page.locator('[data-place="indiana"]')).toHaveCount(0);
+		await expect(page.locator('[data-place="volga"]')).toHaveCount(0);
+	});
+
+	test('точка карты: нарезку надо досмотреть, потом рабочий стол и награды', async ({ page }) => {
+		await seedMid(page);
+		await page.goto('./');
+		await page.getByTestId('enter').click();
+		await page.locator('[data-icon="map"]').click();
+		await page.locator('[data-place="fatalist"]').click();
+		await page.getByTestId('place-go').click();
+		await expect(page.getByTestId('cut')).toBeVisible();
+		await expect(page.getByTestId('cut-done')).toBeDisabled();
+		await expect(page.getByTestId('cut-done')).toBeEnabled({ timeout: 15_000 });
+		await page.getByTestId('cut-done').click();
+		await expect(page.locator('[data-folder="fatalist"]')).toBeVisible();
+		await expect(page.locator('[data-art="flag"]')).toBeAttached();
 	});
 
 	test('ярлык BALCONY.cam: камера всплывает окошком поверх архива, ✕ и Esc закрывают', async ({ page }) => {
+		await seedMid(page);
 		await passIntro(page);
 		const ic = page.locator('[data-icon="balcony"]');
 		await expect(ic).toContainText('BALCONY.cam');
@@ -80,8 +131,8 @@ test.describe('Заставка и первая история', () => {
 test.describe('Экраны', () => {
 	test('карта GO OUT: улицы Валенсии, бары и клубы, карточка места и метка маршрута', async ({ page }) => {
 		test.setTimeout(90_000); // длинный сценарий: карта, два места, полка, просмотр предмета
+		await seedMid(page, { arts: ['vape'] });
 		await passIntro(page);
-		await choosePath(page, /GO OUT/i);
 		await page.locator('[data-icon="map"]').click();
 		// картинка карты загрузилась
 		await expect.poll(() => page.locator('.world img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
@@ -98,9 +149,9 @@ test.describe('Экраны', () => {
 		await expect(page.locator('[data-place="spook"] .wp')).toHaveCount(1);
 		// в спуке лежит кассета hard techno — уведомление «новая кассета → радио»
 		await expect(page.locator('[data-found="tape_hardtechno"]')).toContainText('hard techno');
-		// в dia noche — вейп
-		await page.locator('.legend').getByRole('button', { name: 'dia noche' }).click();
-		await expect(page.locator('[data-found="vape"] img')).toBeVisible();
+		// del mundo — достижение сразу на карте
+		await page.locator('.legend').getByRole('button', { name: 'del mundo' }).click();
+		await expect(page.locator('[data-found="ach:tostada"]')).toBeVisible();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.locator('[data-icon="map"]')).toBeVisible();
 		// кассеты на полку не попадают; вейп — на полке с меткой NEW, иконка загрузилась
@@ -119,24 +170,25 @@ test.describe('Экраны', () => {
 	});
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
+		await seedMid(page);
 		await passIntro(page);
-		await page.locator('[data-folder="port"]').click();
+		await page.locator('[data-folder="yacht"]').click();
 		const win = page.getByRole('dialog', { name: 'ARCHIVE.exe' });
-		await expect(win).toContainText('THE PORT');
+		await expect(win).toContainText('THE YACHT');
 		await win.getByRole('button', { name: 'open file' }).first().click();
 		await expect(page.getByText('VIDEO_0001.MOV')).toBeVisible();
 		await page.getByRole('button', { name: 'next' }).last().click();
 		await expect(page.getByText('IMG_0001.JPG')).toBeVisible();
 		await page.getByRole('button', { name: 'close', exact: true }).click();
 		// закрытая папка
-		await win.getByRole('button', { name: /01_PASSENGER_SEAT/ }).click();
+		await win.getByRole('button', { name: /05_INDIANA/ }).click();
 		await expect(win).toContainText('ACCESS DENIED');
 	});
 
 	test('приставка: две игры на canvas и файтинг', async ({ page }) => {
+		await seedMid(page, { unlocked: ['start', 'map', 'console'] });
 		await page.goto('./');
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await page.locator('[data-icon="console"]').click();
 		await expect(page.locator('canvas[data-scene="console3d"]')).toBeVisible();
 
@@ -161,12 +213,11 @@ test.describe('Экраны', () => {
 		await page.goto('./');
 		await page.evaluate(() => {
 			const unlocked = ['archive', 'thoughts', 'console', 'tape_port', 'tape_quiet', 'tape_ride', 'map', 'club'];
-			localStorage.setItem('aaou:archive:v1', JSON.stringify({ unlocked }));
+			localStorage.setItem('aaou:archive:v2', JSON.stringify({ unlocked }));
 		});
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 
 		await page.locator('[data-icon="tape_quiet"]').click();
 		await expect(page.locator('canvas[data-scene="pano"]')).toBeVisible();
@@ -199,6 +250,7 @@ test.describe('Готовые страницы: панорама комнаты 
 	test('иконка на столе открывает панораму во весь экран, ← ARCHIVE возвращает', async ({ page }) => {
 		test.skip(!available, 'панорамы нет на этом компьютере');
 		test.setTimeout(90_000);
+		await seedMid(page);
 		await passIntro(page);
 		await page.locator('[data-icon="room"]').dispatchEvent('click');
 		const frame = page.frameLocator('[data-testid="room-360"]');
@@ -215,6 +267,7 @@ test.describe('Готовые страницы: панорама комнаты 
 	test('телевизор в комнате: телек с сериями мультика и плойка с тремя играми', async ({ page }) => {
 		test.skip(!available, 'панорамы нет на этом компьютере');
 		test.setTimeout(150_000);
+		await seedMid(page);
 		await passIntro(page);
 		await page.locator('[data-icon="room"]').dispatchEvent('click');
 		const frame = page.frameLocator('[data-testid="room-360"]');
@@ -304,7 +357,7 @@ test.describe('Готовые страницы: панорама комнаты 
 		test.setTimeout(120_000);
 		// сразу открываем иконку финала (final.tape), не проходя весь архив
 		await page.addInitScript(() => {
-			if (!localStorage.getItem('aaou:archive:v1')) localStorage.setItem('aaou:archive:v1', JSON.stringify({ unlocked: ['archive', 'thoughts', 'console', 'tape_port', 'ring'] }));
+			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ unlocked: ['archive', 'thoughts', 'console', 'tape_port', 'ring'] }));
 		});
 		await passIntro(page);
 		await page.locator('[data-icon="ring"]').dispatchEvent('click');
@@ -331,6 +384,7 @@ test.describe('Радио', () => {
 		const tape = tapes[0];
 		const strip = page.locator('.radio .strip');
 		const title = page.getByTestId('track-title');
+		await seedMid(page);
 		await passIntro(page);
 		await expect(page.locator('.radio .radio-img')).toBeVisible();
 		await expect(page.getByTestId('tape-rack')).toContainText(tape.name);
@@ -368,8 +422,8 @@ test.describe('Радио', () => {
 		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aaou:settings') ?? '{}').musicVolume)).toBe(0.35);
 
 		// смена экрана не прерывает музыку
-		await page.locator('[data-icon="tape_port"]').click();
-		await expect(page.getByText('PORT INTRO').first()).toBeVisible();
+		await page.locator('[data-icon="map"]').click();
+		await expect(page.locator('.world img')).toBeVisible();
 		await expect(strip).toContainText('ON AIR');
 		await page.waitForTimeout(1500);
 		await expect(strip).toContainText('ON AIR');
@@ -386,7 +440,6 @@ test.describe('Радио', () => {
 		// после перезагрузки громкость сохранена, звук сам не включается
 		await page.reload();
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.getByRole('slider', { name: 'volume' })).toHaveValue('35');
 		await expect(strip).toContainText('OFF');
 	});
@@ -396,7 +449,6 @@ test.describe('Настройки и сохранение', () => {
 	test('тема и FX переключаются и запоминаются', async ({ page }) => {
 		await page.goto('./');
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		// на телефоне всплывающая «мысль» может на миг перекрыть верхнюю полоску — нажимаем сами кнопки
 		await page.getByRole('button', { name: 'NIGHT', exact: true }).dispatchEvent('click');
 		await page.getByRole('button', { name: /FX ON/ }).dispatchEvent('click');
@@ -409,19 +461,19 @@ test.describe('Настройки и сохранение', () => {
 	});
 
 	test('найденное сохраняется после перезагрузки, RESTART всё обнуляет', async ({ page }) => {
+		await seedMid(page);
 		await passIntro(page);
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
-		await expect(page.locator('[data-folder="port"]')).not.toHaveClass(/dim/);
+		await expect(page.locator('[data-folder="yacht"]')).toBeVisible();
 		await page.getByRole('button', { name: '↺ RESTART' }).click();
 		await expect(page.getByTestId('enter')).toBeVisible();
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
-		await expect(page.locator('[data-folder="port"]')).toHaveClass(/dim/);
+		await expect(page.locator('[data-folder="yacht"]')).toHaveCount(0);
+		await expect(page.locator('[data-icon="start"]')).toBeVisible();
 	});
 });
 
@@ -431,15 +483,14 @@ test.describe('jarvito', () => {
 	const quizQ = (JSON.parse(readFileSync('content/jarvito/quiz.json', 'utf8')) as { questions: { ok: number }[] }).questions;
 	// реплики берём из данных: автор правит тексты, тест от этого не ломается (кусок без {name})
 	const jvReact = JSON.parse(readFileSync('content/jarvito/reactions.json', 'utf8'));
-	const jvIntro = JSON.parse(readFileSync('content/jarvito/intro.json', 'utf8')) as { ask: string[]; retry: string; after: string[] };
+	const jvIntro = JSON.parse(readFileSync('content/jarvito/intro.json', 'utf8')) as { philo: unknown[]; ask: string[]; retry: string; after: string[] };
 	const vapeLine = String(jvReact.artifacts.vape[0]).slice(0, 30);
 	const stageLine = String(jvReact.stage.familiar[0]).split('. ').slice(-1)[0].replace(/\.$/, '');
 	const jvMem = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'));
-	const archive = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v1') ?? '{}') as { achs?: string[] });
-	/** заставка → история порта → назад на рабочий стол (без прохождения) */
+	const archive = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v2') ?? '{}') as { achs?: string[] });
+	/** заставка → рабочий стол */
 	async function toDesk(page: Page) {
 		await page.getByTestId('enter').click();
-		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 	}
 
 	test('важный диалог: один раз объясняет два режима — окно по центру, «дальше» закрывает', async ({ page }) => {
@@ -447,7 +498,7 @@ test.describe('jarvito', () => {
 		await page.addInitScript(() => {
 			// jarvito знаком и не «потише»; тропинки уже пройдены — вопрос «куда дальше» не мешает
 			localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'), name: 'тест', intro: true, quiet: false }));
-			if (!localStorage.getItem('aaou:archive:v1')) localStorage.setItem('aaou:archive:v1', JSON.stringify({ used: ['out', 'slow', 'ride', 'back'], asked: true }));
+			if (!localStorage.getItem('aaou:archive:v2')) localStorage.setItem('aaou:archive:v2', JSON.stringify({ used: ['out', 'slow', 'ride', 'back'], asked: true }));
 		});
 		await page.goto('./');
 		await toDesk(page);
@@ -472,6 +523,8 @@ test.describe('jarvito', () => {
 		const boot = page.getByTestId('jarvito-boot');
 		await expect(boot).toContainText('[ ok ] archive connected');
 		await expect(boot).toContainText('unauthorized assistant detected');
+		// философский разговор до имени: три вопроса с вариантами ответа (D-036)
+		for (let i = 0; i < jvIntro.philo.length; i++) await boot.getByTestId('jarvito-philo').first().click();
 		await expect(boot).toContainText(jvIntro.ask[jvIntro.ask.length - 1]);
 		// пустое имя не принимается
 		await page.getByTestId('jarvito-name').press('Enter');
@@ -479,8 +532,8 @@ test.describe('jarvito', () => {
 		await page.getByTestId('jarvito-name').fill('Кира');
 		await page.getByTestId('jarvito-name').press('Enter');
 		await expect(boot).toContainText(jvIntro.after[0].replace('{name}', 'кира').slice(0, 20));
-		await page.getByTestId('jarvito-quiz-no').click();
-		await expect(boot).toHaveCount(0);
+		// тест на айтишника больше не предлагается при входе — знакомство само закрывается
+		await expect(boot).toHaveCount(0, { timeout: 30_000 });
 		// под терминалом — привычная заставка архива
 		await expect(page.getByTestId('enter')).toBeVisible();
 		// весь текст терминала был строчным (кроме системного курсора)
@@ -501,10 +554,11 @@ test.describe('jarvito', () => {
 
 	test('тест на айтишника: 7/7 даёт достижение один раз, провал не блокирует архив', async ({ page }) => {
 		test.setTimeout(90_000); // 14 ответов подряд — на медленном телефоне-эмуляторе дольше 30 с
-		await page.goto('./?jarvito-fresh');
-		await page.getByTestId('jarvito-name').fill('кира');
-		await page.getByTestId('jarvito-name').press('Enter');
-		await page.getByTestId('jarvito-quiz-yes').click();
+		// тест открывается из журнала jarvito (при входе его больше не предлагают)
+		await page.goto('./');
+		await page.getByTestId('enter').click();
+		await page.getByTestId('jarvito-log-btn').click();
+		await page.getByTestId('jarvito-open-quiz').click();
 		const quiz = page.getByTestId('jarvito-quiz');
 		await expect(quiz).toBeVisible();
 		for (const q of quizQ) {
@@ -526,7 +580,7 @@ test.describe('jarvito', () => {
 		expect((await jvMem(page)).quiz).toEqual({ best: 7, last: 0, tries: 2 });
 		// архив доступен
 		await toDesk(page);
-		await expect(page.locator('[data-folder="port"]')).toBeVisible();
+		await expect(page.locator('[data-icon="start"]')).toBeVisible();
 	});
 
 	test('реакции: на артефакт — своя реплика, важное (новый этап) — первым, одноразовое не повторяется', async ({ page }) => {
@@ -537,7 +591,7 @@ test.describe('jarvito', () => {
 			sessionStorage.setItem('seeded', '1');
 			// jarvito знаком, почти «привык»; находок он ещё не видел, а в архиве уже лежит вейп
 			localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ name: 'кира', intro: true, quiet: true, bond: 8, knownArts: [], knownAchs: [] }));
-			localStorage.setItem('aaou:archive:v1', JSON.stringify({ arts: ['vape'] }));
+			localStorage.setItem('aaou:archive:v2', JSON.stringify({ arts: ['vape'] }));
 		});
 		await page.goto('./');
 		await toDesk(page);
@@ -870,8 +924,8 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 
 	test('карта: кнопка ▶ PLAY LAST CALL в карточке dia noche открывает игру, ✕ закрывает', async ({ page }) => {
 		test.setTimeout(90_000);
+		await seedMid(page);
 		await passIntro(page);
-		await choosePath(page, /GO OUT/i);
 		await page.locator('[data-icon="map"]').click();
 		const legend = page.getByRole('button', { name: 'LEGEND' });
 		if (await legend.isVisible()) await legend.click();
@@ -887,7 +941,7 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 
 test.describe('Игра THE MIND MAZE', () => {
 	type MM = { G: { scene: string; act: number; hero: { x: number; z: number }; f: Record<string, unknown>; st: { I: number } }; fast: (on: boolean) => void; tp: (x: number, y: number) => void };
-	const mmArts = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v1') ?? '{}') as { arts?: string[]; achs?: string[] });
+	const mmArts = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v2') ?? '{}') as { arts?: string[]; achs?: string[] });
 
 	test('старт: вступление, героиня ходит, табличка, пауза с громкостью', async ({ page }) => {
 		test.setTimeout(90_000);
@@ -1058,7 +1112,7 @@ test.describe('Игра THE MIND MAZE', () => {
 	});
 
 	test('архив: JOKER CONTROLLER на полке артефактов, TRICKSTER — на вкладке достижений', async ({ page }) => {
-		await page.addInitScript(() => localStorage.setItem('aaou:archive:v1', JSON.stringify({ arts: ['tape_trickster', 'sticker'], achs: ['trickster'] })));
+		await page.addInitScript(() => localStorage.setItem('aaou:archive:v2', JSON.stringify({ arts: ['tape_trickster', 'sticker'], achs: ['trickster'] })));
 		await page.goto('./');
 		await page.getByTestId('enter').click();
 		const shelf = page.locator('.shelf');

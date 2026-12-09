@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
 	import { balconyIcon, folderIds, folders, glyphs, gtaMap, icons, img, roomIcon } from '../data.ts';
-	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
+	import { hasFlag, openFolder, openIcon, setFlag, ui } from '../state.svelte.ts';
+	import { openRoom } from '../story.svelte.ts';
 	import Glyph from './Glyph.svelte';
 	import BalconyPopup from './BalconyPopup.svelte';
 
@@ -21,10 +22,11 @@
 	const desk = $derived.by(() => {
 		const list = ui.unlocked.filter((id) => id !== 'map').map((id, i) => {
 			const c = icons[id];
-			return { id, label: c.label, img: c.img ? img(c.img) : '', d: c.glyph ? glyphs[c.glyph] : '', tag: c.tag ?? '', isNew: i > 3 && !ui.seenIcons.includes(id) };
+			return { id, label: c.label, img: c.img ? img(c.img) : '', d: c.glyph ? glyphs[c.glyph] : '', tag: c.tag ?? '', isNew: !ui.seenIcons.includes(id) };
 		});
 		const lockedCount = Object.keys(icons).length - ui.unlocked.length;
-		return { list, lockedCount, locks: Math.min(2, lockedCount), map: ui.unlocked.includes('map'), mapNew: !ui.seenIcons.includes('map') };
+		// новый сценарий (D-036): закрытое не показываем вовсе — стол растёт по мере игры
+		return { list, lockedCount, map: ui.unlocked.includes('map'), mapNew: !ui.seenIcons.includes('map') };
 	});
 </script>
 
@@ -38,8 +40,8 @@
 				<span class="px mname"><span>{icons.map.label}</span><span class="go">OPEN ▸</span></span>
 			</button>
 		{/if}
-		<div class="px sec">// FOLDERS — photos &amp; videos</div>
-		{#each folderIds as q (q)}
+		{#if ui.folders.some((f) => folderIds.includes(f))}<div class="px sec">// FOLDERS — photos &amp; videos</div>{/if}
+		{#each folderIds.filter((f) => ui.folders.includes(f)) as q (q)}
 			{@const F = folders[q]}
 			{@const open = ui.folders.includes(q)}
 			<button class="ico folder" class:dim={!open} data-folder={q} onclick={() => openFolder(q)}>
@@ -56,7 +58,7 @@
 				</span>
 			</button>
 		{/each}
-		<div class="px sec">// APPS &amp; TAPES</div>
+		{#if desk.list.length > 1 || hasFlag('room:found') || hasFlag('balcony:open')}<div class="px sec">// APPS &amp; FILES</div>{/if}
 		<div class="icons">
 			{#each desk.list as ic (ic.id)}
 				<button class="ico pop icon" data-icon={ic.id} onclick={() => openIcon(ic.id)}>
@@ -68,9 +70,9 @@
 					<span class="px name">{ic.label}</span>
 				</button>
 			{/each}
-			{#if roomIcon}
+			{#if roomIcon && hasFlag('room:found')}
 				<!-- панорама комнаты 360°: вне прогресса архива, видна, если есть на этом компьютере -->
-				<button class="ico pop icon" data-icon="room" onclick={() => openIcon('room')}>
+				<button class="ico pop icon" data-icon="room" onclick={openRoom}>
 					<div class="ht thumb">
 						<img src={roomIcon.img} alt="" class="ph" />
 						<span class="px tag">{roomIcon.tag}</span>
@@ -78,14 +80,14 @@
 					<span class="px name">{roomIcon.label}</span>
 				</button>
 			{/if}
-			<!-- балкон: камера всплывает окошком поверх архива (BalconyPopup), видна сразу -->
-			<button class="ico pop icon" data-icon="balcony" bind:this={balconyBtn} onclick={() => (balconyOpen = true)}>
+			<!-- балкон: камера всплывает окошком поверх архива (BalconyPopup); появляется в ветке «зачиллиться» -->
+			{#if hasFlag('balcony:open')}<button class="ico pop icon" data-icon="balcony" bind:this={balconyBtn} onclick={() => (balconyOpen = true)}>
 				<div class="ht thumb">
 					<img src={balconyIcon.img} alt="" class="ph" />
 					<span class="px tag">{balconyIcon.tag}</span>
 				</div>
 				<span class="px name">{balconyIcon.label}</span>
-			</button>
+			</button>{/if}
 			<!-- ВРЕМЕННО: быстрый вход в игры для автора, без прохождения карты. Убрать перед финалом. -->
 			{#each devGames as g (g.id)}
 				<a class="ico pop icon dev" data-icon={g.id} href={link(g.href)} data-sveltekit-reload>
@@ -93,18 +95,13 @@
 					<span class="px name">{g.label}</span>
 				</a>
 			{/each}
-			{#each { length: desk.locks } as _, q (q)}
-				<button class="ico icon locked" onclick={lockedIconThought}>
-					<div class="ht thumb"><Glyph d={glyphs.lock} color="#555555" /></div>
-					<span class="px name">▒▒▒▒.dat</span>
-				</button>
-			{/each}
 		</div>
 	</div>
 	<div class="px foot"><span>{ui.unlocked.length} OBJECTS</span><span>{desk.lockedCount} HIDDEN</span></div>
 </div>
 {#if balconyOpen}
 	<BalconyPopup
+		onall={() => setFlag('balcony:done')}
 		onclose={() => {
 			balconyOpen = false;
 			balconyBtn?.focus();
@@ -180,9 +177,6 @@
 	}
 	.devmark {
 		font-size: 18px;
-	}
-	.icon.locked {
-		color: var(--dim);
 	}
 	.thumb {
 		height: 36px;

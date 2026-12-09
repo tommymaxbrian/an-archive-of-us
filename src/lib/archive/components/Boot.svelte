@@ -1,7 +1,7 @@
 <!-- Заставка «кассета вставлена»: PRESS PLAY запускает первую историю (порт) -->
 <script lang="ts">
 	import { img, texts } from '../data.ts';
-	import { play } from '../state.svelte.ts';
+	import { ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import TextRing from './TextRing.svelte';
 	import { site } from '#lib/config/site.ts';
@@ -19,7 +19,7 @@
 		</div>
 		<h1 class="dot glitch title">{site.name}<span class="px sub">{site.subtitle}</span></h1>
 		<p class="intro">{texts.boot.intro}</p>
-		<button class="opt px enter" data-testid="enter" onclick={() => play('port')}>▶ PRESS PLAY</button>
+		<button class="opt px enter" data-testid="enter" onclick={() => (ui.mode = 'desk')}>▶ PRESS PLAY</button>
 		<div class="hand" style="font-size: 20px; color: #e4ff3a">{texts.boot.note}</div>
 	</div>
 </div>

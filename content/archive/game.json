@@ -1,0 +1,224 @@
+{
+	"$comment": "ИГРА ЦЕЛИКОМ (ТЗ 2026-12-09, D-036; схема — docs/NARRATIVE-MAP.md). start — файл «начало» (эпизоды по порядку; photos — ключи картинок из media.json, пока ЗАГЛУШКИ макета; kind graffiti — рисование баллончиком). places — что происходит в точке карты: kind cut (видеонарезка → рабочий стол → награды), game (мини-игра), alina (встреча с Алиной), instant (награда сразу на карте); event — событие для наград (content/archive/artifacts.json, achievements.json → triggers и folders ниже); needs — флаг, без которого точки нет на карте. cuts — видеонарезки: src (путь в static/, пусто = заглушка), sec — длина заглушки, next — что открыть после (story:<id>). drives — поездки с Алиной (истории car_<id> в stories.json). folders — событие → какие папки открывает. Тексты jarvito к сюжету — content/jarvito/story.json.",
+	"start": {
+		"title": "начало",
+		"episodes": [
+			{
+				"id": "yacht",
+				"title": "ЯХТА",
+				"tc": "REC 00:00:04",
+				"photos": [
+					"sunset",
+					"seaperson",
+					"beach"
+				],
+				"caption": "[яхта — подпись автора]",
+				"jv": "так. вода, солнце, люди, которые ещё не знают, во что ввязываются. классика."
+			},
+			{
+				"id": "exhibition",
+				"title": "ВЫСТАВКА",
+				"tc": "REC 00:01:12",
+				"photos": [
+					"chime",
+					"street",
+					"blur"
+				],
+				"caption": "[выставка — подпись автора]",
+				"jv": "искусство. все делают умные лица. я тоже умею, смотри: …вот."
+			},
+			{
+				"id": "birthday",
+				"title": "ДЕНЬ РОЖДЕНИЯ",
+				"tc": "REC 00:02:40",
+				"photos": [
+					"trees",
+					"bed",
+					"rain"
+				],
+				"caption": "[день рождения — подпись автора]",
+				"jv": "торт, свечи, подарки. один подарок, кстати, я уже утащил на полку. не благодари."
+			},
+			{
+				"id": "graffiti",
+				"kind": "graffiti",
+				"title": "ГРАФФИТИ",
+				"tc": "REC 00:03:58",
+				"photos": [
+					"wires"
+				],
+				"caption": "проведи по стене — баллончик в руке",
+				"jv": "давай, вандалка. стена сама себя не распишет."
+			}
+		],
+		"graffiti": {
+			"$comment": "Рисунок, который проявляется баллончиком: текст-маска (позже можно заменить картинкой автора). need — какая доля рисунка должна быть закрашена, чтобы эпизод засчитался.",
+			"text": "US",
+			"sub": "VLC · 2K25",
+			"need": 0.55
+		}
+	},
+	"places": {
+		"indiana": {
+			"kind": "cut",
+			"event": "cut:indiana"
+		},
+		"marina": {
+			"kind": "cut",
+			"event": "cut:marina"
+		},
+		"hannya": {
+			"kind": "alina",
+			"event": "place:hannya"
+		},
+		"spook": {
+			"kind": "instant",
+			"event": "place:spook"
+		},
+		"fatalist": {
+			"kind": "cut",
+			"event": "cut:fatalist"
+		},
+		"del-mundo": {
+			"kind": "instant",
+			"event": "place:del-mundo"
+		},
+		"dia-noche": {
+			"kind": "game",
+			"event": "game:dia-noche"
+		},
+		"volga": {
+			"kind": "cut",
+			"event": "cut:volga",
+			"needs": "beat:volga"
+		},
+		"st-patrick": {
+			"kind": "cut",
+			"event": "cut:st-patrick"
+		},
+		"ibiza": {
+			"kind": "cut",
+			"event": "cut:ibiza"
+		},
+		"barcelona": {
+			"kind": "cut",
+			"event": "cut:barcelona"
+		}
+	},
+	"cuts": {
+		"indiana": {
+			"title": "INDIANA",
+			"src": "",
+			"sec": 8,
+			"note": "нарезка из исходников content/media/indiana — монтаж позже"
+		},
+		"marina": {
+			"title": "MARINA",
+			"src": "",
+			"sec": 8,
+			"note": "материалов пока нет (папка content/media/marina пустая)"
+		},
+		"fatalist": {
+			"title": "FATALIST",
+			"src": "",
+			"sec": 8,
+			"note": "нарезка из content/media/fatalist — монтаж позже"
+		},
+		"volga": {
+			"title": "VOLGA",
+			"src": "",
+			"sec": 6,
+			"note": "подборка из content/media/volga — монтаж позже"
+		},
+		"st-patrick": {
+			"title": "ST. PATRICK",
+			"src": "",
+			"sec": 8,
+			"note": "материалов пока нет"
+		},
+		"ibiza": {
+			"title": "IBIZA",
+			"src": "",
+			"sec": 8,
+			"note": "видеоряд из content/media/ibiza — монтаж позже"
+		},
+		"barcelona": {
+			"title": "BARCELONA × THE PRODIGY",
+			"src": "",
+			"sec": 8,
+			"note": "видеоряд монтирует автор (video-edit/)"
+		},
+		"chill": {
+			"title": "CHILL",
+			"src": "",
+			"sec": 8,
+			"note": "вайб-видео — позже",
+			"next": "story:pond"
+		}
+	},
+	"drives": [
+		{
+			"id": "barcelona",
+			"title": "барселона"
+		},
+		{
+			"id": "hiking",
+			"title": "хайкинг"
+		},
+		{
+			"id": "lake",
+			"title": "озеро"
+		}
+	],
+	"folders": {
+		"start:done": [
+			"yacht",
+			"exhibition",
+			"birthday",
+			"graffiti"
+		],
+		"cut:indiana": [
+			"indiana"
+		],
+		"cut:marina": [
+			"marina"
+		],
+		"cut:fatalist": [
+			"fatalist"
+		],
+		"cut:volga": [
+			"volga"
+		],
+		"cut:st-patrick": [
+			"stpatrick"
+		],
+		"drive:all": [
+			"lesbishche"
+		],
+		"tv:all": [
+			"gangbang"
+		]
+	},
+	"$finale": "Что нужно пройти до файла «подарок» — события (флаги) из этого списка.",
+	"finale": [
+		"start:done",
+		"cut:indiana",
+		"cut:marina",
+		"place:hannya",
+		"place:spook",
+		"cut:fatalist",
+		"place:del-mundo",
+		"game:dia-noche",
+		"cut:volga",
+		"cut:st-patrick",
+		"cut:ibiza",
+		"cut:barcelona",
+		"drive:all",
+		"story:pond",
+		"balcony:done",
+		"game:mind-maze",
+		"room:open",
+		"game:bugs",
+		"tv:all"
+	]
+}

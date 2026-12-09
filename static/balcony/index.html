@@ -381,6 +381,8 @@ function show(i) {
 	cancelAnimationFrame(loopRaf); afT.forEach(clearTimeout);
 	$('#fno').textContent = '100-' + String(i + 1).padStart(4, '0');
 	$('#cnt').textContent = `${i + 1}/${N}`;
+	// архив считает просмотренные кадры (BalconyPopup): все пролистала — дальше сюжет
+	if (parent !== window) parent.postMessage(`balcony:frame:${i}/${N}`, location.origin);
 	$('#kind').textContent = m.v ? '▶▶' : '▣';
 	$('#flashIco').hidden = !m.flash;
 	$('#tc').textContent = '';

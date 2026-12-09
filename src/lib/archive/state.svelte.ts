@@ -8,6 +8,10 @@ import { browser } from '$app/env';
 import {
 	achievements,
 	achievementTriggers,
+	cuts,
+	drives,
+	gameFolders,
+	panoramas,
 	again,
 	artifacts,
 	artifactTapes,
@@ -23,7 +27,7 @@ import {
 	type ThemeId
 } from './data.ts';
 
-export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room' | 'ring';
+export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room' | 'ring' | 'start' | 'cut' | 'glitch' | 'prank';
 export type GameId = 'heist' | 'neon' | 'fight';
 
 interface PendingChoice {
@@ -44,7 +48,8 @@ interface Dialogue {
 function fresh() {
 	return {
 		mode: 'boot' as Mode,
-		unlocked: ['archive', 'thoughts', 'console', 'tape_port'],
+		// новый сценарий (D-036): сначала на столе только файл «начало», остальное открывает сюжет
+		unlocked: ['start'],
 		seenIcons: [] as string[],
 		arts: [] as string[],
 		/** полученные достижения (content/archive/achievements.json) — отдельно от артефактов */
@@ -54,7 +59,7 @@ function fresh() {
 		pending: null as Pending | null,
 		history: [] as { text: string; sys?: boolean }[],
 		win: null as 'archive' | 'thoughts' | null,
-		folder: 'port',
+		folder: 'yacht',
 		lb: null as { f: string; i: number } | null,
 		st: null as { id: string; i: number; end: boolean } | null,
 		drunk: 0,
@@ -86,15 +91,20 @@ function fresh() {
 		/** артефакт, открытый на полке для просмотра */
 		art: null as string | null,
 		/** флаги сюжета (docs/NARRATIVE-MAP.md): что пройдено до конца — ролик досмотрен, игра выиграна, глава открыта */
-		flags: [] as string[]
+		flags: [] as string[],
+		/** открытая видеонарезка (content/archive/game.json → cuts) и откуда её открыли */
+		cut: null as { id: string; from: 'desk' | 'map' } | null,
+		/** серии телевизора в комнате, которые уже посмотрела (все → папка gang bang) */
+		tvSeen: [] as string[]
 	};
 }
 
 export const ui = $state(fresh());
 
 /* ---------- сохранение прогресса ---------- */
-const KEY = 'aaou:archive:v1';
-const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard', 'flags'] as const;
+// v2 — новый сценарий игры (D-036): старый прогресс макета (v1) не подхватывается, игра начинается с начала
+const KEY = 'aaou:archive:v2';
+const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard', 'flags', 'tvSeen'] as const;
 
 export function loadProgress() {
 	if (!browser) return;
@@ -171,29 +181,37 @@ export function setFlag(f: string) {
 /* ---------- артефакты за события (content/archive/artifacts.json → triggers) ---------- */
 /** Событие случилось (place:<id>, room:<метка>, story:<id>, drive:<куда>) — выдать его артефакты, если они ещё не найдены */
 export function grant(event: string) {
+	// каждое событие — ещё и флаг сюжета: «досмотрела», «выиграла», «побывала» (флаги переживают перезагрузку)
+	setFlag(event);
 	archiveHooks.event(event);
+	// папки за событие (content/archive/game.json → folders): появляются слева, с уведомлением
+	for (const f of gameFolders[event] ?? []) {
+		if (ui.folders.includes(f)) continue;
+		ui.folders.push(f);
+		sys('NEW FOLDER: ' + folders[f].name);
+		notice('folder:' + f);
+	}
 	// достижения — своя коллекция; в уведомлении — с пометкой ach:
 	for (const a of achievementTriggers[event] ?? []) {
 		if (ui.achs.includes(a)) continue;
 		ui.achs.push(a);
 		sys('ACHIEVEMENT UNLOCKED: ' + achievements[a].title);
-		const key = 'ach:' + a;
-		ui.found.push(key);
-		setTimeout(() => {
-			const i = ui.found.indexOf(key);
-			if (i >= 0) ui.found.splice(i, 1);
-		}, 4800);
+		notice('ach:' + a);
 	}
 	for (const a of artifactTriggers[event] ?? []) {
 		if (ui.arts.includes(a)) continue;
 		ui.arts.push(a);
 		sys('ARTIFACT FOUND: ' + artifacts[a]);
-		ui.found.push(a);
-		setTimeout(() => {
-			const i = ui.found.indexOf(a);
-			if (i >= 0) ui.found.splice(i, 1);
-		}, 4800);
+		notice(a);
 	}
+}
+/** Плашка находки (артефакт, ach:<id>, folder:<id>): несколько наград — аккуратной стопкой, каждая на ~5 с */
+function notice(key: string) {
+	ui.found.push(key);
+	setTimeout(() => {
+		const i = ui.found.indexOf(key);
+		if (i >= 0) ui.found.splice(i, 1);
+	}, 5200);
 }
 /** Кассета-находка (не лежит на полке, живёт под радио) */
 export const isTapeArt = (id: string) => id in artifactTapes;
@@ -218,6 +236,9 @@ export function tapeLocked(name: string): boolean {
 
 /* ---------- истории ---------- */
 export function play(id: string) {
+	// панорама с заданным местом (пруд) — сразу нужный вид
+	const pl = stories[id]?.slides.find((s) => s.place)?.place;
+	if (pl) ui.place = Math.max(0, panoramas.findIndex((p) => p.label === pl));
 	Object.assign(ui, { mode: 'story', st: { id, i: 0, end: false }, drunk: 0, win: null, hud: { speed: 0, dist: 0, road: true, arrived: false } });
 }
 export function finishStory() {
@@ -234,6 +255,8 @@ export function finishStory() {
 		sys('NEW FOLDER: ' + folders[r.folder].name);
 	}
 	grant('story:' + st.id);
+	// поездки с Алиной: после всех трёх — общие награды (папка, трусы, кассета retro)
+	if (drives.every((d) => hasFlag('story:car_' + d.id))) grant('drive:all');
 }
 export function advance() {
 	const st = ui.st;
@@ -259,10 +282,26 @@ export function toArchive() {
 	const st = ui.st;
 	const toMap = ui.mode === 'story' && !!st && st.id.startsWith('v_');
 	Object.assign(ui, { mode: toMap ? 'map' : 'desk', st: null, game: null, drunk: 0, roomApp: '' });
-	if (st && stories[st.id].after === 'path' && !ui.used.length && !ui.asked) {
-		ui.asked = true;
-		askPath(1200);
-	}
+}
+
+/* ---------- видеонарезки (точки карты, чилл, поездки) ---------- */
+export function openCut(id: string, from: 'desk' | 'map' = 'desk') {
+	Object.assign(ui, { mode: 'cut', cut: { id, from }, win: null });
+}
+/** Нарезка досмотрена до конца: на рабочий стол (центр игры) и там — награды. next — сразу следующая сцена */
+export function endCut() {
+	const c = ui.cut;
+	if (!c) return;
+	const def = cuts[c.id];
+	Object.assign(ui, { mode: 'desk', cut: null });
+	if (def?.next?.startsWith('story:')) play(def.next.slice(6));
+	// событие нарезки места — cut:<место>
+	grant('cut:' + c.id);
+}
+/** Закрыть нарезку, не досмотрев: награды нет */
+export function leaveCut() {
+	const c = ui.cut;
+	Object.assign(ui, { mode: c?.from === 'map' ? 'map' : 'desk', cut: null });
 }
 export function openReward() {
 	const folder = ui.st ? stories[ui.st.id].reward.folder : undefined;
@@ -308,7 +347,8 @@ export function reopenPending() {
 const TAPES: Record<string, string> = { tape_port: 'port', tape_quiet: 'quiet', tape_ride: 'ride', tape_bday: 'bday' };
 export function openIcon(id: string) {
 	add(ui.seenIcons, id);
-	if (id === 'archive') Object.assign(ui, { win: 'archive', folder: ui.folders[0] ?? 'port' });
+	if (id === 'start') ui.mode = 'start';
+	else if (id === 'archive') Object.assign(ui, { win: 'archive', folder: ui.folders[0] ?? 'port' });
 	else if (id === 'thoughts') ui.win = 'thoughts';
 	else if (id === 'console') Object.assign(ui, { mode: 'console', game: null });
 	else if (id === 'map') ui.mode = 'map';

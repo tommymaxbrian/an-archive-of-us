@@ -5,9 +5,29 @@
 	и «метка маршрута». Справа — легенда со списком мест.
 -->
 <script lang="ts">
-	import { gtaMap, mapAspect, places, texts } from '../data.ts';
-	import { grant, toArchive } from '../state.svelte.ts';
+	import { drives, gamePlaces, gtaMap, mapAspect, places as allPlaces, texts } from '../data.ts';
+	import { grant, hasFlag, openCut, play as playStory, setFlag, toArchive, ui } from '../state.svelte.ts';
+	import { placeDone, placeVisible } from '../story.svelte.ts';
 	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
+	import { game as dn } from '#lib/games/dia-noche/logic.svelte.ts';
+	import AlinaScene from './AlinaScene.svelte';
+
+	// точки появляются по сюжету (D-036): сначала выбранный тип (бары / клубы), потом остальные, волга — после диа ноче
+	const places = $derived(allPlaces.filter((p) => placeVisible(p.id)));
+	let alina = $state(false);
+	let drivesOpen = $state(false);
+	// DIA NOCHE дошла до финала — после выхода: на рабочий стол и награды
+	let dnEnded = false;
+	$effect(() => {
+		if (dn.mode === 'ending') dnEnded = true;
+	});
+	function exitDiaNoche() {
+		play = false;
+		if (!dnEnded) return;
+		dnEnded = false;
+		ui.mode = 'desk';
+		grant('game:dia-noche');
+	}
 
 	type Kind = 'bar' | 'club' | 'trip';
 	const KIND: Record<Kind, { label: string; color: string; icon: string }> = {
@@ -28,10 +48,18 @@
 	// у бара dia noche есть своя 3D-игра (DIA NOCHE: LAST CALL)
 	let play = $state(false);
 	const cur = $derived(places.find((p) => p.id === sel));
-	// заглянула в место — может, там лежит артефакт (content/archive/artifacts.json → triggers)
+	// место с мгновенной наградой (spook, del mundo): награда прямо на карте, без отдельной сцены
 	$effect(() => {
-		if (sel) grant('place:' + sel);
+		if (sel && gamePlaces[sel]?.kind === 'instant') grant(gamePlaces[sel].event);
 	});
+	function act(id: string) {
+		const g = gamePlaces[id];
+		if (!g) return;
+		if (g.kind === 'cut') openCut(id, 'map');
+		else if (g.kind === 'game') play = true;
+		else if (g.kind === 'alina') alina = true;
+	}
+	const actLabel: Record<string, string> = { cut: '▶ СМОТРЕТЬ', game: '▶ PLAY LAST CALL', alina: '▶ ЗАГЛЯНУТЬ' };
 
 	// размер карты на экране при z = 1: закрывает весь экран (как пауза-карта в игре)
 	const base = $derived(Math.max(size.w / mapAspect, size.h));
@@ -205,14 +233,35 @@
 			<div class="ck" style="background: {k.color}">{k.label}</div>
 			<div class="cn">{cur.name}</div>
 			<div class="cb">
-				{#if cur.id === 'dia-noche'}<button class="gbtn" data-testid="play-dianoche" onclick={() => (play = true)}>▶ PLAY LAST CALL</button>{/if}
+				{#if gamePlaces[cur.id]?.kind === 'instant'}<span class="done">{placeDone(cur.id) ? '✓ награда получена' : ''}</span>
+				{:else if gamePlaces[cur.id]}<button class="gbtn go" data-testid={cur.id === 'dia-noche' ? 'play-dianoche' : 'place-go'} onclick={() => act(cur.id)}>{actLabel[gamePlaces[cur.id].kind]}{placeDone(cur.id) ? ' ✓' : ''}</button>{/if}
 				<button class="gbtn" onclick={() => (waypoint = waypoint === cur.id ? null : cur.id)}>{waypoint === cur.id ? 'REMOVE WAYPOINT' : 'SET WAYPOINT'}</button>
 				<button class="gbtn" aria-label="закрыть" onclick={() => (sel = null)}>✕</button>
 			</div>
 		</div>
 	{/if}
 
-	{#if play}<DiaNoche onexit={() => (play = false)} />{/if}
+	{#if play}<DiaNoche onexit={exitDiaNoche} />{/if}
+	{#if alina}
+		<AlinaScene
+			ondone={() => {
+				alina = false;
+				setFlag('alina');
+				grant('place:hannya');
+			}}
+		/>
+	{/if}
+	<!-- после встречи с Алиной: плашка поездок на машине (каждая — 3D-дорога + видео, потом рабочий стол) -->
+	{#if hasFlag('alina')}
+		<div class="car">
+			<button class="gbtn" data-testid="car-trips" aria-expanded={drivesOpen} onclick={() => (drivesOpen = !drivesOpen)}>🚗 ПОЕЗДКА НА МАШИНЕ</button>
+			{#if drivesOpen}
+				<div class="picker">
+					{#each drives as d (d.id)}<button class="gbtn" data-drive={d.id} onclick={() => playStory('car_' + d.id)}>{d.title}{hasFlag('story:car_' + d.id) ? ' ✓' : ''}</button>{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
 
 	<div class="zoom">
 		<button class="gbtn" aria-label="приблизить" onclick={() => zoomBy(1.4)}>+</button>
@@ -521,6 +570,24 @@
 	.zoom .gbtn {
 		font-size: 22px;
 		padding: 0;
+	}
+	.car {
+		position: absolute;
+		left: 16px;
+		bottom: 56px;
+		z-index: 6;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.picker {
+		display: flex;
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	.done {
+		color: #7fdc6a;
+		align-self: center;
 	}
 	.osm {
 		position: absolute;

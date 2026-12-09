@@ -15,7 +15,10 @@
 	let rows = $state<Row[]>([]);
 	/** печатается сейчас (строка jarvito появляется по буквам) */
 	let typing = $state('');
-	let phase = $state<'boot' | 'ask' | 'talk' | 'offer' | 'out'>('boot');
+	let phase = $state<'boot' | 'philo' | 'ask' | 'talk' | 'out'>('boot');
+	/** варианты ответа текущего философского вопроса (до имени) */
+	let philo = $state<{ label: string; reply: string }[]>([]);
+	let pick: ((i: number) => void) | null = null;
 	let name = $state('');
 	let input = $state<HTMLInputElement>();
 	let screen = $state<HTMLDivElement>();
@@ -60,6 +63,20 @@
 				await meet();
 				return;
 			}
+			// философский разговор до имени (D-036): вопрос → варианты → короткая реплика
+			for (const q of intro.philo) {
+				if (!alive) return;
+				await type(q.t);
+				philo = q.choices;
+				phase = 'philo';
+				await scroll();
+				const i = await new Promise<number>((r) => (pick = r));
+				phase = 'talk';
+				philo = [];
+				rows.push({ kind: 'u', t: '> ' + q.choices[i].label });
+				logLine('u', q.choices[i].label);
+				await type(q.choices[i].reply);
+			}
 			for (const l of intro.ask) if (alive) await type(l);
 			phase = 'ask';
 			await tick();
@@ -87,27 +104,21 @@
 		await meet();
 	}
 
-	/** знакомство после имени и предложение теста */
+	/** знакомство после имени → пустой стол с файлом «начало» (тест на айтишника — позже, D-036) */
 	async function meet() {
 		phase = 'talk';
 		for (const l of intro.after) if (alive) await type(l);
 		if (!alive) return;
-		await type(intro.offer);
-		phase = 'offer';
-		await scroll();
-	}
-
-	async function pickQuiz(yes: boolean) {
-		if (phase !== 'offer') return;
-		rows.push({ kind: 'u', t: '> ' + (yes ? intro.yes : intro.no) });
-		logLine('u', yes ? intro.yes : intro.no);
-		phase = 'talk';
-		await type(yes ? intro.yesReply : intro.noReply);
+		await type(intro.start);
 		phase = 'out';
 		finishIntro();
 		await wait(900);
 		jv.boot = false;
-		if (yes) jv.quiz = true;
+	}
+	function choose(i: number) {
+		const f = pick;
+		pick = null;
+		f?.(i);
 	}
 </script>
 
@@ -129,10 +140,9 @@
 				<input bind:this={input} bind:value={name} maxlength="24" autocomplete="off" spellcheck="false" aria-label={intro.placeholder} placeholder={intro.placeholder} data-testid="jarvito-name" />
 				<button type="submit" class="btn">{intro.enter}</button>
 			</form>
-		{:else if phase === 'offer'}
+		{:else if phase === 'philo'}
 			<div class="offer">
-				<button class="btn" data-testid="jarvito-quiz-yes" onclick={() => pickQuiz(true)}>&gt; {intro.yes}</button>
-				<button class="btn" data-testid="jarvito-quiz-no" onclick={() => pickQuiz(false)}>&gt; {intro.no}</button>
+				{#each philo as c, i (c.label)}<button class="btn" data-testid="jarvito-philo" onclick={() => choose(i)}>&gt; [{i + 1}] {c.label}</button>{/each}
 			</div>
 		{:else if phase === 'boot' && !typing}
 			<div class="row"><span class="cur" aria-hidden="true"></span></div>

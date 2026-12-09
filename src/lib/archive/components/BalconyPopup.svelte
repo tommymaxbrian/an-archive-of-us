@@ -6,7 +6,9 @@
 <script lang="ts">
 	import { balconyIcon } from '../data.ts';
 
-	let { onclose }: { onclose: () => void } = $props();
+	// onall — она пролистала все кадры балкона (сюжет: после балкона — ностальгия и сбой, D-036)
+	let { onclose, onall }: { onclose: () => void; onall?: () => void } = $props();
+	const seen = new Set<string>();
 
 	let frame = $state<HTMLIFrameElement>();
 	let leaving = $state(false);
@@ -22,7 +24,14 @@
 		if (!f) return;
 		const onLoad = () => f.contentWindow?.focus(); // клавиши сразу листают кадры
 		const onMsg = (e: MessageEvent) => {
-			if (e.source === f.contentWindow && e.data === 'balcony:close') close();
+			if (e.source !== f.contentWindow || typeof e.data !== 'string') return;
+			if (e.data === 'balcony:close') close();
+			// кадр балкона: 'balcony:frame:<i>/<N>'
+			const m = /^balcony:frame:(\d+)\/(\d+)$/.exec(e.data);
+			if (m) {
+				seen.add(m[1]);
+				if (seen.size >= +m[2]) onall?.();
+			}
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') close();

@@ -1,6 +1,128 @@
 {
-	"$comment": "Папки с фото и видео. Порядок здесь = порядок на рабочем столе. hint — подсказка, где папка открывается. photos — ключи из media.json; первая карточка папки всегда VIDEO.",
+	"$comment": "Папки с фото и видео. Порядок здесь = порядок на рабочем столе. Папка появляется, когда её открыло событие (content/archive/game.json → folders). photos — ключи из media.json; ПОКА ЗАГЛУШКИ макета — настоящие фото и видео автор добавит позже. legacy — папки старого макета (тропинки), в новом сценарии не показываются.",
 	"folders": {
+		"yacht": {
+			"name": "01_YACHT",
+			"title": "the yacht",
+			"place": "[YACHT]",
+			"hint": "начало",
+			"photos": [
+				"sunset",
+				"seaperson",
+				"beach",
+				"sneakers"
+			]
+		},
+		"exhibition": {
+			"name": "02_EXHIBITION",
+			"title": "the exhibition",
+			"place": "[EXHIBITION]",
+			"hint": "начало",
+			"photos": [
+				"chime",
+				"street",
+				"blur"
+			]
+		},
+		"birthday": {
+			"name": "03_BIRTHDAY",
+			"title": "the birthday",
+			"place": "[BIRTHDAY]",
+			"hint": "начало",
+			"photos": [
+				"trees",
+				"bed",
+				"rain"
+			]
+		},
+		"graffiti": {
+			"name": "04_GRAFFITI",
+			"title": "graffiti",
+			"place": "[WALL]",
+			"hint": "начало",
+			"photos": [
+				"wires",
+				"street",
+				"train"
+			]
+		},
+		"indiana": {
+			"name": "05_INDIANA",
+			"title": "indiana",
+			"place": "INDIANA",
+			"hint": "map → indiana",
+			"photos": [
+				"blur",
+				"sneakers",
+				"street"
+			]
+		},
+		"marina": {
+			"name": "06_MARINA",
+			"title": "marina",
+			"place": "MARINA",
+			"hint": "map → marina",
+			"photos": [
+				"beach",
+				"sunset",
+				"seaperson"
+			]
+		},
+		"fatalist": {
+			"name": "07_FATALIST",
+			"title": "fatalist",
+			"place": "FATALIST",
+			"hint": "map → fatalist",
+			"photos": [
+				"blur",
+				"chime",
+				"street"
+			]
+		},
+		"stpatrick": {
+			"name": "08_ST_PATRICK",
+			"title": "st. patrick",
+			"place": "ST. PATRICK",
+			"hint": "map → st. patrick",
+			"photos": [
+				"street",
+				"blur",
+				"rain"
+			]
+		},
+		"volga": {
+			"name": "09_VOLGA",
+			"title": "volga",
+			"place": "VOLGA",
+			"hint": "map → volga",
+			"photos": [
+				"rain",
+				"street"
+			]
+		},
+		"lesbishche": {
+			"name": "10_ЛЕСБИЩЕ",
+			"title": "лесбище",
+			"place": "[ROADS]",
+			"hint": "car trips × 3",
+			"photos": [
+				"wires",
+				"train",
+				"street",
+				"trees"
+			]
+		},
+		"gangbang": {
+			"name": "11_GANG_BANG",
+			"title": "gang bang",
+			"place": "[ROOM]",
+			"hint": "room → tv: all episodes",
+			"photos": [
+				"bed",
+				"sneakers",
+				"blur"
+			]
+		},
 		"port": {
 			"name": "00_PORT",
 			"title": "the port",
@@ -11,7 +133,8 @@
 				"seaperson",
 				"beach",
 				"sneakers"
-			]
+			],
+			"legacy": true
 		},
 		"ride": {
 			"name": "01_PASSENGER_SEAT",
@@ -22,7 +145,8 @@
 				"wires",
 				"train",
 				"street"
-			]
+			],
+			"legacy": true
 		},
 		"nights": {
 			"name": "02_VALENCIA_NIGHTS",
@@ -33,7 +157,8 @@
 				"blur",
 				"street",
 				"chime"
-			]
+			],
+			"legacy": true
 		},
 		"beach": {
 			"name": "03_JULY_BEACH",
@@ -45,7 +170,8 @@
 				"sunset",
 				"seaperson",
 				"sneakers"
-			]
+			],
+			"legacy": true
 		},
 		"quiet": {
 			"name": "04_QUIET_PLACES",
@@ -56,7 +182,8 @@
 				"chime",
 				"rain",
 				"trees"
-			]
+			],
+			"legacy": true
 		},
 		"bday": {
 			"name": "05_BIRTHDAY",
@@ -66,7 +193,8 @@
 			"photos": [
 				"trees",
 				"bed"
-			]
+			],
+			"legacy": true
 		},
 		"club": {
 			"name": "06_THE_CLUB",
@@ -77,7 +205,8 @@
 				"blur",
 				"sneakers",
 				"street"
-			]
+			],
+			"legacy": true
 		}
 	}
 }

@@ -1,6 +1,11 @@
 {
 	"$comment": "Иконки рабочего стола. img — ключ картинки, glyph — имя контура из glyphs.json, tag — метка в углу.",
 	"icons": {
+		"start": {
+			"label": "начало",
+			"glyph": "doc",
+			"tag": "FILE"
+		},
 		"archive": {
 			"label": "ARCHIVE.exe",
 			"glyph": "folder"
@@ -44,8 +49,9 @@
 			"tag": "▶ TAPE"
 		},
 		"ring": {
-			"label": "final.tape",
-			"glyph": "ring"
+			"label": "подарок",
+			"glyph": "ring",
+			"tag": "FILE"
 		}
 	},
 	"extra": {

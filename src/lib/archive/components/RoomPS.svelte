@@ -7,7 +7,7 @@
 <script lang="ts">
 	import room from '#content/archive/room.json';
 	import Engine from './Engine.svelte';
-	import { ui } from '../state.svelte.ts';
+	import { grant, ui } from '../state.svelte.ts';
 	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
 	import MindMaze from '#lib/games/mind-maze/MindMaze.svelte';
 
@@ -27,6 +27,12 @@
 	let game = $state<Id | null>(null);
 	const cur = $derived(list.find((g) => g.id === game));
 	const back = () => (game ? (game = null) : (ui.roomApp = ''));
+	// победы в мини-играх приставки (движки шлют событие archive:game с именем события архива)
+	$effect(() => {
+		const on = (e: Event) => grant((e as CustomEvent<string>).detail);
+		document.addEventListener('archive:game', on);
+		return () => document.removeEventListener('archive:game', on);
+	});
 </script>
 
 <div class="room-app" role="dialog" aria-modal="true" aria-label={room.ps.title} data-testid="room-ps">
