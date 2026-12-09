@@ -10,11 +10,14 @@ import { untrack } from 'svelte';
 import returnsJson from '#content/jarvito/returns.json';
 import explainJson from '#content/jarvito/explain.json';
 import { isTapeArt, ui } from '#lib/archive/state.svelte.ts';
-import { markSaid, mem, wasSaid } from './memory.svelte.ts';
+import { fits, markSaid, mem, wasSaid } from './memory.svelte.ts';
+import type { Stage } from './data.ts';
 import { enqueue } from './say.svelte.ts';
 
 interface Q {
 	t: string;
+	min?: Stage;
+	max?: Stage;
 	choices?: { label: string; reply?: string; go?: 'map' | 'folders' }[];
 }
 const RETURNS = returnsJson as unknown as Record<string, Q[]>;
@@ -30,9 +33,12 @@ export function explain(key: string) {
 /** Вопрос при возвращении: сначала то, что ещё не спрашивал, потом по кругу */
 function onReturn(from: string) {
 	if (mem.quiet || !mem.intro) return;
-	const list = RETURNS[from] ?? RETURNS.other;
-	const fresh = list.map((q, i) => ({ q, k: `ret:${from in RETURNS ? from : 'other'}:${i}` })).filter((x) => !wasSaid(x.k));
-	const pool = fresh.length ? fresh : list.map((q) => ({ q, k: '' }));
+	// только вопросы своего этапа знакомства: скептик в начале, потеплевший потом
+	const key = from in RETURNS ? from : 'other';
+	const all = RETURNS[key].map((q, i) => ({ q, k: `ret:${key}:${i}` })).filter((x) => fits(x.q, () => true));
+	if (!all.length) return;
+	const fresh = all.filter((x) => !wasSaid(x.k));
+	const pool = fresh.length ? fresh : all.map((x) => ({ q: x.q, k: '' }));
 	const { q, k } = pool[Math.floor(Math.random() * pool.length)];
 	if (k) markSaid(k);
 	enqueue(q.t, 2, { big: true, keep: true, choices: q.choices?.map((c) => ({ label: c.label, reply: c.reply, run: c.go ? () => go(c.go!) : undefined })) ?? [{ label: 'ага' }] });

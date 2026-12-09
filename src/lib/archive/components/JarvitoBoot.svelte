@@ -63,6 +63,8 @@
 				await meet();
 				return;
 			}
+			// первые слова — как в прежней версии, потом философский разговор до имени (D-036)
+			for (const l of intro.greet) if (alive) await type(l);
 			// философский разговор до имени (D-036): вопрос → варианты → короткая реплика
 			for (const q of intro.philo) {
 				if (!alive) return;

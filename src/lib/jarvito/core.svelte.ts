@@ -42,7 +42,7 @@ function say(list: Line[] | undefined, prio: number, vars?: Record<string, strin
 /* ---------- знакомство растёт от событий ---------- */
 function bond(n: number) {
 	mem.bond += n;
-	const s = stageIndex({ arts: ui.arts.length, achs: ui.achs.length, deep: ui.clubDone || ui.achs.includes('trickster') || ui.used.length >= 4 });
+	const s = stageIndex({ arts: ui.arts.length, achs: ui.achs.length, deep: ui.achs.includes('trickster') || ui.flags.length >= 25 });
 	setStage(s);
 	// на каждый новый этап — важная фраза (только по одному этапу за раз, без перескоков)
 	while (mem.stageShown < s) {
@@ -248,7 +248,7 @@ export function startJarvito(): () => void {
 	idleSaid = false;
 	restOffered = false;
 	jv.boot = !mem.intro;
-	setStage(stageIndex({ arts: ui.arts.length, achs: ui.achs.length, deep: ui.clubDone || ui.achs.includes('trickster') || ui.used.length >= 4 }));
+	setStage(stageIndex({ arts: ui.arts.length, achs: ui.achs.length, deep: ui.achs.includes('trickster') || ui.flags.length >= 25 }));
 
 	// вернулась после перерыва
 	const away = mem.lastSeen ? (started - mem.lastSeen) / 3_600_000 : 0;
