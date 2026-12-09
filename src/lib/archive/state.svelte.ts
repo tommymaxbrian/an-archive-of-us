@@ -27,7 +27,7 @@ import {
 	type ThemeId
 } from './data.ts';
 
-export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room' | 'ring' | 'start' | 'cut' | 'glitch' | 'prank';
+export type Mode = 'boot' | 'desk' | 'story' | 'map' | 'club' | 'console' | 'final' | 'room' | 'ring' | 'start' | 'cut' | 'glitch' | 'prank' | 'trip';
 export type GameId = 'heist' | 'neon' | 'fight';
 
 interface PendingChoice {
@@ -95,7 +95,9 @@ function fresh() {
 		/** открытая видеонарезка (content/archive/game.json → cuts) и откуда её открыли */
 		cut: null as { id: string; from: 'desk' | 'map' } | null,
 		/** серии телевизора в комнате, которые уже посмотрела (все → папка gang bang) */
-		tvSeen: [] as string[]
+		tvSeen: [] as string[],
+		/** поездка с Алиной: маршрут (game.json → drives) */
+		trip: null as string | null
 	};
 }
 
@@ -295,8 +297,14 @@ export function endCut() {
 	const def = cuts[c.id];
 	Object.assign(ui, { mode: 'desk', cut: null });
 	if (def?.next?.startsWith('story:')) play(def.next.slice(6));
-	// событие нарезки места — cut:<место>
+	// событие нарезки места — cut:<место>; у поездок — cut:car_<маршрут>
 	grant('cut:' + c.id);
+	// поездки с Алиной: после всех трёх — общие награды (папка «лесбище», трусы, кассета retro)
+	if (c.id.startsWith('car_') && drives.every((d) => hasFlag('cut:car_' + d.id))) grant('drive:all');
+}
+/** Поездка с Алиной: 3D-дорога (CarTrip) → видео поездки → рабочий стол */
+export function openTrip(id: string) {
+	Object.assign(ui, { mode: 'trip', trip: id, win: null });
 }
 /** Закрыть нарезку, не досмотрев: награды нет */
 export function leaveCut() {

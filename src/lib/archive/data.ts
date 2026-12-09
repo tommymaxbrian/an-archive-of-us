@@ -195,7 +195,7 @@ export interface Cut {
 export const gameStart = gameJson.start as { title: string; episodes: StartEpisode[]; graffiti: { text: string; sub: string; need: number } };
 export const gamePlaces = gameJson.places as Record<string, PlaceGame>;
 export const cuts = gameJson.cuts as Record<string, Cut>;
-export const drives = gameJson.drives as { id: string; title: string }[];
+export const drives = gameJson.drives as { id: string; title: string; dest: string; radio: string; lines: string[] }[];
 /** событие → какие папки оно открывает */
 export const gameFolders = gameJson.folders as Record<string, string[]>;
 /** что нужно пройти до файла «подарок» */

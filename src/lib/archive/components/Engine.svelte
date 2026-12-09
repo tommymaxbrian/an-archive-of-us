@@ -5,7 +5,7 @@
 <script lang="ts" module>
 	import { createHandle, kill, type EngineHandle } from '../engines/helpers.ts';
 
-	export type EngineKind = 'pano' | 'drive' | 'club' | 'console3d' | 'heist' | 'neon' | 'match3' | 'bugs' | 'kombat' | 'dianoche' | 'mindmaze';
+	export type EngineKind = 'pano' | 'drive' | 'club' | 'console3d' | 'heist' | 'neon' | 'match3' | 'bugs' | 'kombat' | 'dianoche' | 'mindmaze' | 'road';
 
 	const loaders: Record<EngineKind, () => Promise<{ run: (el: HTMLCanvasElement, h: EngineHandle) => void }>> = {
 		pano: () => import('../engines/pano.ts'),
@@ -18,7 +18,8 @@
 		bugs: () => import('../engines/bugs.ts'),
 		kombat: () => import('../engines/kombat.ts'),
 		dianoche: () => import('../engines/dianoche/index.ts'),
-		mindmaze: () => import('../engines/mindmaze/index.ts')
+		mindmaze: () => import('../engines/mindmaze/index.ts'),
+		road: () => import('../engines/road.ts')
 	};
 </script>
 
@@ -27,8 +28,9 @@
 		kind,
 		label,
 		style = '',
-		onhandle
-	}: { kind: EngineKind; label: string; style?: string; onhandle?: (h: EngineHandle) => void } = $props();
+		onhandle,
+		route = ''
+	}: { kind: EngineKind; label: string; style?: string; onhandle?: (h: EngineHandle) => void; route?: string } = $props();
 
 	let canvas: HTMLCanvasElement;
 
@@ -44,4 +46,5 @@
 	});
 </script>
 
-<canvas bind:this={canvas} aria-label={label} data-scene={kind} {style}></canvas>
+<!-- data-route — параметр сцены (маршрут поездки road), движок читает его при запуске -->
+<canvas bind:this={canvas} aria-label={label} data-scene={kind} data-route={route || undefined} {style}></canvas>

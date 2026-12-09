@@ -11,6 +11,8 @@ export interface EngineHandle {
 	raf?: number;
 	onKey?: (code: string) => void;
 	reset?: () => void;
+	/** управление с экрана (кнопки на телефоне, автопилот): gas, brk, l, r, auto — читает движок */
+	ctl?: Record<string, boolean>;
 }
 
 export function createHandle(): EngineHandle {

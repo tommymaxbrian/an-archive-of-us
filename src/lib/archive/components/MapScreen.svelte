@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { drives, gamePlaces, gtaMap, mapAspect, places as allPlaces, texts } from '../data.ts';
-	import { grant, hasFlag, openCut, play as playStory, setFlag, toArchive, ui } from '../state.svelte.ts';
+	import { grant, hasFlag, openCut, openTrip, setFlag, toArchive, ui } from '../state.svelte.ts';
 	import { placeDone, placeVisible } from '../story.svelte.ts';
 	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
 	import { game as dn } from '#lib/games/dia-noche/logic.svelte.ts';
@@ -298,7 +298,7 @@
 			<button class="gbtn" data-testid="car-trips" aria-expanded={drivesOpen} onclick={() => (drivesOpen = !drivesOpen)}>🚗 ПОЕЗДКА НА МАШИНЕ</button>
 			{#if drivesOpen}
 				<div class="picker">
-					{#each drives as d (d.id)}<button class="gbtn" data-drive={d.id} onclick={() => playStory('car_' + d.id)}>{d.title}{hasFlag('story:car_' + d.id) ? ' ✓' : ''}</button>{/each}
+					{#each drives as d (d.id)}<button class="gbtn" data-drive={d.id} onclick={() => openTrip(d.id)}>{d.title}{hasFlag('cut:car_' + d.id) ? ' ✓' : ''}</button>{/each}
 				</div>
 			{/if}
 		</div>

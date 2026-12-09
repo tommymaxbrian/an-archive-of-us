@@ -12,6 +12,7 @@
 	import CutPlayer from './CutPlayer.svelte';
 	import Glitch from './Glitch.svelte';
 	import Prank from './Prank.svelte';
+	import CarTrip from './CarTrip.svelte';
 	import SideJarvito from './SideJarvito.svelte';
 	import mapTalk from '#content/jarvito/map.json';
 	import explainTalk from '#content/jarvito/explain.json';
@@ -122,6 +123,7 @@
 	{#if ui.mode === 'start'}<StartFile />{/if}
 	{#if ui.mode === 'cut' && ui.cut}{#key ui.cut.id}<CutPlayer id={ui.cut.id} />{/key}{/if}
 	{#if ui.mode === 'glitch'}<Glitch />{/if}
+	{#if ui.mode === 'trip' && ui.trip}{#key ui.trip}<CarTrip id={ui.trip} />{/key}{/if}
 	{#if ui.mode === 'prank'}<Prank />{/if}
 	{#if ui.mode === 'story' && ui.st}<Story st={ui.st} />{/if}
 	{#if ui.mode === 'club'}<Club />{/if}
