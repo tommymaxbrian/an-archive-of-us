@@ -270,10 +270,10 @@
 		display: flex;
 		gap: 8px;
 		flex-wrap: wrap;
-		max-width: 60vw;
+		max-width: 52vw;
 	}
 	.g {
-		min-height: 40px;
+		min-height: 44px;
 		padding: 0 12px;
 		background: rgb(0 0 0 / 0.6);
 		border: 2px solid #fff;
@@ -332,6 +332,26 @@
 		.mini {
 			width: 110px;
 			height: 110px;
+		}
+		.top {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 6px;
+		}
+		.g {
+			min-height: 44px;
+			font-size: 11px;
+			padding: 0 8px;
+		}
+		.hud {
+			top: 10px;
+			right: 10px;
+		}
+		.left {
+			font-size: 13px;
+		}
+		.radio-name {
+			top: 150px;
 		}
 	}
 	.done {

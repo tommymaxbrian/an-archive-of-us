@@ -36,6 +36,8 @@ test.describe('Заставка и первая история', () => {
 	});
 
 	test('файл «начало»: 4 эпизода, граффити баллончиком → первые папки и портрет на полке', async ({ page }) => {
+		// знакомство + 4 эпизода + граффити мышкой — дольше стандартных 30 с
+		test.setTimeout(120_000);
 		await passIntro(page);
 		// сначала на столе только «начало»: ни папок, ни радио, ни карты
 		await expect(page.locator('[data-folder]')).toHaveCount(0);
@@ -44,6 +46,8 @@ test.describe('Заставка и первая история', () => {
 		const sf = page.getByTestId('start-file');
 		for (const ep of ['yacht', 'exhibition', 'birthday']) {
 			await expect(sf).toHaveAttribute('data-ep', ep);
+			// выставка la ruta — видеоряд вместо фото
+			if (ep === 'exhibition') await expect(page.getByTestId('start-video')).toHaveAttribute('src', /la-ruta.mp4/);
 			await page.getByTestId('start-next').click({ timeout: 10_000 });
 		}
 		await expect(sf).toHaveAttribute('data-ep', 'graffiti');
@@ -102,10 +106,33 @@ test.describe('Заставка и первая история', () => {
 		await page.getByTestId('place-go').click();
 		await expect(page.getByTestId('cut')).toBeVisible();
 		await expect(page.getByTestId('cut-done')).toBeDisabled();
-		await expect(page.getByTestId('cut-done')).toBeEnabled({ timeout: 15_000 });
+		// у фаталиста настоящий видеоряд (static/media/videos/cuts): досматривать полторы минуты в тесте не будем — «конец» видео событием
+		const vid = page.getByTestId('cut').locator('video');
+		await expect(vid).toHaveAttribute('src', /fatalist.mp4/);
+		await vid.dispatchEvent('ended');
+		await expect(page.getByTestId('cut-done')).toBeEnabled();
 		await page.getByTestId('cut-done').click();
 		await expect(page.locator('[data-folder="fatalist"]')).toBeVisible();
 		await expect(page.locator('[data-art="flag"]')).toBeAttached();
+	});
+
+	test('поездка с алиной: 3D-дорога по маршруту, приборы, автопилот, назад на карту', async ({ page }) => {
+		await seedMid(page, { flags: [...MID.flags, 'alina'] });
+		await page.goto('./');
+		await page.getByTestId('enter').click();
+		await page.locator('[data-icon="map"]').click();
+		await page.getByTestId('car-trips').click();
+		await page.locator('[data-drive="hiking"]').click();
+		const trip = page.getByTestId('car-trip');
+		await expect(trip).toHaveAttribute('data-route', 'hiking');
+		await expect(trip.locator('canvas[data-scene="road"]')).toBeVisible();
+		// движок прислал приборы: сколько осталось до цели
+		await expect(trip.locator('.left')).toContainText(/SENDERO · [0-9]/, { timeout: 30_000 });
+		await trip.getByTestId('trip-auto').click();
+		await expect(trip.getByTestId('trip-auto')).toHaveAttribute('aria-pressed', 'true');
+		await trip.getByRole('button', { name: '← КАРТА' }).click();
+		await expect(trip).toHaveCount(0);
+		await expect(page.locator('canvas[data-scene="road"]')).toHaveCount(0);
 	});
 
 	test('ярлык BALCONY.cam: камера всплывает окошком поверх архива, ✕ и Esc закрывают', async ({ page }) => {

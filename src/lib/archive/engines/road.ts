@@ -713,7 +713,9 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			if (w.front) w.piv.rotation.y = st * 0.4;
 		});
 		// камера: сзади-сверху, чуть отстаёт на поворотах; на скорости — шире угол
-		const want = new T.Vector3(x - fx * 9.5, y + 3.6, z - fz * 9.5);
+		// в портрете (телефон) камера дальше и выше — машина не закрывает дорогу
+		const far = cam.aspect < 1 ? 1.7 : 1;
+		const want = new T.Vector3(x - fx * 9.5 * far, y + 3.6 * far, z - fz * 9.5 * far);
 		cam.position.lerp(want, 1 - Math.exp(-dt * 3.5));
 		cam.position.y = Math.max(cam.position.y, hf(cam.position.x, cam.position.z) + 1.5);
 		cam.fov = 58 + Math.min(14, Math.abs(v) * 0.35);
