@@ -1,5 +1,7 @@
 <!--
-	jarvito — сообщение под радио (стоит на месте прежней шкалы DISCOVERED).
+	jarvito — ФОНОВЫЙ ЧАТ (режим A) справа внизу, под радио. Важное (big) открывается окном по центру — JarvitoDialog;
+	здесь от него остаётся свёрнутая строчка.
+	Сообщение под радио (стоит на месте прежней шкалы DISCOVERED).
 	Новое сообщение раскрывается само; обычное через несколько секунд сворачивается в строчку,
 	с вариантами ответа — ждёт выбора. ≡ — история сообщений. Логика — #lib/jarvito/say.svelte.ts.
 	На телефоне, если радио не видно на экране, раскрытое сообщение всплывает внизу экрана.
@@ -14,7 +16,7 @@
 	const cur = $derived(jv.cur);
 	const showChoices = $derived(!!cur?.choices && !jv.answered && jv.open);
 	// на телефоне: раскрытое сообщение, а радио за пределами экрана → плашка внизу
-	const float = $derived(jv.open && !seen && !mem.quiet); // «потише» — без всплывашек поверх экрана
+	const float = $derived(jv.open && !jv.cur?.big && !seen && !mem.quiet); // «потише» — без всплывашек поверх экрана
 
 	onMount(() => {
 		if (typeof IntersectionObserver === 'undefined' || !el) return;
@@ -35,7 +37,7 @@
 	</div>
 	{#if cur}
 		<div class="msg" class:float aria-live="polite" role="status">
-			{#if jv.open}
+			{#if jv.open && !cur.big}
 				<p class="text" data-testid="jarvito-text">{cur.text}</p>
 				{#if showChoices}
 					<div class="ch">

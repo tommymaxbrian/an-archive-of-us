@@ -6,9 +6,9 @@
  */
 import { untrack } from 'svelte';
 import { artifactTapes, artifacts, icons, roomIcon, stories } from '#lib/archive/data.ts';
-import { archiveHooks, isTapeArt, openIcon, reopenPending, ui } from '#lib/archive/state.svelte.ts';
+import { answer, archiveHooks, isTapeArt, openIcon, reopenPending, ui } from '#lib/archive/state.svelte.ts';
 import { deck } from '#lib/archive/tapes.svelte.ts';
-import { STAGES, reactions, restReply, suggests, topics, type Line } from './data.ts';
+import { STAGES, intro, reactions, restReply, suggests, topics, type Line } from './data.ts';
 import { fits, loadMemory, markSaid, mem, pick, saveMemory, setStage, stage, stageIndex, wasSaid } from './memory.svelte.ts';
 import { clock, enqueue, hasQueued, jv, pump, resetQueue, type MsgChoice } from './say.svelte.ts';
 
@@ -132,7 +132,6 @@ const SUGGEST: Record<string, () => Offer | null> = {
 		const id = ui.arts.find((a) => !isTapeArt(a) && !ui.read.includes(a) && artifacts[a]);
 		return id ? { what: artifacts[id].toLowerCase(), run: () => (ui.art = id) } : null;
 	},
-	pending: () => (ui.pending && !ui.pop ? { run: reopenPending } : null),
 	storyUnseen: () => {
 		const icon = ['tape_quiet', 'tape_ride', 'tape_bday'].find((i) => ui.unlocked.includes(i) && !mem.visits['story:' + i.slice(5)]);
 		return icon ? { what: (icons[icon]?.label ?? icon).toLowerCase(), run: () => openIcon(icon) } : null;
@@ -210,6 +209,11 @@ function tick() {
 	}
 	// инициатива: не чаще раза в 4 минуты, не раньше 90 с после начала, когда давно молчал и очередь пуста
 	if (mem.quiet || hasQueued(5) || jv.open) return;
+	// один раз объяснить два режима: фоновый чат и важный диалог по центру
+	if (!wasSaid('modes') && now - started > 40_000) {
+		enqueue(intro.modes, 1, { once: 'modes', big: true });
+		return;
+	}
 	if (now - started < 90_000 || now - lastInit < 4 * 60_000 || now - Math.max(clock.shownAt, clock.closedAt) < 150_000) return;
 	if (now - lastAct > 3 * 60_000) return; // её нет за компьютером — не болтаем в пустоту
 	lastInit = now;
@@ -259,6 +263,12 @@ export function startJarvito(): () => void {
 	// grant() часто вызывают изнутри $effect экранов (карта): без untrack память jarvito стала бы
 	// зависимостью этого эффекта, и запись в неё зациклила бы его
 	archiveHooks.event = (e) => untrack(() => onEvent(e));
+	// всё, что архив хочет сказать (бывшие «мысли» сверху), говорит jarvito. Старый вопрос «куда дальше» (тропинки)
+	// пока остаётся в фоновом чате с кнопками — на этапе B его заменит новый вход; сюжетные выборы пойдут важным диалогом
+	archiveHooks.say = (text, choices) =>
+		untrack(() => enqueue(text.toLowerCase(), choices ? 1 : 3, { choices: choices?.map((c) => ({ label: c.label, run: () => answer(c) })), keep: !!choices, big: false }));
+	// вопрос остался без ответа до перезагрузки — задать снова
+	if (mem.intro) reopenPending();
 	const stopFx = $effect.root(() => {
 		$effect(() => {
 			const a = [...ui.arts];
@@ -315,6 +325,7 @@ export function startJarvito(): () => void {
 
 	return () => {
 		archiveHooks.event = () => {};
+		archiveHooks.say = () => {};
 		stopFx();
 		clearInterval(t);
 		clearInterval(save);

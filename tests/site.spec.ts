@@ -19,11 +19,11 @@ async function passIntro(page: Page) {
 	await page.getByTestId('back').click();
 }
 
-/** Ответить на вопрос «куда дальше» вариантом, содержащим текст */
+/** Ответить на вопрос «куда дальше» вариантом, содержащим текст (вопрос задаёт jarvito в своём чате под радио) */
 async function choosePath(page: Page, label: RegExp) {
-	const popup = page.getByTestId('popup');
-	await expect(popup.getByRole('button', { name: label })).toBeVisible({ timeout: 5000 });
-	await popup.getByRole('button', { name: label }).click();
+	const dlg = page.getByTestId('jarvito');
+	await expect(dlg.getByRole('button', { name: label })).toBeVisible({ timeout: 25_000 }); // сначала реплики jarvito, потом вопрос
+	await dlg.getByRole('button', { name: label }).click();
 }
 
 test.describe('Заставка и первая история', () => {
@@ -38,11 +38,17 @@ test.describe('Заставка и первая история', () => {
 		await passIntro(page);
 		await expect(page.locator('[data-art]')).toHaveCount(0);
 		await expect(page.locator('[data-folder="port"]')).toContainText('00_PORT');
-		await expect(page.getByTestId('popup')).toContainText('Where do we go first?');
-		// закрыли вопрос — он остаётся наверху
-		await page.getByRole('button', { name: 'close message' }).click();
-		await page.getByTestId('unread').click();
-		await expect(page.getByTestId('popup')).toContainText('Where do we go first?');
+		// сообщения сверху больше нет: вопрос задаёт jarvito (одна система сообщений) и ждёт ответа
+		await expect(page.getByTestId('jarvito-text')).toContainText('where do we go first?', { timeout: 25_000 });
+		await expect(page.getByTestId('popup')).toHaveCount(0);
+		// после перезагрузки вопрос без ответа задаётся снова
+		await page.reload();
+		await page.getByTestId('enter').click(); // заставка снова ведёт в кассету порта
+		for (let i = 0; i < 3; i++) await page.getByTestId('next').click();
+		await page.getByTestId('back').click();
+		await expect(page.getByTestId('jarvito-text')).toContainText('where do we go first?', { timeout: 25_000 });
+		await choosePath(page, /SLOW DOWN/i);
+		await expect(page.locator('[data-icon="tape_quiet"]')).toBeVisible();
 	});
 
 	test('тропинка GO OUT открывает карту и клуб', async ({ page }) => {
@@ -114,7 +120,6 @@ test.describe('Экраны', () => {
 
 	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
 		await passIntro(page);
-		await page.getByRole('button', { name: 'close message' }).click();
 		await page.locator('[data-folder="port"]').click();
 		const win = page.getByRole('dialog', { name: 'ARCHIVE.exe' });
 		await expect(win).toContainText('THE PORT');
@@ -362,8 +367,7 @@ test.describe('Радио', () => {
 		await vol.fill('35');
 		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aaou:settings') ?? '{}').musicVolume)).toBe(0.35);
 
-		// смена экрана не прерывает музыку (вопрос «куда дальше» закрываем — на телефоне он перекрывает иконки)
-		await page.getByRole('button', { name: 'close message' }).click();
+		// смена экрана не прерывает музыку
 		await page.locator('[data-icon="tape_port"]').click();
 		await expect(page.getByText('PORT INTRO').first()).toBeVisible();
 		await expect(strip).toContainText('ON AIR');
@@ -437,6 +441,28 @@ test.describe('jarvito', () => {
 		await page.getByTestId('enter').click();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 	}
+
+	test('важный диалог: один раз объясняет два режима — окно по центру, «дальше» закрывает', async ({ page }) => {
+		await page.clock.install();
+		await page.addInitScript(() => {
+			// jarvito знаком и не «потише»; тропинки уже пройдены — вопрос «куда дальше» не мешает
+			localStorage.setItem('aaou:jarvito:v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('aaou:jarvito:v1') ?? '{}'), name: 'тест', intro: true, quiet: false }));
+			if (!localStorage.getItem('aaou:archive:v1')) localStorage.setItem('aaou:archive:v1', JSON.stringify({ used: ['out', 'slow', 'ride', 'back'], asked: true }));
+		});
+		await page.goto('./');
+		await toDesk(page);
+		const dlg = page.getByTestId('jarvito-dialog');
+		await expect(dlg).toHaveCount(0);
+		await page.clock.runFor(60_000);
+		await expect(dlg).toContainText('обычно это не вирус');
+		await dlg.getByTestId('jarvito-dialog-ok').click();
+		await expect(dlg).toHaveCount(0);
+		// второй раз не повторяется
+		await page.reload();
+		await toDesk(page);
+		await page.clock.runFor(60_000);
+		await expect(dlg).toHaveCount(0);
+	});
 
 	test('знакомство в терминале: имя запоминается, терминал больше не появляется, всё строчными', async ({ page }) => {
 		await page.goto('./?jarvito-fresh');

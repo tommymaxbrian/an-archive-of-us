@@ -4,6 +4,8 @@
  * 3 — событие в архиве, 4 — предложение, 5 — просто разговор.
  * Сообщение показывается, только когда «свободно» (рабочий стол, без игры, видео, сцены) — иначе ждёт.
  * Несрочные (4–5) устаревают, если долго ждали. Обычное сообщение само сворачивается, с вариантами — ждёт ответа.
+ * Два режима: фоновый чат (справа внизу, сам сворачивается) и важный диалог (big: по центру, фон приглушён;
+ * по умолчанию — всё, где нужен ответ). Важный без вариантов закрывается кнопкой «дальше».
  */
 import { fmt, type Choice } from './data.ts';
 import { keyOf, logLine, markSaid, mem, saveMemory, wasSaid } from './memory.svelte.ts';
@@ -23,6 +25,8 @@ export interface Msg {
 	once?: string;
 	/** важное: не устаревает */
 	keep?: boolean;
+	/** важный диалог: окно по центру в стиле терминала (иначе — фоновый чат справа внизу) */
+	big?: boolean;
 	/** уже показывалось (вернулось в очередь) — в историю второй раз не пишем */
 	seen?: boolean;
 }
@@ -52,12 +56,12 @@ export const clock = { shownAt: 0, closedAt: 0 };
 
 const STALE = 3 * 60_000; // несрочное ждёт максимум 3 минуты
 
-export function enqueue(text: string | null, prio: number, opt: { choices?: MsgChoice[]; once?: string; keep?: boolean; vars?: Record<string, string | number> } = {}) {
+export function enqueue(text: string | null, prio: number, opt: { choices?: MsgChoice[]; once?: string; keep?: boolean; big?: boolean; vars?: Record<string, string | number> } = {}) {
 	if (!text) return;
 	if (opt.once && (wasSaid(opt.once) || queue.some((m) => m.once === opt.once))) return;
 	const t = fmt(text, { name: mem.name, ...opt.vars });
 	if (queue.some((m) => m.text === t)) return;
-	queue.push({ id: seq++, text: t, prio, choices: opt.choices, at: Date.now(), once: opt.once, keep: opt.keep || prio <= 2 });
+	queue.push({ id: seq++, text: t, prio, choices: opt.choices, at: Date.now(), once: opt.once, keep: opt.keep || prio <= 2, big: opt.big ?? !!opt.choices });
 	queue.sort((a, b) => a.prio - b.prio || a.at - b.at);
 	jv.waiting = queue.length;
 }
@@ -73,15 +77,18 @@ export function pump(free: boolean) {
 	if (!free || !queue.length) return;
 	// текущее с вариантами ждёт ответа; раскрытое — пока не свернётся; между сообщениями — пауза
 	const c = jv.cur;
+	let back: Msg | null = null;
 	if (c?.choices && !jv.answered) {
 		// важное (0–2) может вытеснить неотвеченный вопрос — тот вернётся в очередь и покажется потом
-		if (!(queue[0].prio <= 2 && c.prio >= 3)) return;
-		queue.push({ ...c, at: Date.now(), keep: true });
-	} else if (jv.open) return;
-	const gap = queue[0].prio === 0 ? 400 : 2500;
+		// (или фоновый вопрос из чата — он подождёт; важный диалог по центру не вытесняется)
+		if (!(queue[0].prio <= 2 && (c.prio >= 3 || !c.big))) return;
+		back = { ...c, at: Date.now(), keep: true }; // вернётся в очередь после того, кто его вытеснил
+	} else if (jv.open && !(queue[0].big && !c?.big)) return; // важный диалог не ждёт, пока свернётся фоновая реплика
+	const gap = queue[0].prio === 0 || (queue[0].big && jv.open) ? 400 : 2500;
 	if (now - clock.closedAt < gap) return;
 	queue.sort((a, b) => a.prio - b.prio || a.at - b.at);
 	show(queue.shift()!);
+	if (back) queue.push(back);
 	jv.waiting = queue.length;
 }
 
@@ -97,7 +104,7 @@ function show(m: Msg) {
 	markSaid(keyOf(m.text));
 	if (first) logLine('j', m.text);
 	saveMemory();
-	if (!m.choices) closeTimer = setTimeout(collapse, Math.min(16_000, Math.max(7000, m.text.length * 70)));
+	if (!m.choices && !m.big) closeTimer = setTimeout(collapse, Math.min(16_000, Math.max(7000, m.text.length * 70)));
 }
 
 /** Свернуть текущее (остаётся строчкой и в истории) */

@@ -51,7 +51,6 @@ function fresh() {
 		achs: [] as string[],
 		folders: [] as string[],
 		used: [] as string[],
-		pop: null as { id: number; text: string; choice: boolean } | null,
 		pending: null as Pending | null,
 		history: [] as { text: string; sys?: boolean }[],
 		win: null as 'archive' | 'thoughts' | null,
@@ -85,7 +84,9 @@ function fresh() {
 		/** кассеты (имя папки), которые уже вставляли в радио — у новых метка NEW */
 		heard: [] as string[],
 		/** артефакт, открытый на полке для просмотра */
-		art: null as string | null
+		art: null as string | null,
+		/** флаги сюжета (docs/NARRATIVE-MAP.md): что пройдено до конца — ролик досмотрен, игра выиграна, глава открыта */
+		flags: [] as string[]
 	};
 }
 
@@ -93,7 +94,7 @@ export const ui = $state(fresh());
 
 /* ---------- сохранение прогресса ---------- */
 const KEY = 'aaou:archive:v1';
-const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard'] as const;
+const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard', 'flags'] as const;
 
 export function loadProgress() {
 	if (!browser) return;
@@ -137,13 +138,13 @@ export function clearTimers() {
 }
 
 /* ---------- мысли, вопросы, системные сообщения ---------- */
+/** Сказать что-то в архиве. Говорит всегда jarvito (одна система сообщений): без вариантов — фоновый чат,
+ *  с вариантами — важный диалог по центру. Вопрос без ответа (pending) переживает перезагрузку. */
 export function think(text: string, ms = 0, choices?: PendingChoice[]) {
 	later(() => {
-		const id = Math.random();
 		ui.history.push({ text });
-		ui.pop = { id, text, choice: !!choices };
 		if (choices) ui.pending = { q: text, choices };
-		if (!choices) later(() => ui.pop?.id === id && (ui.pop = null), 9000);
+		archiveHooks.say(text, choices);
 	}, ms);
 }
 function sys(text: string) {
@@ -156,7 +157,16 @@ const add = (list: string[], v: string) => !list.includes(v) && list.push(v);
 
 /* ---------- слушатели событий архива ---------- */
 /** Сюда подписывается jarvito (#lib/jarvito/core.svelte.ts): он только слушает и ничего в архиве не меняет */
-export const archiveHooks: { event: (e: string) => void } = { event: () => {} };
+export const archiveHooks: { event: (e: string) => void; say: (text: string, choices?: PendingChoice[]) => void } = { event: () => {}, say: () => {} };
+
+/* ---------- флаги сюжета ---------- */
+export const hasFlag = (f: string) => ui.flags.includes(f);
+/** Отметить шаг сюжета пройденным (один раз); jarvito слышит событие flag:<имя> */
+export function setFlag(f: string) {
+	if (hasFlag(f)) return;
+	ui.flags.push(f);
+	archiveHooks.event('flag:' + f);
+}
 
 /* ---------- артефакты за события (content/archive/artifacts.json → triggers) ---------- */
 /** Событие случилось (place:<id>, room:<метка>, story:<id>, drive:<куда>) — выдать его артефакты, если они ещё не найдены */
@@ -208,7 +218,7 @@ export function tapeLocked(name: string): boolean {
 
 /* ---------- истории ---------- */
 export function play(id: string) {
-	Object.assign(ui, { mode: 'story', st: { id, i: 0, end: false }, drunk: 0, pop: null, win: null, hud: { speed: 0, dist: 0, road: true, arrived: false } });
+	Object.assign(ui, { mode: 'story', st: { id, i: 0, end: false }, drunk: 0, win: null, hud: { speed: 0, dist: 0, road: true, arrived: false } });
 }
 export function finishStory() {
 	const st = ui.st;
@@ -270,7 +280,6 @@ function askPath(ms: number) {
 	think(ui.used.length ? texts.thoughts.nextQuestion : texts.thoughts.firstQuestion, ms, left.map((p) => ({ label: p.label, act: p.id })));
 }
 export function answer(o: PendingChoice) {
-	ui.pop = null;
 	ui.pending = null;
 	if (o.act === 'again') {
 		think(texts.thoughts.againAnswer, 600);
@@ -290,8 +299,9 @@ export function answer(o: PendingChoice) {
 	think(p.say, 900);
 	later(() => askPath(0), 7000);
 }
+/** Вопрос без ответа (после перезагрузки) — jarvito задаёт его снова */
 export function reopenPending() {
-	if (ui.pending) ui.pop = { id: Math.random(), text: ui.pending.q, choice: true };
+	if (ui.pending) archiveHooks.say(ui.pending.q, ui.pending.choices);
 }
 
 /* ---------- рабочий стол ---------- */

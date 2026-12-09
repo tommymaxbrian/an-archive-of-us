@@ -1,6 +1,9 @@
-<!-- Левая колонка рабочего стола: кассеты и программы, папки с фото/видео, счётчики -->
+<!--
+	Левая колонка рабочего стола (порядок из ТЗ 2026-12-09, этап A): сверху большой виджет КАРТЫ (появляется, когда карта найдена),
+	ниже ПАПКИ с фото/видео, ниже маленькие иконки остальных приложений и кассет; внизу счётчики.
+-->
 <script lang="ts">
-	import { balconyIcon, folderIds, folders, glyphs, icons, img, roomIcon } from '../data.ts';
+	import { balconyIcon, folderIds, folders, glyphs, gtaMap, icons, img, roomIcon } from '../data.ts';
 	import { lockedIconThought, openFolder, openIcon, ui } from '../state.svelte.ts';
 	import Glyph from './Glyph.svelte';
 	import BalconyPopup from './BalconyPopup.svelte';
@@ -16,19 +19,44 @@
 	];
 
 	const desk = $derived.by(() => {
-		const list = ui.unlocked.map((id, i) => {
+		const list = ui.unlocked.filter((id) => id !== 'map').map((id, i) => {
 			const c = icons[id];
 			return { id, label: c.label, img: c.img ? img(c.img) : '', d: c.glyph ? glyphs[c.glyph] : '', tag: c.tag ?? '', isNew: i > 3 && !ui.seenIcons.includes(id) };
 		});
 		const lockedCount = Object.keys(icons).length - ui.unlocked.length;
-		return { list, lockedCount, locks: Math.min(2, lockedCount) };
+		return { list, lockedCount, locks: Math.min(2, lockedCount), map: ui.unlocked.includes('map'), mapNew: !ui.seenIcons.includes('map') };
 	});
 </script>
 
 <div class="win left">
 	<div class="strip"><span>C:\US\DESKTOP</span><span class="sq"><span></span><span></span><span></span></span></div>
 	<div class="body">
-		<div class="px sec">// TAPES &amp; APPS — full-screen stories</div>
+		{#if desk.map}
+			<!-- карта — главный способ исследовать архив: крупно, первой -->
+			<button class="ico pop mapw" data-icon="map" onclick={() => openIcon('map')}>
+				<span class="ht mthumb"><img src={gtaMap} alt="" />{#if desk.mapNew}<span class="px blink new">NEW</span>{/if}</span>
+				<span class="px mname"><span>{icons.map.label}</span><span class="go">OPEN ▸</span></span>
+			</button>
+		{/if}
+		<div class="px sec">// FOLDERS — photos &amp; videos</div>
+		{#each folderIds as q (q)}
+			{@const F = folders[q]}
+			{@const open = ui.folders.includes(q)}
+			<button class="ico folder" class:dim={!open} data-folder={q} onclick={() => openFolder(q)}>
+				<div class="ht fthumb">
+					{#if open}
+						<img src={img(F.photos[0])} alt="" class="ph" />
+					{:else}
+						<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={glyphs.lock} fill="none" stroke="#666666" stroke-width="1.2" /></svg>
+					{/if}
+				</div>
+				<span class="fmeta">
+					<span class="px name">{open ? F.name : '▒▒_' + F.name.slice(3)}</span>
+					<span class="px sub">{open ? F.photos.length + 1 + ' FILES · PHOTO + VIDEO' : 'LOCKED · ' + F.hint}</span>
+				</span>
+			</button>
+		{/each}
+		<div class="px sec">// APPS &amp; TAPES</div>
 		<div class="icons">
 			{#each desk.list as ic (ic.id)}
 				<button class="ico pop icon" data-icon={ic.id} onclick={() => openIcon(ic.id)}>
@@ -72,24 +100,6 @@
 				</button>
 			{/each}
 		</div>
-		<div class="px sec" style="margin-top: 6px">// FOLDERS — photos &amp; videos</div>
-		{#each folderIds as q (q)}
-			{@const F = folders[q]}
-			{@const open = ui.folders.includes(q)}
-			<button class="ico folder" class:dim={!open} data-folder={q} onclick={() => openFolder(q)}>
-				<div class="ht fthumb">
-					{#if open}
-						<img src={img(F.photos[0])} alt="" class="ph" />
-					{:else}
-						<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={glyphs.lock} fill="none" stroke="#666666" stroke-width="1.2" /></svg>
-					{/if}
-				</div>
-				<span class="fmeta">
-					<span class="px name">{open ? F.name : '▒▒_' + F.name.slice(3)}</span>
-					<span class="px sub">{open ? F.photos.length + 1 + ' FILES · PHOTO + VIDEO' : 'LOCKED · ' + F.hint}</span>
-				</span>
-			</button>
-		{/each}
 	</div>
 	<div class="px foot"><span>{ui.unlocked.length} OBJECTS</span><span>{desk.lockedCount} HIDDEN</span></div>
 </div>
@@ -121,14 +131,44 @@
 	}
 	.icons {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 10px;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 6px;
 	}
-	.icon {
+	.mapw {
+		flex: none;
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
 		padding: 5px;
+		background: transparent;
+		border: 1px solid var(--acc);
+		color: var(--text);
+		text-align: left;
+	}
+	.mthumb {
+		display: block;
+		height: 140px;
+		background: #000;
+		overflow: hidden;
+	}
+	.mthumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.mname {
+		display: flex;
+		justify-content: space-between;
+		font-size: 17px;
+	}
+	.go {
+		color: var(--acc);
+	}
+	.icon {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 3px;
 		background: transparent;
 		border: 1px solid var(--line);
 		color: var(--text);
@@ -139,13 +179,13 @@
 		border-style: dashed;
 	}
 	.devmark {
-		font-size: 26px;
+		font-size: 18px;
 	}
 	.icon.locked {
 		color: var(--dim);
 	}
 	.thumb {
-		height: 54px;
+		height: 36px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -162,7 +202,7 @@
 		left: 3px;
 		bottom: 1px;
 		z-index: 5;
-		font-size: 13px;
+		font-size: 11px;
 		background: #050505;
 		color: #e4ff3a;
 		padding: 0 3px;
@@ -178,7 +218,7 @@
 		padding: 0 3px;
 	}
 	.name {
-		font-size: 15px;
+		font-size: 13px;
 		line-height: 1;
 		word-break: break-all;
 	}

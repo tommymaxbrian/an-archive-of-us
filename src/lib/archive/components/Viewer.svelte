@@ -1,14 +1,13 @@
 <!-- Центральное окно MEMORY_VIEWER: заголовок, плёнка, бегущая строка; внутри открываются ARCHIVE.exe и THOUGHTS.txt -->
 <script lang="ts">
 	import { folderIds, folders, img, texts } from '../data.ts';
-	import { answer, progress, reopenPending, ui } from '../state.svelte.ts';
+	import { answer, progress, ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import TextRing from './TextRing.svelte';
 	import { site } from '#lib/config/site.ts';
 
 	const flexes = [1.3, 1, 1.2];
 	const ticker = $derived('/// MEMORY 001 ░ PORT ░ ' + (ui.used.length ? 'NEW FILES FOUND ░ ' : '') + '▒▒▒▒▒▒ ░ ▒▒▒▒ ░ NAMELESS ░ NAMELESS ░ ');
-	const chip = $derived(!!ui.pending && !ui.pop && ui.mode === 'desk');
 	const F = $derived(folders[ui.folder]);
 	const fOpen = $derived(ui.folders.includes(ui.folder));
 	const photos = $derived([
@@ -27,9 +26,6 @@
 				<div class="dot glitch title">{site.name}</div>
 				<div class="px name-sub">{site.subtitle}</div>
 				<div class="px subtitle">{texts.viewer.subtitle}</div>
-				{#if chip}
-					<button class="opt px choice" onclick={reopenPending}>{texts.viewer.pendingButton}</button>
-				{/if}
 			</div>
 			<div class="ring">
 				<TextRing text="RE:CALL · VALENCIA CHRONICLES · " size={150} color="var(--text)" />
@@ -159,14 +155,6 @@
 		margin-top: 10px;
 		font-size: 18px;
 		color: var(--dim);
-	}
-	.choice {
-		margin-top: 14px;
-		background: transparent;
-		color: var(--acc);
-		border: 1px solid var(--acc);
-		padding: 4px 12px;
-		font-size: 18px;
 	}
 	.ring {
 		position: relative;

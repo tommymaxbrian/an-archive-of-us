@@ -232,7 +232,7 @@
 		padding: 4px 0 0;
 	}
 	.model > :global(.deck) {
-		width: min(100%, 240px);
+		width: min(100%, 170px); /* радио поменьше (ТЗ 2026-12-09): место — фоновому чату jarvito */
 		margin-left: auto;
 		margin-right: auto;
 	}

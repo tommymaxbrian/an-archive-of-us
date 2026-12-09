@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ringPage, roomIcon, themes, type ThemeId } from '../data.ts';
-	import { clearTimers, grant, loadProgress, reopenPending, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
+	import { clearTimers, grant, loadProgress, restart, saveProgress, toArchive, ui } from '../state.svelte.ts';
 	import Boot from './Boot.svelte';
 	import Club from './Club.svelte';
 	import Console from './Console.svelte';
@@ -20,13 +20,13 @@
 	import { hookTv } from '../room-tv.ts';
 	import Lightbox from './Lightbox.svelte';
 	import MapScreen from './MapScreen.svelte';
-	import Popup from './Popup.svelte';
 	import Radio from './Radio.svelte';
 	import Shelf from './Shelf.svelte';
 	import Story from './Story.svelte';
 	import Viewer from './Viewer.svelte';
 	import JarvitoBoot from './JarvitoBoot.svelte';
 	import JarvitoLog from './JarvitoLog.svelte';
+	import JarvitoDialog from './JarvitoDialog.svelte';
 	import JarvitoQuiz from './JarvitoQuiz.svelte';
 	import { startJarvito } from '#lib/jarvito/core.svelte.ts';
 	import { jv } from '#lib/jarvito/say.svelte.ts';
@@ -36,8 +36,6 @@
 	const vars = $derived(
 		`--bg:${t.bg};--grid:${t.grid};--line:${t.line};--text:${t.text};--dim:${t.dim};--win:${t.win};--strip:${t.strip};--strip-text:${t.stripText};--acc:${t.acc}`
 	);
-	const chip = $derived(!!ui.pending && !ui.pop && ui.mode === 'desk');
-	const showPop = $derived(!!ui.pop && (!ui.pop.choice || ui.mode === 'desk'));
 
 	let loaded = $state(false);
 	onMount(() => {
@@ -63,9 +61,6 @@
 		<span class="sq3" aria-hidden="true"><span style="background: var(--acc)"></span><span></span><span></span></span>
 		<span class="px brand">RE_CALL.exe</span>
 		<span class="px sys">/// run memory.sys ///</span>
-		{#if chip}
-			<button class="px unread" data-testid="unread" onclick={reopenPending}>● 1 UNREAD MESSAGE<span class="blink">!!!</span></button>
-		{/if}
 		<div style="flex: 1"></div>
 		{#each themeIds as q (q)}
 			<button class="px tbtn" aria-pressed={q === ui.theme} style="background: {q === ui.theme ? t.text : 'transparent'}; color: {q === ui.theme ? t.bg : t.dim}" onclick={() => (ui.theme = q)}>{q.toUpperCase()}</button>
@@ -94,10 +89,10 @@
 	{/if}
 	{#if ui.mode === 'ring' && ringPage}<Embed src={ringPage.src} title={ringPage.title} testid="ring-3d" place="top" back={{ label: '← BACK', go: () => (ui.mode = 'final') }} />{/if}
 	{#if ui.lb}<Lightbox lb={ui.lb} />{/if}
-	{#if showPop && ui.pop}<Popup pop={ui.pop} />{/if}
 	{#if ui.art}<ArtifactView id={ui.art} />{/if}
 	{#if ui.found.length}<Found />{/if}
 	{#if jv.quiz}<JarvitoQuiz />{/if}
+	{#if jv.open && jv.cur?.big && !jv.boot}<JarvitoDialog />{/if}
 	{#if jv.log}<JarvitoLog />{/if}
 	{#if jv.boot}<JarvitoBoot />{/if}
 </div>
@@ -157,13 +152,6 @@
 		font-size: 16px;
 		color: var(--dim);
 	}
-	.unread {
-		background: #e4ff3a;
-		color: #050505;
-		border: 0;
-		padding: 1px 10px;
-		font-size: 16px;
-	}
 	.tbtn {
 		background: transparent;
 		border: 1px solid var(--line);
@@ -179,7 +167,7 @@
 		bottom: 0;
 		padding: 14px;
 		display: grid;
-		grid-template-columns: 260px minmax(0, 1fr) 280px;
+		grid-template-columns: 250px minmax(0, 1fr) 260px;
 		grid-template-rows: minmax(0, 1fr) 150px;
 		gap: 14px;
 	}
