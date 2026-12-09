@@ -164,15 +164,15 @@
 		},
 		"car_hiking": {
 			"title": "ROAD · HIKING",
-			"src": "",
+			"src": "media/videos/cuts/car-hiking.mp4",
 			"sec": 6,
-			"note": "видео поездки — монтаж позже"
+			"note": "видео поездки 4:3 из content/media/rides (апрель: ущелье, подвесной мост)"
 		},
 		"car_lake": {
 			"title": "ROAD · LAKE",
-			"src": "",
+			"src": "media/videos/cuts/car-lake.mp4",
 			"sec": 6,
-			"note": "видео поездки — монтаж позже"
+			"note": "видео поездки 4:3 из content/media/rides (22 августа: Алина за рулём, горы) — проверить, та ли поездка"
 		}
 	},
 	"drives": [
