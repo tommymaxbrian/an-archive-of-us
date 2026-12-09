@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { gameStart, img } from '../data.ts';
+	import { media } from '#lib/utils/media.ts';
 	import { grant, ui } from '../state.svelte.ts';
 	import { prefersReducedMotion } from '#lib/storage/settings.svelte.ts';
 	import Graffiti from './Graffiti.svelte';
@@ -31,6 +32,11 @@
 		const e = ep;
 		shown = 0;
 		if (e.kind === 'graffiti') return;
+		// эпизод с видеорядом (ep.video): кнопка «дальше» доступна сразу, смотреть можно сколько хочется
+		if ('video' in e && e.video) {
+			shown = e.photos.length;
+			return;
+		}
 		const fast = prefersReducedMotion();
 		const timers: ReturnType<typeof setTimeout>[] = [];
 		e.photos.forEach((_, i) =>
@@ -76,6 +82,11 @@
 	<div class="stage">
 		{#if ep.kind === 'graffiti'}
 			<Graffiti ondone={next} />
+		{:else if 'video' in ep && ep.video}
+			<!-- видеоряд эпизода 4:3 (смонтирован из видео автора) -->
+			<!-- svelte-ignore a11y_media_has_caption -->
+			<video class="vid" src={media(ep.video as string)} poster={ep.photos[0] ? img(ep.photos[0]) : undefined} controls playsinline preload="metadata" data-testid="start-video"></video>
+			<p class="caption px">{ep.caption}</p>
 		{:else}
 			<div class="prints">
 				{#each ep.photos.slice(0, shown) as p, i (ep.id + p + i)}
@@ -172,6 +183,13 @@
 		box-shadow: 0 18px 40px rgb(0 0 0 / 0.6);
 		transform: translate(var(--x), var(--y)) rotate(var(--r));
 		animation: develop 1.1s ease-out both;
+	}
+	.vid {
+		width: min(100%, 76vh);
+		aspect-ratio: 4 / 3;
+		background: #000;
+		border: 2px solid var(--line, #444);
+		box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
 	}
 	.print img {
 		width: 100%;

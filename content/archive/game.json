@@ -25,7 +25,8 @@
 					"blur"
 				],
 				"caption": "[выставка — подпись автора]",
-				"jv": "искусство. все делают умные лица. я тоже умею, смотри: …вот."
+				"jv": "искусство. все делают умные лица. я тоже умею, смотри: …вот.",
+				"video": "media/videos/cuts/la-ruta.mp4"
 			},
 			{
 				"id": "birthday",
@@ -108,9 +109,9 @@
 	"cuts": {
 		"indiana": {
 			"title": "INDIANA",
-			"src": "",
+			"src": "media/videos/cuts/indiana.mp4",
 			"sec": 8,
-			"note": "нарезка из исходников content/media/indiana — монтаж позже"
+			"note": "вайб-нарезка 4:3 из content/media/indiana (только видео)"
 		},
 		"marina": {
 			"title": "MARINA",
@@ -120,9 +121,9 @@
 		},
 		"fatalist": {
 			"title": "FATALIST",
-			"src": "",
+			"src": "media/videos/cuts/fatalist.mp4",
 			"sec": 8,
-			"note": "нарезка из content/media/fatalist — монтаж позже"
+			"note": "вайб-нарезка 4:3 из кружочков content/media/fatalist"
 		},
 		"volga": {
 			"title": "VOLGA",
