@@ -3,6 +3,7 @@
  * ответы, тест, где она бывала. Хранится только в этом браузере (localStorage, ключ aaou:jarvito:v2).
  * RESTART архива память jarvito НЕ стирает — он это замечает и комментирует.
  */
+import { wipeIfPending } from '#lib/storage/wipe.ts';
 import { browser } from '$app/env';
 import { STAGES, lineText, type Line, type Stage } from './data.ts';
 
@@ -61,6 +62,7 @@ export const mem = $state(fresh());
 
 export function loadMemory() {
 	if (!browser) return;
+	wipeIfPending(); // после RESTART — с чистого листа
 	try {
 		const raw = localStorage.getItem(KEY);
 		if (raw) {

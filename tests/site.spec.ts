@@ -511,20 +511,13 @@ test.describe('Настройки и сохранение', () => {
 		await expect(page.getByRole('button', { name: /FX OFF/ })).toHaveCount(1);
 	});
 
-	test('найденное сохраняется после перезагрузки, RESTART всё обнуляет', async ({ page }) => {
+	test('найденное сохраняется после перезагрузки (RESTART — отдельный тест в jarvito)', async ({ page }) => {
 		await seedMid(page);
 		await passIntro(page);
 		await page.reload();
 		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
 		await page.getByTestId('enter').click();
 		await expect(page.locator('[data-folder="yacht"]')).toBeVisible();
-		await page.getByRole('button', { name: '↺ RESTART' }).click();
-		await expect(page.getByTestId('enter')).toBeVisible();
-		await page.reload();
-		await page.locator('html[data-ready="true"]').waitFor({ state: 'attached' });
-		await page.getByTestId('enter').click();
-		await expect(page.locator('[data-folder="yacht"]')).toHaveCount(0);
-		await expect(page.locator('[data-icon="start"]')).toBeVisible();
 	});
 });
 
@@ -575,6 +568,29 @@ test.describe('jarvito', () => {
 			await page.clock.runFor(20_000);
 			expect((await dlg.count()) ? await dlg.textContent() : '').not.toContain('обычно это не вирус');
 		}
+	});
+
+	test('RESTART: всё с самого начала — розыгрыш, знакомство заново, прогресс и мини-игры стёрты, настройки остались', async ({ page }) => {
+		await page.addInitScript(() => {
+			if (sessionStorage.getItem('seeded')) return;
+			sessionStorage.setItem('seeded', '1');
+			localStorage.setItem('aaou:archive:v2', JSON.stringify({ folders: ['yacht'], flags: ['prank:done', 'start:done', 'radio'] }));
+			localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ name: 'Кира', intro: true }));
+			localStorage.setItem('aaou:mindmaze:v1', JSON.stringify({ act: 3 }));
+			localStorage.setItem('aaou:room:bugs', '120');
+		});
+		await page.goto('./');
+		await page.getByTestId('enter').click();
+		await expect(page.locator('[data-folder="yacht"]')).toBeVisible();
+		await page.getByRole('button', { name: '↺ RESTART' }).click();
+		await page.waitForURL(/./);
+		await expect(page.getByTestId('prank')).toBeVisible({ timeout: 15_000 });
+		const st = await page.evaluate(() => ({ a: localStorage.getItem('aaou:archive:v2') ?? '', j: localStorage.getItem('aaou:jarvito:v2') ?? '', mm: localStorage.getItem('aaou:mindmaze:v1'), bugs: localStorage.getItem('aaou:room:bugs') }));
+		expect(st.a).not.toContain('prank:done');
+		expect(st.a).not.toContain('yacht');
+		expect(st.j).not.toContain('Кира');
+		expect(st.mm).toBeNull();
+		expect(st.bugs).toBeNull();
 	});
 
 	test('знакомство в терминале: имя запоминается, терминал больше не появляется, всё строчными', async ({ page }) => {

@@ -4,6 +4,7 @@
  * Прогресс (найденное, ответы, тема, FX…) сохраняется в localStorage,
  * вопрос без ответа (pending) тоже — выбор не теряется даже после перезагрузки.
  */
+import { wipeIfPending } from '#lib/storage/wipe.ts';
 import { browser } from '$app/env';
 import {
 	achievements,
@@ -112,6 +113,7 @@ const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pend
 
 export function loadProgress() {
 	if (!browser) return;
+	wipeIfPending(); // после RESTART — с чистого листа (и память jarvito, и мини-игры)
 	try {
 		const raw = localStorage.getItem(KEY);
 		if (raw) Object.assign(ui, pick(JSON.parse(raw)));

@@ -42,7 +42,7 @@
 	import Got from './Got.svelte';
 	import { startJarvito } from '#lib/jarvito/core.svelte.ts';
 	import { jv } from '#lib/jarvito/say.svelte.ts';
-	import { KEY as JV_KEY } from '#lib/jarvito/memory.svelte.ts';
+	import { requestWipe } from '#lib/storage/wipe.ts';
 
 	const themeIds: ThemeId[] = ['dark', 'light', 'night'];
 	const t = $derived(themes[ui.theme] ?? themes.dark);
@@ -50,14 +50,10 @@
 		`--bg:${t.bg};--grid:${t.grid};--line:${t.line};--text:${t.text};--dim:${t.dim};--win:${t.win};--strip:${t.strip};--strip-text:${t.stripText};--acc:${t.acc}`
 	);
 
-	// RESTART — игра с самого начала: прогресс архива и память jarvito (он знакомится заново, розыгрыш снова)
+	// RESTART — игра с самого начала: архив, память jarvito (знакомство и розыгрыш снова), мини-игры, кассеты (#lib/storage/wipe.ts)
 	function fullRestart() {
 		restart();
-		try {
-			localStorage.removeItem(JV_KEY);
-		} catch {
-			/* хранилище недоступно */
-		}
+		requestWipe();
 		location.reload();
 	}
 
