@@ -18,7 +18,7 @@ interface Line {
 	/** что подсветить на экране, пока он объясняет (CSS-селектор) */
 	hl?: string;
 }
-const T = storyJson as unknown as Record<string, Line> & { alina: string[]; glitch: string[]; error: { title: string; lines: string[]; button: string }; prank: { code: string[]; lines: string[]; popups: [string, string][]; mac: { title: string; text: string; button: string }; after: string }; got: Record<string, { head: string; title: string; text: string; button: string }>; left: { t: string; labels: Record<string, string> } };
+const T = storyJson as unknown as Record<string, Line> & { alina: string[]; glitch: string[]; error: { title: string; lines: string[]; button: string }; prank: { user: string; root: string; steps: { cmd: string; out?: string[]; files?: number; wait?: number; root?: boolean; note?: [string, string] }[]; files: { dirs: string[]; ext: string[] }; mac: { title: string; text: string; button: string }; after: string }; got: Record<string, { head: string; title: string; text: string; button: string }>; left: { t: string; labels: Record<string, string> } };
 export const storyTexts = T;
 
 /** Сюжетные реплики — важнее всего, кроме ответа на её выбор (0): так он не тянет, когда дальше по сюжету ждём его */

@@ -1,83 +1,113 @@
 <!--
 	РОЗЫГРЫШ jarvito — С НЕГО НАЧИНАЕТСЯ ИГРА (просьба автора 2026-12-09; ArchiveApp показывает его до терминала знакомства).
-	2026-12-10 — «больше динамики, без красных error, реальнее, как взлом мака»: в терминале быстро выполняются команды,
-	сыплются строки удаления файлов, на доли секунды мелькают окошки (Finder, Disk Utility…), бежит полоска стирания →
-	всё замирает → «системное окно macOS» о стёртом диске → экран гаснет → «АХАХАХА. ладно, прости».
+	2026-12-10, вторая правка автора: «как у мака на самом деле» — вывод команд в настоящем формате macOS (diskutil list,
+	rm -v построчно, diskutil eraseDisk с прогрессом 0%..100%), команды печатаются рвано, как рукой; вывод — пачками с
+	заминками; всплывающих окон всего два — уведомления в углу «команда запущена». Потом всё замирает → системное окно
+	«диск стёрт» → экран гаснет → «АХАХАХА. ладно, прости».
 	ТОЛЬКО картинка и текст внутри страницы: никаких системных команд, файлов, разрешений и настоящих уведомлений ОС.
-	Тексты — content/jarvito/story.json → prank.
+	Тексты и сценарий — content/jarvito/story.json → prank.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from '#lib/storage/settings.svelte.ts';
 	import { saveProgress, setFlag, ui } from '../state.svelte.ts';
 	import { storyTexts as T } from '../story.svelte.ts';
 
 	let phase = $state<'code' | 'mac' | 'off' | 'joke'>('code');
 	const P = T.prank;
-	/** строки терминала (видны последние) */
-	let rows = $state<{ k: 'cmd' | 'out' | 'sys'; t: string }[]>([]);
-	/** окошки, которые мелькают на доли секунды */
-	let pops = $state<{ id: number; x: number; y: number; t: string; x2: string; bar: number }[]>([]);
-	let pct = $state(0);
+	/** строки терминала: prompt — приглашение (не печатается), t — текст */
+	let rows = $state<{ prompt?: string; t: string; cmd?: boolean }[]>([]);
+	/** уведомления в правом верхнем углу (их всего два за розыгрыш) */
+	let notes = $state<{ id: number; app: string; text: string }[]>([]);
+	/** курсор мигает, пока терминал «ждёт» */
+	let idle = $state(true);
 	let scr = $state<HTMLPreElement>();
 
-	// правдоподобные пути — придуманные, ничего не читаем с компьютера
-	const DIRS = ['~/archive/memories', '~/Pictures/Photos Library.photoslibrary/originals', '~/Movies', '~/Library/Messages/Attachments', '~/Desktop', '~/Documents/valencia'];
-	const EXT = ['JPG', 'HEIC', 'MOV', 'MP4', 'PNG', 'm4a'];
 	const rnd = (n: number) => Math.floor(Math.random() * n);
-	const file = () => `${DIRS[rnd(DIRS.length)]}/IMG_${1000 + rnd(8999)}.${EXT[rnd(EXT.length)]}`;
-	const hex = () => '0x' + rnd(0xffffff).toString(16).padStart(6, '0');
+	const between = (a: number, b: number) => a + Math.random() * (b - a);
+	// правдоподобные пути — придуманные, ничего не читаем с компьютера
+	const file = () => `${P.files.dirs[rnd(P.files.dirs.length)]}/IMG_${1000 + rnd(8999)}.${P.files.ext[rnd(P.files.ext.length)]}`;
 
 	$effect(() => {
 		const fast = prefersReducedMotion();
-		const timers: ReturnType<typeof setTimeout>[] = [];
-		const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
-		const push = (k: 'cmd' | 'out' | 'sys', t: string) => {
-			rows.push({ k, t });
-			if (rows.length > 60) rows.splice(0, rows.length - 60);
-			requestAnimationFrame(() => scr?.scrollTo({ top: scr.scrollHeight }));
+		let alive = true;
+		const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, fast ? Math.min(ms, 60) : ms));
+		const scroll = () => requestAnimationFrame(() => scr?.scrollTo({ top: scr.scrollHeight }));
+		const push = (t: string, prompt?: string, cmd = false) => {
+			rows.push({ t, prompt, cmd });
+			if (rows.length > 80) rows.splice(0, rows.length - 80);
+			scroll();
 		};
-		let t = 300;
-		// команды по очереди, между ними — поток вывода
-		P.code.forEach((c, ci) => {
-			// команда «печатается» очень быстро
-			at(t, () => push('cmd', ''));
-			for (let k = 1; k <= c.length; k++) at(t + k * 14, () => (rows[rows.length - 1].t = c.slice(0, k)));
-			t += c.length * 14 + 120;
-			const n = fast ? 3 : ci < 2 ? 6 : 26;
-			for (let k = 0; k < n; k++) {
-				at(t, () => {
-					const r = Math.random();
-					if (ci === 1) push('out', `/dev/disk0s${1 + rnd(4)}   APFS Volume   ${(rnd(900) + 20).toFixed(0)}.${rnd(9)} GB   ${hex()}`);
-					else if (r < 0.7) push('out', `removed '${file()}'`);
-					else if (r < 0.85) push('sys', P.lines[rnd(P.lines.length - 2)]); // две последние строки — только в самом конце
-					else push('out', `[${hex()}] unlink ok · inode ${rnd(9_999_999)}`);
-				});
-				t += fast ? 120 : 18 + rnd(30);
+		const last = () => rows[rows.length - 1];
+		let nid = 0;
+		const note = (app: string, text: string) => {
+			const n = { id: ++nid, app, text };
+			notes.push(n);
+			setTimeout(() => (notes = notes.filter((q) => q.id !== n.id)), 2600);
+		};
+
+		// сценарий не должен подписывать эффект на rows (иначе эффект перезапускает сам себя)
+		untrack(() => (async () => {
+			let prompt = P.user;
+			push('', prompt);
+			await sleep(900);
+			for (const st of P.steps) {
+				if (!alive) return;
+				// команда «рукой»: неровно, с заминками посреди слова
+				const row = last();
+				row.cmd = true;
+				idle = false;
+				for (let k = 1; k <= st.cmd.length && alive; k++) {
+					row.t = st.cmd.slice(0, k);
+					const ch = st.cmd[k - 1];
+					await sleep(ch === ' ' ? between(60, 220) : Math.random() < 0.08 ? between(250, 520) : between(28, 110));
+				}
+				await sleep(between(150, 380)); // Enter
+				if (st.note) note(st.note[0], st.note[1]);
+				idle = true;
+				await sleep(st.wait ?? between(120, 500));
+				// вывод — пачками с паузами, как у настоящего терминала
+				const out = st.out ?? [];
+				for (let i = 0; i < out.length && alive; ) {
+					const line = out[i];
+					if (line === '{progress}') {
+						push('[ \\ ');
+						const spin = ['|', '/', '-', '\\'];
+						for (let pct = 0; pct <= 100 && alive; pct += 10) {
+							for (let k = 0; k < 2 + rnd(5); k++) {
+								last().t = '[ ' + spin[k % 4] + ' ' + Array.from({ length: pct / 10 }, (_, j) => j * 10 + '%..').join('');
+								await sleep(between(70, 160));
+							}
+							last().t = '[ ' + spin[pct % 4] + ' ' + Array.from({ length: pct / 10 + 1 }, (_, j) => j * 10 + (j * 10 === 100 ? '% ] ' : '%..')).join('');
+							await sleep(pct === 60 ? between(700, 1200) : between(80, 380));
+						}
+						i++;
+						continue;
+					}
+					const burst = 1 + rnd(4);
+					for (let k = 0; k < burst && i < out.length && out[i] !== '{progress}'; k++) push(out[i++]);
+					await sleep(between(40, 420));
+				}
+				// rm -v: путь за путём, то лавиной, то с заминкой
+				let left = fast ? Math.min(6, st.files ?? 0) : (st.files ?? 0);
+				while (left > 0 && alive) {
+					const burst = Math.min(left, 2 + rnd(11));
+					for (let k = 0; k < burst; k++) push(file());
+					left -= burst;
+					await sleep(Math.random() < 0.15 ? between(450, 900) : between(15, 160));
+				}
+				if (st.root) prompt = P.root;
+				push('', prompt);
+				await sleep(between(500, 1300));
 			}
-			at(t, () => (pct = Math.round(((ci + 1) / P.code.length) * 100)));
-			t += 90;
-		});
-		// мелькающие окошки (без «меньше движения»)
-		if (!fast) {
-			let id = 0;
-			for (let w = 400; w < t - 200; w += 110 + rnd(170)) {
-				at(w, () => {
-					const [title, text] = P.popups[rnd(P.popups.length)];
-					const pop = { id: ++id, x: 6 + rnd(64), y: 8 + rnd(66), t: title, x2: text, bar: 20 + rnd(80) };
-					pops.push(pop);
-					// живёт от «миллисекунды» до пары кадров
-					setTimeout(() => (pops = pops.filter((q) => q.id !== pop.id)), 40 + rnd(180));
-				});
-			}
-		}
-		// финальные строки, всё замирает — системное окно
-		at(t + 100, () => P.lines.slice(-2).forEach((l) => push('sys', l)));
-		at(t + 200, () => (pct = 100));
-		at(t + 900, () => {
-			pops = [];
+			if (!alive) return;
+			await sleep(900);
+			notes = [];
 			phase = 'mac';
-		});
-		return () => timers.forEach(clearTimeout);
+		})());
+		return () => {
+			alive = false;
+		};
 	});
 	function ok() {
 		phase = 'off';
@@ -94,18 +124,19 @@
 <div class="prank" data-testid="prank" data-phase={phase}>
 	{#if phase === 'code' || phase === 'mac'}
 		<div class="term" class:frozen={phase === 'mac'}>
-			<div class="tbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>root — zsh — 120×40</div>
-			<pre class="scr" bind:this={scr}>{#each rows as r, i (i)}<span class={r.k}>{r.k === 'cmd' ? 'macbook:~ root# ' : ''}{r.t}</span>
+			<div class="tbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="tt">user — sudo — zsh — 120×40</span></div>
+			<pre class="scr" bind:this={scr}>{#each rows as r, i (i)}{#if r.prompt !== undefined}<span class="pr">{r.prompt}</span>{/if}<span class:cmd={r.cmd}>{r.t}</span>{#if i === rows.length - 1 && phase === 'code'}<span class="cur" class:blink={idle}> </span>{/if}
 {/each}</pre>
-			<div class="prog" aria-hidden="true"><span>erasing disk0s2</span><b><i style="width: {pct}%"></i></b><span>{pct}%</span></div>
 		</div>
-		{#each pops as w (w.id)}
-			<div class="pop" aria-hidden="true" style="left: {w.x}vw; top: {w.y}vh">
-				<div class="pt"><span class="dots"><i></i><i></i><i></i></span>{w.t}</div>
-				<div class="px2">{w.x2}</div>
-				<b><i style="width: {w.bar}%"></i></b>
-			</div>
-		{/each}
+		<div class="notes" aria-hidden="true">
+			{#each notes as n (n.id)}
+				<div class="note">
+					<span class="app">{n.app.slice(0, 1)}</span>
+					<span class="nt"><b>{n.app}</b><span>{n.text}</span></span>
+					<span class="now">сейчас</span>
+				</div>
+			{/each}
+		</div>
 		{#if phase === 'mac'}
 			<!-- имитация системного окна macOS — только рисунок на странице -->
 			<div class="mac" role="alertdialog" aria-label={P.mac.title}>
@@ -131,8 +162,6 @@
 		--term-bg: #1e1e1e;
 		--term-text: #d4d4d4;
 		--term-dim: #8a8a8a;
-		--term-cmd: #e8e8e8;
-		--term-green: #4ec96b;
 		position: fixed;
 		inset: 0;
 		z-index: 500;
@@ -158,8 +187,7 @@
 	.term.frozen {
 		filter: brightness(0.55);
 	}
-	.tbar,
-	.pt {
+	.tbar {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -168,6 +196,11 @@
 		color: #b0b0b0;
 		font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
 		font-size: 12px;
+	}
+	.tt {
+		flex: 1;
+		text-align: center;
+		margin-right: 50px;
 	}
 	.dots {
 		display: inline-flex;
@@ -195,61 +228,74 @@
 		white-space: pre-wrap;
 		word-break: break-all;
 	}
-	.scr .cmd {
-		color: var(--term-cmd);
-		font-weight: 700;
+	/* терминал как настоящий: весь текст одного цвета, блочный курсор */
+	.cur {
+		display: inline-block;
+		width: 0.6em;
+		background: var(--term-text);
 	}
-	.scr .out {
-		color: var(--term-dim);
+	.cur.blink {
+		animation: cur 1s steps(1) infinite;
 	}
-	.scr .sys {
-		color: var(--term-green);
+	@keyframes cur {
+		50% {
+			opacity: 0;
+		}
 	}
-	.prog {
+	:global(:root[data-motion='reduced']) .cur.blink {
+		animation: none;
+	}
+	/* уведомления macOS в правом верхнем углу */
+	.notes {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		z-index: 2;
+		display: grid;
+		gap: 8px;
+		width: min(340px, 86vw);
+	}
+	.note {
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 8px 14px 12px;
-		font-size: 12px;
-		color: var(--term-dim);
-	}
-	.prog b,
-	.pop b {
-		flex: 1;
-		height: 6px;
-		background: #3a3a3a;
-		border-radius: 3px;
-		overflow: hidden;
-	}
-	.prog i,
-	.pop i {
-		display: block;
-		height: 100%;
-		background: var(--mac-blue);
-	}
-	/* окошки на доли секунды */
-	.pop {
-		position: absolute;
-		z-index: 2;
-		width: 250px;
-		background: var(--mac-bg);
+		padding: 10px 12px;
+		border-radius: 14px;
+		background: rgb(236 236 236 / 0.92);
 		color: var(--mac-text);
-		border-radius: 8px;
-		box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
-		overflow: hidden;
+		box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
 		font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
-	}
-	.pop .pt {
-		background: #dcdcdc;
-		color: #4a4a4a;
-	}
-	.px2 {
-		padding: 10px 12px 6px;
 		font-size: 12px;
+		animation: noteIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
 	}
-	.pop b {
-		display: block;
-		margin: 4px 12px 12px;
+	@keyframes noteIn {
+		from {
+			transform: translateX(110%);
+		}
+	}
+	:global(:root[data-motion='reduced']) .note {
+		animation: none;
+	}
+	.app {
+		flex: none;
+		width: 30px;
+		height: 30px;
+		border-radius: 7px;
+		background: #2b2b2b;
+		color: #e6e6e6;
+		display: grid;
+		place-items: center;
+		font-weight: 700;
+	}
+	.nt {
+		flex: 1;
+		display: grid;
+		gap: 2px;
+	}
+	.now {
+		align-self: flex-start;
+		color: #8a8a8a;
+		font-size: 11px;
 	}
 	.mac {
 		position: relative;
@@ -316,8 +362,8 @@
 		.scr {
 			font-size: 11px;
 		}
-		.pop {
-			width: 200px;
+		.scr {
+			font-size: 10px;
 		}
 	}
 </style>

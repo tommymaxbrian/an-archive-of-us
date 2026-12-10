@@ -127,70 +127,103 @@
 		"t": "всё, ты пересмотрела все серии. по такому случаю я открыл папку. название — не ко мне."
 	},
 	"prank": {
-		"code": [
-			"sudo -s",
-			"diskutil list",
-			"fs.unmount(\"/Volumes/Macintosh HD\")",
-			"rm -rf ~/archive/memories/*",
-			"rm -rf ~/Pictures ~/Movies ~/Library/Messages",
-			"diskutil eraseDisk APFS Untitled disk0"
+		"$comment": "Розыгрыш в начале игры (Prank.svelte). steps — команды по порядку: cmd печатается «рукой» (рвано), out — вывод как у настоящего macOS, files — сколько строк rm -v вывалить пачками, wait — пауза «думает» перед выводом (мс), note — уведомление в углу экрана (их всего два). Пути придуманные — с компьютера ничего не читается.",
+		"user": "user@MacBook-Pro ~ % ",
+		"root": "MacBook-Pro:~ root# ",
+		"steps": [
+			{
+				"cmd": "sudo -s",
+				"out": [
+					"Password:"
+				],
+				"wait": 700,
+				"root": true
+			},
+			{
+				"cmd": "diskutil list",
+				"out": [
+					"/dev/disk0 (internal, physical):",
+					"   #:                       TYPE NAME                    SIZE       IDENTIFIER",
+					"   0:      GUID_partition_scheme                        *500.3 GB   disk0",
+					"   1:             Apple_APFS_ISC Container disk1         524.3 MB   disk0s1",
+					"   2:                 Apple_APFS Container disk3         494.4 GB   disk0s2",
+					"   3:        Apple_APFS_Recovery Container disk2         5.4 GB     disk0s3",
+					"",
+					"/dev/disk3 (synthesized):",
+					"   #:                       TYPE NAME                    SIZE       IDENTIFIER",
+					"   0:      APFS Container Scheme -                      +494.4 GB   disk3",
+					"                                 Physical Store disk0s2",
+					"   1:                APFS Volume Macintosh HD - Data     312.8 GB   disk3s1",
+					"   2:                APFS Volume Macintosh HD            10.9 GB    disk3s3",
+					"   3:              APFS Snapshot com.apple.os.update-…   10.9 GB    disk3s3s1",
+					"   4:                APFS Volume Preboot                 7.1 GB     disk3s4",
+					"   5:                APFS Volume Recovery                1.0 GB     disk3s5",
+					"   6:                APFS Volume VM                      2.1 GB     disk3s6"
+				]
+			},
+			{
+				"cmd": "rm -rfv ~/archive/memories",
+				"files": 46,
+				"note": [
+					"Terminal",
+					"Выполняется «rm»"
+				]
+			},
+			{
+				"cmd": "rm -rfv ~/Pictures/Photos Library.photoslibrary ~/Movies ~/Library/Messages",
+				"files": 70
+			},
+			{
+				"cmd": "diskutil unmountDisk force disk3",
+				"out": [
+					"Forced unmount of all volumes on disk3 was successful"
+				],
+				"wait": 1400
+			},
+			{
+				"cmd": "diskutil eraseDisk APFS Untitled disk0",
+				"note": [
+					"Disk Utility",
+					"Стирание «Macintosh HD»…"
+				],
+				"out": [
+					"Started erase on disk0",
+					"Unmounting disk",
+					"Creating the partition map",
+					"Waiting for partitions to activate",
+					"Formatting disk0s2 as APFS with name Untitled",
+					"{progress}",
+					"Mounting disk",
+					"Finished erase on disk0"
+				]
+			}
 		],
-		"lines": [
-			"archive integrity: compromised",
-			"storage access: interrupted",
-			"unmounting disk0s2 … done",
-			"filesystem operation: completed",
-			"all user files have been removed",
-			"disk formatting: 100%"
-		],
+		"files": {
+			"dirs": [
+				"/Users/user/archive/memories/2026-07",
+				"/Users/user/archive/memories/valencia",
+				"/Users/user/Pictures/Photos Library.photoslibrary/originals/A",
+				"/Users/user/Pictures/Photos Library.photoslibrary/originals/7",
+				"/Users/user/Movies",
+				"/Users/user/Library/Messages/Attachments/3f/15"
+			],
+			"ext": [
+				"HEIC",
+				"JPG",
+				"MOV",
+				"PNG",
+				"MP4",
+				"m4a",
+				"HEIC",
+				"JPG"
+			]
+		},
 		"mac": {
 			"title": "Диск «Macintosh HD» стёрт.",
 			"text": "Все файлы пользователя удалены. Компьютер будет выключен.",
 			"button": "OK"
 		},
-		"after": "АХАХАХА. ладно, прости.\nя пошутил. с твоим маком всё нормально. ничего не стёрто, честно.\nбоже, видела бы ты своё лицо. хотя… я его как раз видел. шучу. наверное.\nладно. давай знакомиться по-нормальному. я тут вообще-то главный. ну, почти.",
-		"popups": [
-			[
-				"Finder",
-				"Удаление «memories»…"
-			],
-			[
-				"Finder",
-				"Объекты перемещаются в Корзину"
-			],
-			[
-				"Terminal — sudo",
-				"Password: ••••••••"
-			],
-			[
-				"Activity Monitor",
-				"rm — 98,7% CPU"
-			],
-			[
-				"Disk Utility",
-				"Стирание «Macintosh HD»…"
-			],
-			[
-				"Photos",
-				"Медиатека недоступна"
-			],
-			[
-				"Messages",
-				"Не удалось загрузить историю"
-			],
-			[
-				"iCloud",
-				"Синхронизация остановлена"
-			],
-			[
-				"Finder",
-				"Корзина очищается…"
-			],
-			[
-				"System",
-				"Осталось 0 КБ"
-			]
-		]
+		"after": "АХАХАХА. ладно, прости.\nя пошутил. с твоим маком всё нормально. ничего не стёрто, честно.\nбоже, видела бы ты своё лицо. хотя… я его как раз видел. шучу. наверное.\nладно. давай знакомиться по-нормальному. я тут вообще-то главный. ну, почти."
 	},
 	"gift": {
 		"t": "ну что. кажется, мы тут всё обшарили.\nхотя погоди. тут ещё один файл. большой. я его раньше не замечал.\nназвание какое-то подозрительное. написано «подарок».\nну, либо нас ждёт что-то интересное, либо очередной вирус. в любом случае — открываем.",

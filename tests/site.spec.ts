@@ -578,9 +578,10 @@ test.describe('jarvito', () => {
 	});
 
 	test('знакомство в терминале: имя запоминается, терминал больше не появляется, всё строчными', async ({ page }) => {
+		test.setTimeout(120_000); // розыгрыш «как у мака» идёт ~25 с
 		await page.goto('./?jarvito-fresh');
 		// игра начинается с розыгрыша «диск стёрт» (только картинка), потом терминал знакомства
-		await page.getByTestId('prank-ok').click({ timeout: 15_000 });
+		await page.getByTestId('prank-ok').click({ timeout: 60_000 });
 		await page.getByTestId('prank-done').click({ timeout: 10_000 });
 		const boot = page.getByTestId('jarvito-boot');
 		await expect(boot).toContainText('[ ok ] archive connected');
