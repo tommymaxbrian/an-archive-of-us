@@ -1,16 +1,19 @@
-<!-- Просмотр кадра из папки на весь экран; первая «карточка» папки — видео (пока заглушка) -->
+<!-- Просмотр файла папки на весь экран: фото или видео (с кнопками плеера, без автозвука). Заглушки макета — как раньше. -->
 <script lang="ts">
-	import { fill, folders, img, texts } from '../data.ts';
+	import { fill, folderMedia, texts } from '../data.ts';
 	import { ui } from '../state.svelte.ts';
 
 	let { lb }: { lb: { f: string; i: number } } = $props();
 
-	const F = $derived(folders[lb.f]);
-	const n = $derived(F.photos.length);
-	const video = $derived(lb.i < 0);
+	const all = $derived(folderMedia(lb.f));
+	const n = $derived(all.length);
+	const i = $derived(Math.max(0, Math.min(n - 1, lb.i)));
+	const f = $derived(all[i]);
+	const video = $derived(f?.type === 'video');
+	const name = $derived(f && !f.stub ? (f.src.split('/').pop() ?? '').replace(/.(jpg|mp4)$/, video ? '.MOV' : '.JPG') : video ? 'VIDEO_0001.MOV' : 'IMG_' + String(i).padStart(4, '0') + '.JPG');
 	const close = () => (ui.lb = null);
-	const prev = () => (ui.lb = { ...lb, i: lb.i <= -1 ? n - 1 : lb.i - 1 });
-	const next = () => (ui.lb = { ...lb, i: lb.i >= n - 1 ? -1 : lb.i + 1 });
+	const prev = () => (ui.lb = { ...lb, i: (i - 1 + n) % n });
+	const next = () => (ui.lb = { ...lb, i: (i + 1) % n });
 	const onkey = (e: KeyboardEvent) => {
 		if (e.key === 'Escape') close();
 		else if (e.key === 'ArrowLeft') prev();
@@ -22,20 +25,28 @@
 
 <div class="fade lb" role="dialog" aria-modal="true" aria-label="viewer">
 	<div class="card box">
-		<div class="card-strip" style="padding-right: 0"><span>{video ? 'VIDEO_0001.MOV' : 'IMG_' + String(lb.i + 1).padStart(4, '0') + '.JPG'}</span><div style="flex: 1"></div><button class="px x" aria-label="close" onclick={close}>×</button></div>
+		<div class="card-strip" style="padding-right: 0"><span>{name}</span><div style="flex: 1"></div><button class="px x" aria-label="close" onclick={close}>×</button></div>
 		<div class="ht frame" style="position: relative">
-			{#key lb.i}<img src={img(F.photos[Math.max(0, lb.i)])} alt="" class={video ? 'ph kb' : 'ph'} />{/key}
-			<div class="sweep"></div>
-			{#if video}
+			{#key i}
+				{#if video && !f.stub}
+					<!-- настоящее видео автора: плеер, без автозапуска со звуком; субтитров у домашнего видео нет -->
+					<!-- svelte-ignore a11y_media_has_caption -->
+					<video src={f.src} poster={f.poster} controls playsinline preload="metadata" data-testid="lb-video"></video>
+				{:else}
+					<img src={f.src} alt="" class={video ? 'ph kb' : 'ph real'} class:stub={f.stub || false} data-testid="lb-photo" />
+				{/if}
+			{/key}
+			{#if !video || f.stub}<div class="sweep"></div>{/if}
+			{#if video && f.stub}
 				<div class="px" style="position: absolute; left: 14px; top: 10px; z-index: 6; font-size: 26px; color: #fff">PLAY ▶ <span class="blink" style="color: #ff3ea5">●</span></div>
 				<div class="px" style="position: absolute; right: 14px; bottom: 10px; z-index: 6; font-size: 24px; color: #fff">{texts.archive.videoDate}</div>
 				<div class="px" style="position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff">{texts.archive.videoPlaceholder}</div>
 			{/if}
 		</div>
 		<div class="bar">
-			<span class="hand" style="font-size: 24px; flex: 1">{video ? texts.archive.videoCaption : fill(texts.archive.photoCaption, { n: lb.i + 1 })}</span>
+			<span class="hand" style="font-size: 24px; flex: 1">{f?.stub ? (video ? texts.archive.videoCaption : fill(texts.archive.photoCaption, { n: i })) : ''}</span>
 			<button class="opt px nav" aria-label="previous" onclick={prev}>←</button>
-			<span class="px" style="font-size: 16px; color: #8a8a8a">{lb.i + 2} / {n + 1}</span>
+			<span class="px" style="font-size: 16px; color: #8a8a8a">{i + 1} / {n}</span>
 			<button class="opt px nav" aria-label="next" onclick={next}>→</button>
 		</div>
 	</div>
@@ -63,11 +74,22 @@
 		border: 0;
 		font-size: 18px;
 	}
-	img {
+	img,
+	video {
 		display: block;
 		max-width: 80vw;
 		max-height: 70vh;
 		object-fit: contain;
+	}
+	/* плеер видео: у него нет своего размера до загрузки — задаём ширину */
+	video {
+		width: min(80vw, 1100px);
+		height: 70vh;
+		background: #000;
+	}
+	/* настоящие фото автора на весь экран — в цвете */
+	.real:not(.stub) {
+		filter: none;
 	}
 	.bar {
 		display: flex;
@@ -87,7 +109,8 @@
 		.box {
 			max-width: 96vw;
 		}
-		img {
+		img,
+		video {
 			max-width: 94vw;
 		}
 		.nav {

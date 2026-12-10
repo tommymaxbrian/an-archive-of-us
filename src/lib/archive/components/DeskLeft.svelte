@@ -3,7 +3,7 @@
 	ниже ПАПКИ с фото/видео, ниже маленькие иконки остальных приложений и кассет; внизу счётчики.
 -->
 <script lang="ts">
-	import { balconyIcon, folderIds, folders, glyphs, gtaMap, icons, img, roomIcon } from '../data.ts';
+	import { balconyIcon, folderIds, folders, glyphs, gtaMap, icons, img, roomIcon, folderCover, folderCount } from '../data.ts';
 	import { hasFlag, openFolder, openIcon, setFlag, ui } from '../state.svelte.ts';
 	import { openRoom } from '../story.svelte.ts';
 	import Glyph from './Glyph.svelte';
@@ -47,14 +47,14 @@
 			<button class="ico folder" class:dim={!open} data-folder={q} onclick={() => openFolder(q)}>
 				<div class="ht fthumb">
 					{#if open}
-						<img src={img(F.photos[0])} alt="" class="ph" />
+						<img src={folderCover(q)} alt="" class="ph"/>
 					{:else}
 						<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={glyphs.lock} fill="none" stroke="#666666" stroke-width="1.2" /></svg>
 					{/if}
 				</div>
 				<span class="fmeta">
 					<span class="px name">{open ? F.name : '▒▒_' + F.name.slice(3)}</span>
-					<span class="px sub">{open ? F.photos.length + 1 + ' FILES · PHOTO + VIDEO' : 'LOCKED · ' + F.hint}</span>
+					<span class="px sub">{open ? folderCount(q) : 'LOCKED · ' + F.hint}</span>
 				</span>
 			</button>
 		{/each}
@@ -81,7 +81,7 @@
 				</button>
 			{/if}
 			<!-- балкон: камера всплывает окошком поверх архива (BalconyPopup); появляется в ветке «зачиллиться» -->
-			{#if hasFlag('balcony:open')}<button class="ico pop icon" data-icon="balcony" bind:this={balconyBtn} onclick={() => (balconyOpen = true)}>
+			{#if hasFlag('balcony:open')}<button class="ico pop icon balc" data-icon="balcony" bind:this={balconyBtn} onclick={() => (balconyOpen = true)}>
 				<div class="ht thumb">
 					<img src={balconyIcon.img} alt="" class="ph" />
 					<span class="px tag">{balconyIcon.tag}</span>

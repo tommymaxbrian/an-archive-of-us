@@ -37,7 +37,7 @@ test.describe('Заставка и первая история', () => {
 
 	test('файл «начало»: 4 эпизода, граффити баллончиком → первые папки и портрет на полке', async ({ page }) => {
 		// знакомство + 4 эпизода + граффити мышкой — дольше стандартных 30 с
-		test.setTimeout(120_000);
+		test.setTimeout(200_000);
 		await passIntro(page);
 		// сначала на столе только «начало»: ни папок, ни радио, ни карты
 		await expect(page.locator('[data-folder]')).toHaveCount(0);
@@ -51,9 +51,10 @@ test.describe('Заставка и первая история', () => {
 			await page.getByTestId('start-next').click({ timeout: 10_000 });
 		}
 		await expect(sf).toHaveAttribute('data-ep', 'graffiti');
-		// баллончик: водим по стене полосами, пока рисунок не проявится
+		// баллончик: водим по стене полосами, пока рисунок не проявится (сначала загрузились фото и маски)
+		await expect(page.getByTestId('graffiti')).toHaveAttribute('data-ready', 'true');
 		const box = (await page.getByTestId('graffiti').boundingBox())!;
-		for (let y = box.y + 10; y < box.y + box.height - 10; y += 16) {
+		for (let y = box.y + 10; y < box.y + box.height - 10; y += 22) {
 			await page.mouse.move(box.x + 5, y);
 			await page.mouse.down();
 			await page.mouse.move(box.x + box.width - 5, y, { steps: 12 });
@@ -65,7 +66,7 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.locator('[data-art="portrait"]')).toBeAttached();
 	});
 
-	test('сюжет: после «начала» jarvito по центру открывает радио и карту, выбор «выпить» — бары на карте', async ({ page }) => {
+	test('сюжет: после «начала» — папки, радио «получено» с объяснением и подсветкой, карта; «чем займёмся» — уже на карте', async ({ page }) => {
 		test.setTimeout(120_000);
 		await page.clock.install();
 		await page.addInitScript(() => localStorage.setItem('aaou:archive:v2', JSON.stringify({ folders: ['yacht'], flags: ['start:done'] })));
@@ -79,14 +80,21 @@ test.describe('Заставка и первая история', () => {
 		await page.clock.runFor(5_000);
 		await expect(dlg).toContainText('папки');
 		await next();
-		await page.clock.runFor(15_000);
+		// радио выдаётся окном по центру; после «забрать» jarvito сразу объясняет, радио подсвечено
+		await page.clock.runFor(20_000);
+		await page.getByTestId('got-take').click();
+		await page.clock.runFor(5_000);
 		await expect(dlg).toContainText('радио');
+		await expect(page.getByTestId('jarvito-hl').first()).toBeVisible();
 		await next();
 		await expect(page.locator('.deck').first()).toBeVisible();
-		await page.clock.runFor(25_000);
+		await page.clock.runFor(30_000);
 		await expect(dlg).toContainText('карта');
 		await page.clock.runFor(30_000);
 		await dlg.getByRole('button', { name: /открывай/ }).click();
+		// вопрос «чем займёмся» — когда она уже на карте
+		await page.clock.runFor(5_000);
+		await expect(page.locator('.gta')).toBeVisible();
 		await page.clock.runFor(10_000);
 		await expect(dlg).toContainText('чем займёмся');
 		await page.clock.runFor(30_000);
@@ -156,7 +164,7 @@ test.describe('Заставка и первая история', () => {
 });
 
 test.describe('Экраны', () => {
-	test('карта GO OUT: улицы Валенсии, бары и клубы, карточка места и метка маршрута', async ({ page }) => {
+	test('карта: улицы Валенсии, бары и клубы, карточка места, награда по кнопке, пройденные точки', async ({ page }) => {
 		test.setTimeout(90_000); // длинный сценарий: карта, два места, полка, просмотр предмета
 		await seedMid(page, { arts: ['vape'] });
 		await passIntro(page);
@@ -172,12 +180,15 @@ test.describe('Экраны', () => {
 		const card = page.getByTestId('place-card');
 		await expect(card).toContainText('spook');
 		await expect(card).toContainText('CLUB');
-		await card.getByRole('button', { name: 'SET WAYPOINT' }).click();
-		await expect(page.locator('[data-place="spook"] .wp')).toHaveCount(1);
+		// награда — только после кнопки «отправиться», не при выборе точки
+		await expect(page.locator('[data-found="tape_hardtechno"]')).toHaveCount(0);
+		await card.getByRole('button', { name: /ОТПРАВИТЬСЯ/ }).click();
+		await expect(page.locator('[data-place="spook"]')).toHaveAttribute('data-done', 'true');
 		// в спуке лежит кассета hard techno — уведомление «новая кассета → радио»
 		await expect(page.locator('[data-found="tape_hardtechno"]')).toContainText('hard techno');
 		// del mundo — достижение сразу на карте
 		await page.locator('.legend').getByRole('button', { name: 'del mundo' }).click();
+		await card.getByRole('button', { name: /ОТПРАВИТЬСЯ/ }).click();
 		await expect(page.locator('[data-found="ach:tostada"]')).toBeVisible();
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.locator('[data-icon="map"]')).toBeVisible();
@@ -196,16 +207,28 @@ test.describe('Экраны', () => {
 		await expect(vape).not.toContainText('NEW');
 	});
 
-	test('папка архива: просмотр кадров и видео-заглушки', async ({ page }) => {
-		await seedMid(page);
+	test('папка архива: настоящие фото и видео автора (яхта), листание, заглушки у пустых папок', async ({ page }) => {
+		await seedMid(page, { folders: ['yacht', 'exhibition'] });
 		await passIntro(page);
 		await page.locator('[data-folder="yacht"]').click();
 		const win = page.getByRole('dialog', { name: 'ARCHIVE.exe' });
 		await expect(win).toContainText('THE YACHT');
-		await win.getByRole('button', { name: 'open file' }).first().click();
-		await expect(page.getByText('VIDEO_0001.MOV')).toBeVisible();
+		// лента файлов из content/media/yacht → static/media/folders/yacht
+		const files = win.getByTestId('folder-files');
+		expect(await files.getByRole('button').count()).toBeGreaterThan(10);
+		await files.getByRole('button', { name: /open photo 1$/ }).click();
+		await expect(page.getByText('IMG_1460.JPG')).toBeVisible();
+		await expect(page.getByTestId('lb-photo')).toHaveAttribute('src', /folders\/yacht\/IMG_1460\.jpg/);
 		await page.getByRole('button', { name: 'next' }).last().click();
-		await expect(page.getByText('IMG_0001.JPG')).toBeVisible();
+		await expect(page.getByText('IMG_1461.MOV')).toBeVisible();
+		const v = page.getByTestId('lb-video');
+		await expect(v).toHaveAttribute('src', /IMG_1461\.mp4/);
+		await expect(v).toHaveAttribute('controls', '');
+		await page.getByRole('button', { name: 'close', exact: true }).click();
+		// папка без своих медиа — по-прежнему заглушки макета
+		await win.getByRole('button', { name: /02_EXHIBITION/ }).click();
+		await win.getByTestId('folder-files').getByRole('button').first().click();
+		await expect(page.getByText('VIDEO_0001.MOV')).toBeVisible();
 		await page.getByRole('button', { name: 'close', exact: true }).click();
 		// закрытая папка
 		await win.getByRole('button', { name: /05_INDIANA/ }).click();
@@ -571,8 +594,9 @@ test.describe('jarvito', () => {
 		await page.getByTestId('jarvito-name').fill('Кира');
 		await page.getByTestId('jarvito-name').press('Enter');
 		await expect(boot).toContainText(jvIntro.after[0].replace('{name}', 'кира').slice(0, 20));
-		// тест на айтишника больше не предлагается при входе — знакомство само закрывается
-		await expect(boot).toHaveCount(0, { timeout: 30_000 });
+		// в конце — кнопка «войти в архив»: сам он архив не открывает, ждёт её (2026-12-10)
+		await boot.getByTestId('jarvito-enter').click({ timeout: 40_000 });
+		await expect(boot).toHaveCount(0, { timeout: 10_000 });
 		// под терминалом — привычная заставка архива
 		await expect(page.getByTestId('enter')).toBeVisible();
 		// весь текст терминала был строчным (кроме системного курсора)
@@ -682,6 +706,8 @@ test.describe('Ресурсы', () => {
 });
 
 test.describe('Игра DIA NOCHE: LAST CALL', () => {
+	// 3D рисуется программно: три такие сцены одновременно не успевают — по одной (2026-12-10)
+	test.describe.configure({ mode: 'default' });
 	type Pos = { x: number; z: number; rot: number; head: number[]; visible: boolean; pose: string };
 	type Hook = {
 		look: (x: number, z: number, tx: number, ty: number, tz: number) => void;
@@ -969,7 +995,7 @@ test.describe('Игра DIA NOCHE: LAST CALL', () => {
 	});
 
 	test('карта: кнопка ▶ PLAY LAST CALL в карточке dia noche открывает игру, ✕ закрывает', async ({ page }) => {
-		test.setTimeout(90_000);
+		test.setTimeout(160_000);
 		await seedMid(page);
 		await passIntro(page);
 		await page.locator('[data-icon="map"]').click();

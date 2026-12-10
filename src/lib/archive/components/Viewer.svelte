@@ -1,6 +1,6 @@
 <!-- Центральное окно MEMORY_VIEWER: заголовок, плёнка, бегущая строка; внутри открываются ARCHIVE.exe и THOUGHTS.txt -->
 <script lang="ts">
-	import { folderIds, folders, img, texts } from '../data.ts';
+	import { folderCount, folderIds, folderMedia, folders, img, texts } from '../data.ts';
 	import { answer, progress, ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import TextRing from './TextRing.svelte';
@@ -10,10 +10,8 @@
 	const ticker = $derived('/// MEMORY 001 ░ PORT ░ ' + (ui.used.length ? 'NEW FILES FOUND ░ ' : '') + '▒▒▒▒▒▒ ░ ▒▒▒▒ ░ NAMELESS ░ NAMELESS ░ ');
 	const F = $derived(folders[ui.folder]);
 	const fOpen = $derived(ui.folders.includes(ui.folder));
-	const photos = $derived([
-		{ img: img(F.photos[0]), flex: 1.6, video: true, i: -1 },
-		...F.photos.map((q, i) => ({ img: img(q), flex: [1, 1.3, 0.9, 1.1][i % 4], video: false, i }))
-	]);
+	// все файлы папки: настоящие фото/видео автора или заглушки макета; лента листается вбок
+	const photos = $derived(folderMedia(ui.folder).map((f, i) => ({ img: f.type === 'video' && f.poster ? f.poster : f.src, video: f.type === 'video', i })));
 	const closeWin = () => (ui.win = null);
 </script>
 
@@ -69,13 +67,13 @@
 				</div>
 				<div class="a-main">
 					{#if fOpen}
-						<div class="a-title"><span class="dot" style="font-size: 34px; line-height: 1">{F.title.toUpperCase()}</span><span class="px" style="font-size: 17px; color: var(--dim)">{texts.archive.date} · {F.place} · {F.photos.length + 1} FILES</span></div>
+						<div class="a-title"><span class="dot" style="font-size: 34px; line-height: 1">{F.title.toUpperCase()}</span><span class="px" style="font-size: 17px; color: var(--dim)">{texts.archive.date} · {F.place} · {folderCount(ui.folder)}</span></div>
 						<div class="film">
 							<div class="perf"></div>
-							<div class="frames" style="height: 170px">
+							<div class="frames a-frames" style="height: 170px" data-testid="folder-files">
 								{#each photos as p (p.i)}
-									<button class="ht frame a-photo" style="flex: {p.flex}" aria-label="open file" onclick={() => (ui.lb = { f: ui.folder, i: p.i })}>
-										<img src={p.img} alt="" class="ph" />
+									<button class="ht frame a-photo" aria-label={p.video ? 'open video ' + (p.i + 1) : 'open photo ' + (p.i + 1)} onclick={() => (ui.lb = { f: ui.folder, i: p.i })}>
+										<img src={p.img} alt="" class="ph"/>
 										{#if p.video}<span class="px play">▶</span><span class="px vid">VIDEO</span>{/if}
 									</button>
 								{/each}
@@ -275,8 +273,14 @@
 		gap: 14px;
 		flex-wrap: wrap;
 	}
+	.a-frames {
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: thin;
+	}
 	.a-photo {
-		min-width: 0;
+		flex: 0 0 auto;
+		width: 128px;
 		padding: 0;
 		border: 0;
 		background: #111;

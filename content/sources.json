@@ -28,6 +28,13 @@
 			"how": "scripts/mindmaze.mjs (перед dev/build/check) → static/media/mind-maze/01..04 + src/lib/games/mind-maze/music.generated.json; фото не копируется — спрайт нарисован по нему вручную",
 			"public": "copy",
 			"note": "Не публикуется: музыка — авторские права и объём (~115 МБ), фото — личное. На сайте игра идёт без музыки С 2026-12-08 (D-031) публикуется веб-копия из static/media/ (git), сама папка — только на компьютере."
+		},
+		{
+			"path": "content/media",
+			"what": "Фото и видео для папок архива: имя подпапки = ключ папки из content/archive/folders.json (сейчас подключены yacht, indiana, fatalist; добавить новую — положить файлы в content/media/<ключ>/, например exhibition)",
+			"how": "scripts/folders.mjs (перед dev/build/check) → static/media/folders/<ключ>/ (фото JPG до 1600px, видео MP4 540p + обложка) + src/lib/archive/folders.generated.json; копии «(2)» и битые файлы пропускаются",
+			"public": "copy",
+			"note": "Подключено 2026-12-10 по просьбе автора. Публикуется веб-копия из static/media/folders (D-031), исходники — только на компьютере."
 		}
 	]
 }

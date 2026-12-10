@@ -1,5 +1,5 @@
 {
-	"$comment": "Папки с фото и видео. Порядок здесь = порядок на рабочем столе. Папка появляется, когда её открыло событие (content/archive/game.json → folders). photos — ключи из media.json; ПОКА ЗАГЛУШКИ макета — настоящие фото и видео автор добавит позже. legacy — папки старого макета (тропинки), в новом сценарии не показываются.",
+	"$comment": "Папки с фото и видео. Порядок здесь = порядок на рабочем столе. Папка появляется, когда её открыло событие (content/archive/game.json → folders). photos — ключи из media.json; ПОКА ЗАГЛУШКИ макета — настоящие фото и видео автор добавит позже. legacy — папки старого макета (тропинки), в новом сценарии не показываются. media: true — показывать настоящие фото/видео из content/media/<ключ>/ (scripts/folders.mjs); без него — заглушки, даже если папка в content/media есть.",
 	"folders": {
 		"yacht": {
 			"name": "01_YACHT",
@@ -11,7 +11,8 @@
 				"seaperson",
 				"beach",
 				"sneakers"
-			]
+			],
+			"media": true
 		},
 		"exhibition": {
 			"name": "02_EXHIBITION",
@@ -55,7 +56,8 @@
 				"blur",
 				"sneakers",
 				"street"
-			]
+			],
+			"media": true
 		},
 		"marina": {
 			"name": "06_MARINA",
@@ -77,7 +79,8 @@
 				"blur",
 				"chime",
 				"street"
-			]
+			],
+			"media": true
 		},
 		"stpatrick": {
 			"name": "08_ST_PATRICK",

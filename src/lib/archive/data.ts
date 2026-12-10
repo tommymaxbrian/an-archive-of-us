@@ -19,6 +19,7 @@ import textsJson from '#content/archive/texts.json';
 import gameJson from '#content/archive/game.json';
 import { media } from '#lib/utils/media.ts';
 import embeds from './embeds.generated.json';
+import folderFiles from './folders.generated.json';
 
 export interface Theme {
 	bg: string;
@@ -41,6 +42,8 @@ export interface Folder {
 	photos: string[];
 	/** папка старого макета (тропинки) — в новом сценарии не показывается */
 	legacy?: boolean;
+	/** показывать настоящие медиа из content/media/<ключ>/ */
+	media?: boolean;
 }
 
 export interface StoryChoice {
@@ -139,6 +142,36 @@ export const achievementImg = (id: string): string => (achievements[id]?.img ? m
 export const folders = foldersJson.folders as Record<string, Folder>;
 /** папки нового сценария по порядку (старые папки макета — legacy — не показываются) */
 export const folderIds = Object.keys(folders).filter((k) => !folders[k].legacy);
+
+/** Файл папки: настоящий (из content/media/<id>/ → scripts/folders.mjs) или заглушка макета */
+export interface FolderFile {
+	type: 'photo' | 'video';
+	src: string;
+	poster?: string;
+	/** заглушка: «видео» без файла — картинка из макета */
+	stub?: boolean;
+}
+/** Все файлы папки по порядку. Есть настоящие медиа — только они; нет — заглушки макета (видео-заглушка + фото). */
+export function folderMedia(id: string): FolderFile[] {
+	const real = (folderFiles as Record<string, FolderFile[]>)[id];
+	if (real?.length) return real.map((f) => ({ ...f, src: media(f.src), poster: f.poster ? media(f.poster) : undefined }));
+	const F = folders[id];
+	if (!F) return [];
+	return [{ type: 'video', src: img(F.photos[0]), stub: true }, ...F.photos.map((p) => ({ type: 'photo' as const, src: img(p) }))];
+}
+/** Обложка папки: первое фото (или кадр первого видео) */
+export function folderCover(id: string): string {
+	const all = folderMedia(id);
+	const f = all.find((x) => x.type === 'photo') ?? all[0];
+	return f ? (f.type === 'video' && f.poster ? f.poster : f.src) : '';
+}
+/** Подпись «N FILES · PHOTO + VIDEO» */
+export function folderCount(id: string): string {
+	const all = folderMedia(id);
+	const v = all.filter((x) => x.type === 'video').length;
+	const p = all.length - v;
+	return all.length + ' FILES' + (p && v ? ' · PHOTO + VIDEO' : v ? ' · VIDEO' : ' · PHOTO');
+}
 export const stories = storiesJson.stories as Record<string, Story>;
 export const paths = pathsJson.paths as PathDef[];
 export const again = pathsJson.again as { label: string }[];
