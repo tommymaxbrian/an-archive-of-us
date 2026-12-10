@@ -893,8 +893,8 @@ export function checklist() {
 		{ id: 'joke', label: I.joke, done: f.jokeDone },
 		{ id: 'yarik', label: I.yarik, done: f.yarikSmoked },
 		{ id: 'artur', label: I.artur, done: f.arturDone },
-		{ id: 'liza', label: I.liza, done: f.lizaHelped },
-		{ id: 'lucas', label: I.lucas, done: f.lucasArrived }
+		{ id: 'liza', label: I.liza, done: f.lizaHelped }
+		// Лукаса в списке нет: его приход — сюрприз финала (просьба автора 2026-12-10, без спойлеров)
 	];
 }
 
@@ -962,8 +962,9 @@ export function tick(dt: number) {
 		f.lizaWasted = true;
 		think('lizaWasted');
 	}
-	// Лукас пришёл — но игрок узнает об этом от Ярика (Маша Лукаса не знает)
-	if (!f.lucasPending && !f.lucasArrived && ((f.lizaHelped && game.t > f.lizaHelpedAt + E.lucasAfterHelp) || game.t > E.lucasForce)) {
+	// Лукас НЕ приходит заранее, и о нём не предупреждают (просьба автора 2026-12-10): он появляется только в финале за стойкой.
+	// Старая ветка «Ярик рассказывает, что Лукас пришёл» выключена (CFG.lucasEarly = false)
+	if (CFG.lucasEarly && !f.lucasPending && !f.lucasArrived && ((f.lizaHelped && game.t > f.lizaHelpedAt + E.lucasAfterHelp) || game.t > E.lucasForce)) {
 		f.lucasPending = true;
 		think('lucasPending');
 	}

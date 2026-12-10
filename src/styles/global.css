@@ -56,3 +56,36 @@ canvas:focus-visible {
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
 }
+
+/* Ползунки (громкость и т. п.) — свои, без белой системной дорожки браузера (просьба автора 2026-12-10).
+   Цвет — --range-acc (по умолчанию кислотный), заполненная часть — --fill (0–100%), её ставит компонент. */
+input[type='range'] {
+	-webkit-appearance: none;
+	appearance: none;
+	background: transparent;
+	cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+	height: 4px;
+	background: linear-gradient(90deg, var(--range-acc, var(--acid)) var(--fill, 0%), rgb(255 255 255 / 0.14) var(--fill, 0%));
+}
+input[type='range']::-moz-range-track {
+	height: 4px;
+	background: linear-gradient(90deg, var(--range-acc, var(--acid)) var(--fill, 0%), rgb(255 255 255 / 0.14) var(--fill, 0%));
+}
+input[type='range']::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	width: 10px;
+	height: 16px;
+	margin-top: -6px;
+	background: var(--range-acc, var(--acid));
+	border: 0;
+	border-radius: 0;
+}
+input[type='range']::-moz-range-thumb {
+	width: 10px;
+	height: 16px;
+	background: var(--range-acc, var(--acid));
+	border: 0;
+	border-radius: 0;
+}

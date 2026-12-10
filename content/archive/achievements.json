@@ -10,7 +10,8 @@
 		"alkash": {
 			"title": "АЛКАШ",
 			"text": "congratulations. you are officially a problem.",
-			"from": "DIA NOCHE: LAST CALL"
+			"from": "DIA NOCHE: LAST CALL",
+			"img": "media/achievements/alkash.svg"
 		},
 		"it": {
 			"title": "АЙТИШНИК",
@@ -21,27 +22,32 @@
 		"wild": {
 			"title": "ДИКАЯ ЛЕСБИЯНКА",
 			"text": "world cup final. you knew every player. nobody else did.",
-			"from": "FATALIST"
+			"from": "FATALIST",
+			"img": "media/achievements/wild.svg"
 		},
 		"tostada": {
 			"title": "ТОСТАДА",
 			"text": "димасик угостил вас тостадой с лососем и авокадо. вы довольны и сыты.",
-			"from": "DEL MUNDO"
+			"from": "DEL MUNDO",
+			"img": "media/achievements/tostada.svg"
 		},
 		"solyanka": {
 			"title": "ЛУЧШАЯ СОЛЯНКА В ГОРОДЕ",
 			"text": "hangover: cured. soul: partially.",
-			"from": "VOLGA"
+			"from": "VOLGA",
+			"img": "media/achievements/solyanka.svg"
 		},
 		"tuberculosis": {
 			"title": "ТУБЕРКУЛЁЗ",
 			"text": "ibiza took your lungs and gave nothing back.",
-			"from": "IBIZA"
+			"from": "IBIZA",
+			"img": "media/achievements/tuberculosis.svg"
 		},
 		"bugs": {
 			"title": "ГРОЗА КЛОПОВ",
 			"text": "three waves. zero mercy. the bed is yours again.",
-			"from": "ROOM · GAME STATION"
+			"from": "ROOM · GAME STATION",
+			"img": "media/achievements/bugs.svg"
 		}
 	},
 	"triggers": {

@@ -1,23 +1,82 @@
 <!--
-	РОЗЫГРЫШ jarvito — С НЕГО НАЧИНАЕТСЯ ИГРА (просьба автора 2026-12-09; ArchiveApp показывает его до терминала знакомства): «критическая ошибка» → «системное окно macOS» о стёртом диске →
-	экран гаснет, будто компьютер выключился → «АХАХАХА. ладно, прости».
+	РОЗЫГРЫШ jarvito — С НЕГО НАЧИНАЕТСЯ ИГРА (просьба автора 2026-12-09; ArchiveApp показывает его до терминала знакомства).
+	2026-12-10 — «больше динамики, без красных error, реальнее, как взлом мака»: в терминале быстро выполняются команды,
+	сыплются строки удаления файлов, на доли секунды мелькают окошки (Finder, Disk Utility…), бежит полоска стирания →
+	всё замирает → «системное окно macOS» о стёртом диске → экран гаснет → «АХАХАХА. ладно, прости».
 	ТОЛЬКО картинка и текст внутри страницы: никаких системных команд, файлов, разрешений и настоящих уведомлений ОС.
-	Режиссёр (story.svelte.ts) запускает его, когда архив свободен (не во время видео, игр, сбоя). Тексты — story.json → prank.
+	Тексты — content/jarvito/story.json → prank.
 -->
 <script lang="ts">
+	import { prefersReducedMotion } from '#lib/storage/settings.svelte.ts';
 	import { saveProgress, setFlag, ui } from '../state.svelte.ts';
 	import { storyTexts as T } from '../story.svelte.ts';
 
-	let phase = $state<'code' | 'error' | 'mac' | 'off' | 'joke'>('code');
-	let shown = $state(0);
+	let phase = $state<'code' | 'mac' | 'off' | 'joke'>('code');
 	const P = T.prank;
+	/** строки терминала (видны последние) */
+	let rows = $state<{ k: 'cmd' | 'out' | 'sys'; t: string }[]>([]);
+	/** окошки, которые мелькают на доли секунды */
+	let pops = $state<{ id: number; x: number; y: number; t: string; x2: string; bar: number }[]>([]);
+	let pct = $state(0);
+	let scr = $state<HTMLPreElement>();
+
+	// правдоподобные пути — придуманные, ничего не читаем с компьютера
+	const DIRS = ['~/archive/memories', '~/Pictures/Photos Library.photoslibrary/originals', '~/Movies', '~/Library/Messages/Attachments', '~/Desktop', '~/Documents/valencia'];
+	const EXT = ['JPG', 'HEIC', 'MOV', 'MP4', 'PNG', 'm4a'];
+	const rnd = (n: number) => Math.floor(Math.random() * n);
+	const file = () => `${DIRS[rnd(DIRS.length)]}/IMG_${1000 + rnd(8999)}.${EXT[rnd(EXT.length)]}`;
+	const hex = () => '0x' + rnd(0xffffff).toString(16).padStart(6, '0');
 
 	$effect(() => {
+		const fast = prefersReducedMotion();
 		const timers: ReturnType<typeof setTimeout>[] = [];
 		const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
-		at(1400, () => (phase = 'error'));
-		P.lines.forEach((_, i) => at(1500 + i * 220, () => (shown = i + 1)));
-		at(1500 + P.lines.length * 220 + 900, () => (phase = 'mac'));
+		const push = (k: 'cmd' | 'out' | 'sys', t: string) => {
+			rows.push({ k, t });
+			if (rows.length > 60) rows.splice(0, rows.length - 60);
+			requestAnimationFrame(() => scr?.scrollTo({ top: scr.scrollHeight }));
+		};
+		let t = 300;
+		// команды по очереди, между ними — поток вывода
+		P.code.forEach((c, ci) => {
+			// команда «печатается» очень быстро
+			at(t, () => push('cmd', ''));
+			for (let k = 1; k <= c.length; k++) at(t + k * 14, () => (rows[rows.length - 1].t = c.slice(0, k)));
+			t += c.length * 14 + 120;
+			const n = fast ? 3 : ci < 2 ? 6 : 26;
+			for (let k = 0; k < n; k++) {
+				at(t, () => {
+					const r = Math.random();
+					if (ci === 1) push('out', `/dev/disk0s${1 + rnd(4)}   APFS Volume   ${(rnd(900) + 20).toFixed(0)}.${rnd(9)} GB   ${hex()}`);
+					else if (r < 0.7) push('out', `removed '${file()}'`);
+					else if (r < 0.85) push('sys', P.lines[rnd(P.lines.length - 2)]); // две последние строки — только в самом конце
+					else push('out', `[${hex()}] unlink ok · inode ${rnd(9_999_999)}`);
+				});
+				t += fast ? 120 : 18 + rnd(30);
+			}
+			at(t, () => (pct = Math.round(((ci + 1) / P.code.length) * 100)));
+			t += 90;
+		});
+		// мелькающие окошки (без «меньше движения»)
+		if (!fast) {
+			let id = 0;
+			for (let w = 400; w < t - 200; w += 110 + rnd(170)) {
+				at(w, () => {
+					const [title, text] = P.popups[rnd(P.popups.length)];
+					const pop = { id: ++id, x: 6 + rnd(64), y: 8 + rnd(66), t: title, x2: text, bar: 20 + rnd(80) };
+					pops.push(pop);
+					// живёт от «миллисекунды» до пары кадров
+					setTimeout(() => (pops = pops.filter((q) => q.id !== pop.id)), 40 + rnd(180));
+				});
+			}
+		}
+		// финальные строки, всё замирает — системное окно
+		at(t + 100, () => P.lines.slice(-2).forEach((l) => push('sys', l)));
+		at(t + 200, () => (pct = 100));
+		at(t + 900, () => {
+			pops = [];
+			phase = 'mac';
+		});
 		return () => timers.forEach(clearTimeout);
 	});
 	function ok() {
@@ -33,10 +92,20 @@
 </script>
 
 <div class="prank" data-testid="prank" data-phase={phase}>
-	{#if phase === 'code'}
-		<pre class="code">{P.code.map((c) => '$ ' + c).join('\n')}</pre>
-	{:else if phase === 'error' || phase === 'mac'}
-		<pre class="crit">{P.lines.slice(0, shown).join('\n')}</pre>
+	{#if phase === 'code' || phase === 'mac'}
+		<div class="term" class:frozen={phase === 'mac'}>
+			<div class="tbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>root — zsh — 120×40</div>
+			<pre class="scr" bind:this={scr}>{#each rows as r, i (i)}<span class={r.k}>{r.k === 'cmd' ? 'macbook:~ root# ' : ''}{r.t}</span>
+{/each}</pre>
+			<div class="prog" aria-hidden="true"><span>erasing disk0s2</span><b><i style="width: {pct}%"></i></b><span>{pct}%</span></div>
+		</div>
+		{#each pops as w (w.id)}
+			<div class="pop" aria-hidden="true" style="left: {w.x}vw; top: {w.y}vh">
+				<div class="pt"><span class="dots"><i></i><i></i><i></i></span>{w.t}</div>
+				<div class="px2">{w.x2}</div>
+				<b><i style="width: {w.bar}%"></i></b>
+			</div>
+		{/each}
 		{#if phase === 'mac'}
 			<!-- имитация системного окна macOS — только рисунок на странице -->
 			<div class="mac" role="alertdialog" aria-label={P.mac.title}>
@@ -59,31 +128,132 @@
 		--mac-bg: #ececec;
 		--mac-text: #1d1d1f;
 		--mac-blue: #0a84ff;
+		--term-bg: #1e1e1e;
+		--term-text: #d4d4d4;
+		--term-dim: #8a8a8a;
+		--term-cmd: #e8e8e8;
+		--term-green: #4ec96b;
 		position: fixed;
 		inset: 0;
 		z-index: 500;
 		background: #000;
-		color: #d8d8d8;
+		color: var(--term-text);
 		font-family: var(--font-mono);
 		display: grid;
 		place-items: center;
 		cursor: default;
+		overflow: hidden;
 	}
-	.code,
-	.crit {
+	/* окно «Терминала» на весь экран */
+	.term {
 		position: absolute;
-		left: 6vw;
-		top: 8vh;
-		margin: 0;
-		font-size: 15px;
-		line-height: 1.6;
-		white-space: pre-wrap;
+		inset: 3vh 3vw;
+		display: flex;
+		flex-direction: column;
+		background: var(--term-bg);
+		border-radius: 10px;
+		box-shadow: 0 20px 60px rgb(0 0 0 / 0.7);
+		overflow: hidden;
 	}
-	.crit {
-		color: #ff453a;
+	.term.frozen {
+		filter: brightness(0.55);
+	}
+	.tbar,
+	.pt {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 6px 10px;
+		background: #2d2d2d;
+		color: #b0b0b0;
+		font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+		font-size: 12px;
+	}
+	.dots {
+		display: inline-flex;
+		gap: 6px;
+	}
+	.dots i {
+		width: 11px;
+		height: 11px;
+		border-radius: 50%;
+		background: #ff5f57;
+	}
+	.dots i:nth-child(2) {
+		background: #febc2e;
+	}
+	.dots i:nth-child(3) {
+		background: #28c840;
+	}
+	.scr {
+		flex: 1;
+		margin: 0;
+		padding: 10px 14px;
+		overflow: hidden;
+		font-size: 13px;
+		line-height: 1.45;
+		white-space: pre-wrap;
+		word-break: break-all;
+	}
+	.scr .cmd {
+		color: var(--term-cmd);
+		font-weight: 700;
+	}
+	.scr .out {
+		color: var(--term-dim);
+	}
+	.scr .sys {
+		color: var(--term-green);
+	}
+	.prog {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 14px 12px;
+		font-size: 12px;
+		color: var(--term-dim);
+	}
+	.prog b,
+	.pop b {
+		flex: 1;
+		height: 6px;
+		background: #3a3a3a;
+		border-radius: 3px;
+		overflow: hidden;
+	}
+	.prog i,
+	.pop i {
+		display: block;
+		height: 100%;
+		background: var(--mac-blue);
+	}
+	/* окошки на доли секунды */
+	.pop {
+		position: absolute;
+		z-index: 2;
+		width: 250px;
+		background: var(--mac-bg);
+		color: var(--mac-text);
+		border-radius: 8px;
+		box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
+		overflow: hidden;
+		font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+	}
+	.pop .pt {
+		background: #dcdcdc;
+		color: #4a4a4a;
+	}
+	.px2 {
+		padding: 10px 12px 6px;
+		font-size: 12px;
+	}
+	.pop b {
+		display: block;
+		margin: 4px 12px 12px;
 	}
 	.mac {
 		position: relative;
+		z-index: 3;
 		width: 260px;
 		padding: 20px 16px 16px;
 		border-radius: 12px;
@@ -141,5 +311,13 @@
 		color: #e4ff3a;
 		font: inherit;
 		padding: 0 14px;
+	}
+	@media (max-width: 600px) {
+		.scr {
+			font-size: 11px;
+		}
+		.pop {
+			width: 200px;
+		}
 	}
 </style>

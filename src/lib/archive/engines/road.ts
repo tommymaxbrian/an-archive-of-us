@@ -1219,11 +1219,20 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			const far = tang[Math.min(NS, idx + 40)];
 			const cv = Math.abs(Math.atan2(Math.sin(Math.atan2(far.x, far.z) - hd), Math.cos(Math.atan2(far.x, far.z) - hd)));
 			thr = v < (cv > 0.5 ? 14 : cv > 0.25 ? 20 : 27) ? 1 : 0;
+			// у точки назначения Алина сбрасывает скорость заранее
+			const toEnd = Math.hypot(x - end.x, z - end.z);
+			if (toEnd < 80) thr = v < Math.max(3, toEnd * 0.3) ? 1 : 0;
+		}
+		// приехали — машина сама тормозит и стоит на месте (просьба автора 2026-12-10), газ больше не работает
+		if (arrived) {
+			thr = 0;
+			st = 0;
+			v = v > 0 ? Math.max(0, v - 18 * dt) : Math.min(0, v + 18 * dt);
 		}
 		const maxV = onRoad ? 36 : 12;
 		if (thr) v += (v < maxV ? 12 : 0) * dt;
 		if (v > maxV) v -= (v - maxV) * 2.2 * dt;
-		if (brk) {
+		if (brk && !arrived) {
 			if (v > 0.5) v -= 26 * dt;
 			else v = Math.max(-7, v - 7 * dt);
 		}
@@ -1232,7 +1241,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		const fx = Math.sin(hd);
 		const fz = Math.cos(hd);
 		const grade = (hf(x + fx * 2, z + fz * 2) - hf(x - fx * 2, z - fz * 2)) / 4;
-		v -= 9.8 * grade * dt * 0.8;
+		if (!arrived) v -= 9.8 * grade * dt * 0.8; // на месте не скатывается
 		hd += st * 1.7 * Math.min(1, Math.abs(v) / 7) * (1 - Math.min(0.55, Math.abs(v) / 75)) * (v < 0 ? -1 : 1) * dt;
 		x += Math.sin(hd) * v * dt;
 		z += Math.cos(hd) * v * dt;

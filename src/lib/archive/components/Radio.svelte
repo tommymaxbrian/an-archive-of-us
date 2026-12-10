@@ -159,6 +159,7 @@
 				step="1"
 				aria-label="volume"
 				value={Math.round(settings.musicVolume * 100)}
+				style="--fill: {Math.round(settings.musicVolume * 100)}%"
 				oninput={(e) => audio.setMusicVolume(+e.currentTarget.value / 100)}
 			/>
 			<span class="vol-n">{String(Math.round(settings.musicVolume * 100)).padStart(3, '0')}</span>
@@ -366,7 +367,7 @@
 		flex: 1;
 		min-width: 0;
 		height: 44px;
-		accent-color: var(--acc);
+		--range-acc: var(--acc);
 	}
 	.vol-n {
 		color: var(--text);

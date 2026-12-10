@@ -97,7 +97,9 @@ function fresh() {
 		/** серии телевизора в комнате, которые уже посмотрела (все → папка gang bang) */
 		tvSeen: [] as string[],
 		/** поездка с Алиной: маршрут (game.json → drives) */
-		trip: null as string | null
+		trip: null as string | null,
+		/** окно «получено» по центру (например, радио — сюжет выдаёт его, как предмет). Не сохраняется */
+		got: null as string | null
 	};
 }
 

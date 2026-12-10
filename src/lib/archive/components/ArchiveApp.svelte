@@ -38,6 +38,8 @@
 	import JarvitoLog from './JarvitoLog.svelte';
 	import JarvitoDialog from './JarvitoDialog.svelte';
 	import JarvitoQuiz from './JarvitoQuiz.svelte';
+	import JarvitoHighlight from './JarvitoHighlight.svelte';
+	import Got from './Got.svelte';
 	import { startJarvito } from '#lib/jarvito/core.svelte.ts';
 	import { jv } from '#lib/jarvito/say.svelte.ts';
 	import { KEY as JV_KEY } from '#lib/jarvito/memory.svelte.ts';
@@ -141,7 +143,9 @@
 	{#if ui.art}<ArtifactView id={ui.art} />{/if}
 	{#if ui.found.length}<Found />{/if}
 	{#if jv.quiz}<JarvitoQuiz />{/if}
+	{#if ui.got}<Got />{/if}
 	{#if jv.open && jv.cur?.big && !jv.boot}<JarvitoDialog />{/if}
+	<JarvitoHighlight />
 	{#if jv.log}<JarvitoLog />{/if}
 	<!-- самое начало игры (D-036): розыгрыш «диск стёрт» → jarvito извиняется → терминал знакомства -->
 	{#if jv.boot}{#if hasFlag('prank:done')}<JarvitoBoot />{:else}<Prank />{/if}{/if}

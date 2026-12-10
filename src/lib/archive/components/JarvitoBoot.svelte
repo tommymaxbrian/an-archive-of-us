@@ -15,7 +15,8 @@
 	let rows = $state<Row[]>([]);
 	/** печатается сейчас (строка jarvito появляется по буквам) */
 	let typing = $state('');
-	let phase = $state<'boot' | 'philo' | 'ask' | 'talk' | 'out'>('boot');
+	let phase = $state<'boot' | 'philo' | 'ask' | 'talk' | 'enter' | 'out'>('boot');
+	let enterBtn = $state<HTMLButtonElement>();
 	/** варианты ответа текущего философского вопроса (до имени) */
 	let philo = $state<{ label: string; reply: string }[]>([]);
 	let pick: ((i: number) => void) | null = null;
@@ -112,6 +113,14 @@
 		for (const l of intro.after) if (alive) await type(l);
 		if (!alive) return;
 		await type(intro.start);
+		// архив открывается только по её кнопке — чтобы успела дочитать (просьба автора 2026-12-10)
+		phase = 'enter';
+		await scroll();
+		await tick();
+		enterBtn?.focus();
+	}
+	async function enter() {
+		if (phase !== 'enter') return;
 		phase = 'out';
 		finishIntro();
 		await wait(900);
@@ -142,6 +151,10 @@
 				<input bind:this={input} bind:value={name} maxlength="24" autocomplete="off" spellcheck="false" aria-label={intro.placeholder} placeholder={intro.placeholder} data-testid="jarvito-name" />
 				<button type="submit" class="btn">{intro.enter}</button>
 			</form>
+		{:else if phase === 'enter'}
+			<div class="offer">
+				<button class="btn go" bind:this={enterBtn} data-testid="jarvito-enter" onclick={enter}>&gt; {intro.go}</button>
+			</div>
 		{:else if phase === 'philo'}
 			<div class="offer">
 				{#each philo as c, i (c.label)}<button class="btn" data-testid="jarvito-philo" onclick={() => choose(i)}>&gt; [{i + 1}] {c.label}</button>{/each}
@@ -265,6 +278,10 @@
 			background: var(--t-me);
 			border-color: var(--t-me);
 		}
+	}
+	.btn.go {
+		color: var(--t-me);
+		border-color: var(--t-me);
 	}
 	.offer {
 		display: flex;

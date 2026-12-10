@@ -1,5 +1,5 @@
 <!--
-	Карта GO OUT «JULY IN VALENCIA» в стиле карты из игры: настоящие улицы Валенсии (OpenStreetMap,
+	Карта «VALENCIA MAP» в стиле карты из игры: настоящие улицы Валенсии (OpenStreetMap,
 	картинка — scripts/gta-map.mjs), метки баров, клубов и поездок (content/archive/map.json → places).
 	Карту можно таскать и приближать (мышь, колесо, пальцы, кнопки + −). Клик по метке — карточка места
 	и «метка маршрута». Справа — легенда со списком мест.
@@ -17,22 +17,61 @@
 	import explainTalk from '#content/jarvito/explain.json';
 	import { markSaid, mem, wasSaid } from '#lib/jarvito/memory.svelte.ts';
 	import { fmt } from '#lib/jarvito/data.ts';
+	import { collapse, jv } from '#lib/jarvito/say.svelte.ts';
 
 	/* ---------- jarvito сбоку: комментирует карту (content/jarvito/map.json) ---------- */
 	const MT = mapTalk as unknown as { how: string; enter: string[]; places: Record<string, string[]>; kinds: Record<string, string[]>; done: string[]; idle: string[] };
 	let jline = $state<{ t: string; n: number } | null>(null);
 	let jn = 0;
 	const any = (l: string[] | undefined) => (l?.length ? l[Math.floor(Math.random() * l.length)] : '');
+	// говорит в одном месте за раз: пока по центру важный диалог, окошко сбоку молчит — реплика ждёт
+	let held: string | null = null;
+	/** ждём, пока появится и закроется вопрос по центру (иначе реплика сбоку и диалог заговорили бы разом) */
+	let waitAsk = false;
 	function jsay(t: string) {
-		if (t) jline = { t: fmt(t, { name: mem.name }), n: ++jn };
+		if (!t) return;
+		const x = fmt(t, { name: mem.name });
+		if (jv.open && jv.cur?.big) held = x;
+		else jline = { t: x, n: ++jn };
 	}
+	$effect(() => {
+		const busy = jv.open && !!jv.cur?.big;
+		if (busy) waitAsk = false;
+		if (!busy && held && !waitAsk)
+			untrack(() => {
+				const x = held!;
+				held = null;
+				setTimeout(() => (jline = { t: x, n: ++jn }), 700);
+			});
+	});
+	// реплика чата, показанная на карте (ответ на её выбор в диалоге), — в окошко сбоку, а не в невидимый чат
+	$effect(() => {
+		const m = jv.cur;
+		if (m && !m.big && jv.open)
+			untrack(() => {
+				jsay(m.text);
+				collapse();
+			});
+	});
 	// первый раз — как пользоваться картой, потом — короткая реплика при входе
 	$effect(() =>
 		untrack(() => {
-			if (!wasSaid('ex:map')) {
-				markSaid('ex:map');
-				jsay(MT.how);
-			} else jsay(any(MT.enter));
+			// сейчас по центру будет вопрос «чем займёмся» (первый заход) — инструктаж подождёт, пока она ответит
+			const askSoon = hasFlag('beat:map') && !hasFlag('beat:first');
+			const t = !wasSaid('ex:map') ? MT.how : any(MT.enter);
+			markSaid('ex:map');
+			if (askSoon) {
+				held = fmt(t, { name: mem.name });
+				waitAsk = true;
+				// вопрос так и не появился (например, сюжет выключен) — через 8 с говорим как обычно
+				setTimeout(() => {
+					if (waitAsk && held) {
+						waitAsk = false;
+						jline = { t: held, n: ++jn };
+						held = null;
+					}
+				}, 8000);
+			} else jsay(t);
 		})
 	);
 	// выбрала точку — про неё; долго ничего не делает — пинает
@@ -84,23 +123,20 @@
 	let cx = $state(0.5);
 	let cy = $state(0.5);
 	let sel = $state<string | null>(null);
-	let waypoint = $state<string | null>(null);
 	let legend = $state(false);
 	// у бара dia noche есть своя 3D-игра (DIA NOCHE: LAST CALL)
 	let play = $state(false);
 	const cur = $derived(places.find((p) => p.id === sel));
-	// место с мгновенной наградой (spook, del mundo): награда прямо на карте, без отдельной сцены
-	$effect(() => {
-		if (sel && gamePlaces[sel]?.kind === 'instant') grant(gamePlaces[sel].event);
-	});
 	function act(id: string) {
 		const g = gamePlaces[id];
 		if (!g) return;
-		if (g.kind === 'cut') openCut(id, 'map');
+		// место с мгновенной наградой (spook, del mundo): награда только после кнопки «отправиться», не при выборе точки
+		if (g.kind === 'instant') grant(g.event);
+		else if (g.kind === 'cut') openCut(id, 'map');
 		else if (g.kind === 'game') play = true;
 		else if (g.kind === 'alina') alina = true;
 	}
-	const actLabel: Record<string, string> = { cut: '▶ СМОТРЕТЬ', game: '▶ PLAY LAST CALL', alina: '▶ ЗАГЛЯНУТЬ' };
+	const actLabel: Record<string, string> = { cut: '▶ СМОТРЕТЬ', game: '▶ PLAY LAST CALL', alina: '▶ ЗАГЛЯНУТЬ', instant: '▶ ОТПРАВИТЬСЯ' };
 
 	// размер карты на экране при z = 1: закрывает весь экран (как пауза-карта в игре)
 	const base = $derived(Math.max(size.w / mapAspect, size.h));
@@ -236,15 +272,18 @@
 				<button
 					class="blip"
 					class:on={sel === p.id}
+					class:visited={placeDone(p.id)}
 					data-place={p.id}
+					data-done={placeDone(p.id)}
 					style="left: {p.x}%; top: {p.y}%; --c: {k.color}"
-					aria-label="{p.name} — {k.label}"
+					aria-label="{p.name} — {k.label}{placeDone(p.id) ? ' — пройдено' : ''}"
 					onclick={() => pick(p.id)}
 				>
 					<span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={k.icon} /></svg></span>
 					{#if p.arrow}<span class="arrow {p.arrow}" aria-hidden="true">➜</span>{/if}
 					<span class="name">{p.name}</span>
-					{#if waypoint === p.id}<span class="wp" aria-hidden="true"></span>{/if}
+					<!-- пройденная точка: галочка; ещё не пройденная — пульсирует, чтобы было видно, куда ещё надо -->
+					{#if placeDone(p.id)}<span class="chk" aria-hidden="true">✓</span>{:else}<span class="todo" aria-hidden="true"></span>{/if}
 				</button>
 			{/each}
 		</div>
@@ -263,7 +302,7 @@
 		{#each Object.entries(KIND).filter(([kd]) => places.some((p) => p.kind === kd)) as [kind, k] (kind)}
 			<div class="lk"><span class="dot sm" style="--c: {k.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={k.icon} /></svg></span>{k.label}</div>
 			{#each places.filter((p) => p.kind === kind) as p (p.id)}
-				<button class="li" class:on={sel === p.id} onclick={() => focus(p.id)}>{p.name}</button>
+				<button class="li" class:on={sel === p.id} class:visited={placeDone(p.id)} onclick={() => focus(p.id)}>{p.name}{placeDone(p.id) ? ' ✓' : ''}</button>
 			{/each}
 		{/each}
 	</aside>
@@ -274,9 +313,8 @@
 			<div class="ck" style="background: {k.color}">{k.label}</div>
 			<div class="cn">{cur.name}</div>
 			<div class="cb">
-				{#if gamePlaces[cur.id]?.kind === 'instant'}<span class="done">{placeDone(cur.id) ? '✓ награда получена' : ''}</span>
+				{#if gamePlaces[cur.id]?.kind === 'instant' && placeDone(cur.id)}<span class="done">✓ награда получена</span>
 				{:else if gamePlaces[cur.id]}<button class="gbtn go" data-testid={cur.id === 'dia-noche' ? 'play-dianoche' : 'place-go'} onclick={() => act(cur.id)}>{actLabel[gamePlaces[cur.id].kind]}{placeDone(cur.id) ? ' ✓' : ''}</button>{/if}
-				<button class="gbtn" onclick={() => (waypoint = waypoint === cur.id ? null : cur.id)}>{waypoint === cur.id ? 'REMOVE WAYPOINT' : 'SET WAYPOINT'}</button>
 				<button class="gbtn" aria-label="закрыть" onclick={() => (sel = null)}>✕</button>
 			</div>
 		</div>
@@ -441,18 +479,56 @@
 		top: 18px;
 		transform: rotate(25deg);
 	}
-	/* метка маршрута — розовый маркер над местом */
-	.wp {
+	/* пройденная точка — зелёная галочка на значке, сам значок приглушён */
+	.chk {
 		position: absolute;
-		left: 12px;
-		top: -26px;
+		left: 26px;
+		top: -2px;
 		width: 18px;
 		height: 18px;
-		background: var(--g-acc);
-		border: 2px solid #fff;
-		border-radius: 50% 50% 50% 0;
-		transform: rotate(-45deg);
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+		border-radius: 50%;
+		background: #3ecf5a;
+		border: 2px solid #0b0b0b;
+		color: #0b0b0b;
+		font-size: 11px;
+		font-weight: 900;
+		line-height: 14px;
+		text-align: center;
+	}
+	.blip.visited .dot {
+		filter: saturate(0.45) brightness(0.8);
+	}
+	.blip.visited .name {
+		opacity: 0.75;
+	}
+	/* ещё не пройдено — кольцо пульсирует вокруг значка */
+	.todo {
+		position: absolute;
+		left: 7px;
+		top: 7px;
+		width: 30px;
+		height: 30px;
+		border-radius: 50%;
+		border: 2px solid var(--c);
+		pointer-events: none;
+		animation: ping 1.8s ease-out infinite;
+	}
+	@keyframes ping {
+		from {
+			transform: scale(0.9);
+			opacity: 0.9;
+		}
+		to {
+			transform: scale(1.7);
+			opacity: 0;
+		}
+	}
+	:global(:root[data-motion='reduced']) .todo {
+		animation: none;
+		opacity: 0.8;
+	}
+	.li.visited {
+		color: #9aa3a6;
 	}
 	@media (hover: hover) {
 		.blip:hover .name {
@@ -588,18 +664,27 @@
 	}
 	.cn {
 		padding: 6px 12px 2px;
-		font-size: 30px;
+		font-size: 24px;
+		line-height: 1.05;
+		overflow-wrap: anywhere;
 		font-weight: 900;
 		font-style: italic;
 		text-transform: uppercase;
 	}
 	.cb {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
 		gap: 6px;
 		padding: 6px 10px 10px;
 	}
 	.cb .gbtn {
 		background: rgba(255, 255, 255, 0.12);
+		white-space: normal;
+		text-align: left;
+	}
+	.cb .go {
+		flex: 1 1 auto;
 	}
 	.zoom {
 		position: absolute;

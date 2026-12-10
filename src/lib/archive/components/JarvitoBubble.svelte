@@ -2,21 +2,56 @@
 	jarvito — ФОНОВЫЙ ЧАТ (режим A) справа внизу, под радио. Важное (big) открывается окном по центру — JarvitoDialog;
 	здесь от него остаётся свёрнутая строчка.
 	Сообщение под радио (стоит на месте прежней шкалы DISCOVERED).
+	2026-12-10: печатает по буквам не спеша; новое сообщение мигает рамкой и меткой NEW; сверху подпись — к какому событию
+	реплика (about); пока по центру идёт важный диалог, здесь остаётся прошлая реплика чата (не дублируем текст диалога).
 	Новое сообщение раскрывается само; обычное через несколько секунд сворачивается в строчку,
 	с вариантами ответа — ждёт выбора. ≡ — история сообщений. Логика — #lib/jarvito/say.svelte.ts.
 	На телефоне, если радио не видно на экране, раскрытое сообщение всплывает внизу экрана.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { prefersReducedMotion } from '#lib/storage/settings.svelte.ts';
 	import { mem } from '#lib/jarvito/memory.svelte.ts';
 	import { choose, collapse, expand, jv } from '#lib/jarvito/say.svelte.ts';
 
 	let el = $state<HTMLDivElement>();
 	let seen = $state(true);
-	const cur = $derived(jv.cur);
-	const showChoices = $derived(!!cur?.choices && !jv.answered && jv.open);
+	// в чате — текущая реплика, если она для чата; во время важного диалога — последняя реплика чата
+	const live = $derived(!!jv.cur && !jv.cur.big);
+	const cur = $derived(live ? jv.cur : jv.chat);
+	const isOpen = $derived(live && jv.open);
+	const showChoices = $derived(!!cur?.choices && !jv.answered && isOpen);
+	// печать по буквам и мигание «новое»
+	let typed = $state('');
+	let fresh = $state(false);
+	let lastId = 0;
+	$effect(() => {
+		const m = live && jv.open ? jv.cur : null;
+		if (!m || m.id === lastId) return;
+		lastId = m.id;
+		fresh = true;
+		const off = setTimeout(() => (fresh = false), 4000);
+		if (prefersReducedMotion()) {
+			typed = m.text;
+			return () => clearTimeout(off);
+		}
+		let i = 0;
+		typed = '';
+		const iv = setInterval(() => {
+			i++;
+			typed = m.text.slice(0, i);
+			if (i >= m.text.length) clearInterval(iv);
+		}, 35);
+		return () => {
+			clearInterval(iv);
+			clearTimeout(off);
+			typed = m.text;
+		};
+	});
+	const shown = $derived(cur && live && cur.id === lastId ? typed || '' : (cur?.text ?? ''));
+	const typingNow = $derived(live && jv.open && !!cur && shown.length < cur.text.length);
 	// на телефоне: раскрытое сообщение, а радио за пределами экрана → плашка внизу
-	const float = $derived(jv.open && !jv.cur?.big && !seen && !mem.quiet); // «потише» — без всплывашек поверх экрана
+	const float = $derived(isOpen && !seen && !mem.quiet); // «потише» — без всплывашек поверх экрана
 
 	onMount(() => {
 		if (typeof IntersectionObserver === 'undefined' || !el) return;
@@ -26,30 +61,31 @@
 	});
 	// компьютер: радио прокручивается внутри своей колонки — новое сообщение прокручиваем в вид
 	$effect(() => {
-		if (jv.open && jv.cur && el && matchMedia('(min-width: 901px)').matches) el.scrollIntoView({ block: 'nearest' });
+		if (isOpen && el && matchMedia('(min-width: 901px)').matches) el.scrollIntoView({ block: 'nearest' });
 	});
 </script>
 
-<div class="jv" bind:this={el} data-testid="jarvito" data-open={jv.open}>
+<div class="jv" class:fresh bind:this={el} data-testid="jarvito" data-open={isOpen}>
 	<div class="head">
-		<span class="who"><span class="dot" class:live={jv.open} aria-hidden="true"></span>jarvito{#if mem.quiet}<span class="mute"> · тише</span>{/if}</span>
+		<span class="who"><span class="dot" class:live={isOpen} aria-hidden="true"></span>jarvito{#if mem.quiet}<span class="mute"> · тише</span>{/if}{#if fresh}<span class="newm">NEW</span>{/if}</span>
 		<button class="ic" aria-label="история сообщений jarvito" data-testid="jarvito-log-btn" onclick={() => (jv.log = true)}>≡</button>
 	</div>
 	{#if cur}
 		<div class="msg" class:float aria-live="polite" role="status">
-			{#if jv.open && !cur.big}
-				<p class="text" data-testid="jarvito-text">{cur.text}</p>
-				{#if showChoices}
+			{#if isOpen}
+				{#if cur.about}<div class="about" data-testid="jarvito-about">↳ {cur.about}</div>{/if}
+				<p class="text" data-testid="jarvito-text" aria-label={cur.text}>{shown}{#if typingNow}<span class="cur" aria-hidden="true"></span>{/if}</p>
+				{#if showChoices && !typingNow}
 					<div class="ch">
 						{#each cur.choices ?? [] as c, i (i)}
 							<button class="opt-j" onclick={() => choose(i)}>&gt; {c.label.toLowerCase()}</button>
 						{/each}
 					</div>
-				{:else}
+				{:else if !showChoices}
 					<button class="fold" aria-label="свернуть сообщение" onclick={collapse}>свернуть</button>
 				{/if}
 			{:else}
-				<button class="line" aria-label="развернуть сообщение jarvito" onclick={expand}>{cur.text}</button>
+				<button class="line" aria-label="развернуть сообщение jarvito" disabled={!live} onclick={expand}>{cur.about ? cur.about + ' · ' : ''}{cur.text}</button>
 			{/if}
 		</div>
 	{:else}
@@ -72,6 +108,40 @@
 		font-size: 13px;
 		line-height: 1.45;
 		color: var(--text);
+	}
+	/* новое сообщение — рамка мигает, рядом с именем метка NEW */
+	.jv.fresh {
+		animation: ping 0.5s steps(2) 4;
+		border-color: var(--jv-acc);
+	}
+	@keyframes ping {
+		50% {
+			box-shadow: 0 0 0 2px var(--jv-acc), 0 0 14px var(--jv-acc);
+		}
+	}
+	:global(:root[data-motion='reduced']) .jv.fresh {
+		animation: none;
+	}
+	.newm {
+		margin-left: 8px;
+		padding: 0 4px;
+		background: var(--jv-acc);
+		color: #fff;
+		font-size: 10px;
+	}
+	.about {
+		font-size: 11px;
+		letter-spacing: 0.5px;
+		color: var(--jv-acc);
+		text-transform: uppercase;
+	}
+	.cur {
+		display: inline-block;
+		width: 0.5em;
+		height: 1em;
+		margin-left: 1px;
+		vertical-align: -0.15em;
+		background: var(--text);
 	}
 	.head {
 		display: flex;

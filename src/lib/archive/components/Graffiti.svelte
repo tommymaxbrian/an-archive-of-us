@@ -3,10 +3,13 @@
 	Краска ложится облачком точек (разная плотность, разлёт, чуть потёков); внутри скрытого рисунка — яркая,
 	мимо — бледный «перепыл». Рисунок проявляется только от движения, сам не дорисовывается.
 	Когда закрашено need (content/archive/game.json → start.graffiti) — эпизод засчитан, рисунок «досыхает».
-	Рисунок пока — текст-маска (US · VLC); позже можно заменить картинкой автора.
+	2026-12-10: фон — фото стены автора (content/media/graffiti.JPG) без рисунка (портрет «WELCOME TO LIMBO» затёрт,
+	швы плитки дорисованы — static/media/graffiti/wall.jpg); баллончик проявляет НАСТОЯЩЕЕ фото с портретом (photo.jpg)
+	внутри маски reveal.png, а прогресс считается по самому рисунку (stencil.png). В конце фото проявляется целиком.
 -->
 <script lang="ts">
-	import { gameStart, img } from '../data.ts';
+	import { gameStart } from '../data.ts';
+	import { media } from '#lib/utils/media.ts';
 
 	let { ondone }: { ondone: () => void } = $props();
 	const G = gameStart.graffiti;
@@ -15,6 +18,16 @@
 	let cv = $state<HTMLCanvasElement>();
 	let progress = $state(0);
 	let done = $state(false);
+	let ready = $state(false);
+	// картинки сцены (размер фото 960×1280, маски 480×640 — те же пропорции)
+	const SRC = { wall: media('media/graffiti/wall.jpg'), photo: media('media/graffiti/photo.jpg'), reveal: media('media/graffiti/reveal.png'), stencil: media('media/graffiti/stencil.png') };
+	const load = (src: string) =>
+		new Promise<HTMLImageElement>((ok, no) => {
+			const im = new Image();
+			im.onload = () => ok(im);
+			im.onerror = no;
+			im.src = src;
+		});
 
 	$effect(() => {
 		const c = cv!;
@@ -22,7 +35,56 @@
 		const ctx = c.getContext('2d')!;
 		let w = 0;
 		let h = 0;
+		let dpr = 1;
 		let mask: Uint8ClampedArray = new Uint8ClampedArray(0);
+		/** где рисунок (по нему — прогресс) */
+		let art: Uint8ClampedArray = new Uint8ClampedArray(0);
+		// слои (быстро даже без видеокарты): ink — где брызнула краска (маска), dust — перепыл мимо, photo — фото с рисунком.
+		// На экране: перепыл + фото, вырезанное по маске краски. Склеиваем раз в кадр, а не на каждую каплю.
+		const ink = document.createElement('canvas');
+		const dust = document.createElement('canvas');
+		const photo = document.createElement('canvas');
+		const comp = document.createElement('canvas');
+		const ic = ink.getContext('2d')!;
+		const dc = dust.getContext('2d')!;
+		const cc = comp.getContext('2d')!;
+		let dirty = false;
+		let raf = 0;
+		function draw() {
+			raf = 0;
+			if (!dirty) return;
+			dirty = false;
+			cc.globalCompositeOperation = 'copy';
+			cc.drawImage(ink, 0, 0);
+			cc.globalCompositeOperation = 'source-in';
+			cc.drawImage(photo, 0, 0);
+			ctx.save();
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			ctx.clearRect(0, 0, c.width, c.height);
+			ctx.drawImage(dust, 0, 0);
+			ctx.drawImage(comp, 0, 0);
+			ctx.restore();
+		}
+		const redraw = () => {
+			dirty = true;
+			if (!raf) raf = requestAnimationFrame(draw);
+		};
+		let imgs: { photo: HTMLImageElement; reveal: HTMLImageElement; stencil: HTMLImageElement } | null = null;
+		let alive = true;
+		/** фото «как фон» (cover): та же раскладка, что у CSS background-size: cover */
+		function cover(iw: number, ih: number) {
+			const k = Math.max(w / iw, h / ih);
+			return { x: (w - iw * k) / 2, y: (h - ih * k) / 2, w: iw * k, h: ih * k };
+		}
+		function maskOf(im: HTMLImageElement) {
+			const m = document.createElement('canvas');
+			m.width = w;
+			m.height = h;
+			const mc = m.getContext('2d', { willReadFrequently: true })!;
+			const r = cover(im.naturalWidth, im.naturalHeight);
+			mc.drawImage(im, r.x, r.y, r.w, r.h);
+			return mc.getImageData(0, 0, w, h).data;
+		}
 		// точки проверки покрытия (сетка по рисунку) и какие уже закрашены
 		let probes: number[] = [];
 		let hit: Uint8Array = new Uint8Array(0);
@@ -30,50 +92,52 @@
 		const STEP = 6;
 
 		function layout() {
+			if (!imgs) return;
 			const r = box.getBoundingClientRect();
-			const dpr = Math.min(2, devicePixelRatio || 1);
+			dpr = Math.min(2, devicePixelRatio || 1);
 			w = Math.max(1, Math.round(r.width));
 			h = Math.max(1, Math.round(r.height));
 			c.width = w * dpr;
 			c.height = h * dpr;
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			// маска рисунка во «внутреннем» холсте того же размера
-			const m = document.createElement('canvas');
-			m.width = w;
-			m.height = h;
-			const mc = m.getContext('2d')!;
-			mc.fillStyle = '#fff';
-			mc.textAlign = 'center';
-			mc.textBaseline = 'middle';
-			const big = Math.min(w * 0.42, h * 0.62);
-			mc.font = `900 ${big}px "Doto", "Arial Black", sans-serif`;
-			mc.fillText(G.text, w / 2, h * 0.44);
-			mc.font = `700 ${big * 0.2}px "IBM Plex Mono", monospace`;
-			mc.fillText(G.sub, w / 2, h * 0.44 + big * 0.62);
-			mask = mc.getImageData(0, 0, w, h).data;
+			// маски (чёрно-белые картинки) в размер стены; краска баллончика — настоящее фото с рисунком
+			mask = maskOf(imgs.reveal);
+			art = maskOf(imgs.stencil);
+			for (const cv2 of [ink, dust, photo, comp]) {
+				cv2.width = c.width;
+				cv2.height = c.height;
+			}
+			ic.setTransform(dpr, 0, 0, dpr, 0, 0);
+			dc.setTransform(dpr, 0, 0, dpr, 0, 0);
+			const r2 = cover(imgs.photo.naturalWidth, imgs.photo.naturalHeight);
+			photo.getContext('2d')!.drawImage(imgs.photo, r2.x * dpr, r2.y * dpr, r2.w * dpr, r2.h * dpr);
 			probes = [];
-			for (let y = 0; y < h; y += STEP) for (let x = 0; x < w; x += STEP) if (mask[(y * w + x) * 4 + 3] > 128) probes.push(y * w + x);
+			for (let y = 0; y < h; y += STEP) for (let x = 0; x < w; x += STEP) if (art[(y * w + x) * 4] > 128) probes.push(y * w + x);
 			hit = new Uint8Array(w * h);
 			covered = 0;
 			progress = 0;
 			ctx.clearRect(0, 0, w, h);
 		}
-		const inMask = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && mask[((y | 0) * w + (x | 0)) * 4 + 3] > 128;
+		const inMask = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && mask[((y | 0) * w + (x | 0)) * 4] > 128;
 
 		// облачко краски: точек больше в центре, по краю — редкие крупные капли
 		function spray(x: number, y: number, speed: number) {
 			const r = 22 + Math.min(18, speed * 0.25);
-			const n = 70;
+			const n = 60;
+			ic.beginPath();
+			dc.beginPath();
 			for (let i = 0; i < n; i++) {
 				const a = Math.random() * Math.PI * 2;
 				const d = r * Math.pow(Math.random(), 0.65);
 				const px = x + Math.cos(a) * d;
 				const py = y + Math.sin(a) * d;
 				const s = Math.random() < 0.06 ? 1.8 : 0.6 + Math.random() * 0.9;
-				if (inMask(px, py)) {
-					// цвет рисунка — переход кислотный → розовый по высоте
-					const t = py / h;
-					ctx.fillStyle = t < 0.45 ? `rgba(228,255,58,${0.55 + Math.random() * 0.4})` : `rgba(255,62,165,${0.55 + Math.random() * 0.4})`;
+				const inside = inMask(px, py);
+				// краска — настоящий рисунок с фото (проявляется там, где брызнула); мимо — лёгкий перепыл
+				const g = inside ? ic : dc;
+				g.moveTo(px + s * 1.6, py);
+				g.arc(px, py, s * 1.6, 0, Math.PI * 2);
+				if (inside) {
 					const k = (py | 0) * w + (px | 0);
 					if (!hit[k]) {
 						// отметить ближайшие точки проверки
@@ -82,22 +146,19 @@
 								const qx = Math.round((px + ox) / STEP) * STEP;
 								const qy = Math.round((py + oy) / STEP) * STEP;
 								const q = qy * w + qx;
-								if (qx >= 0 && qy >= 0 && qx < w && qy < h && !hit[q] && mask[q * 4 + 3] > 128) {
+								if (qx >= 0 && qy >= 0 && qx < w && qy < h && !hit[q] && art[q * 4] > 128) {
 									hit[q] = 1;
 									covered++;
 								}
 							}
 					}
-				} else ctx.fillStyle = `rgba(190,190,200,${0.04 + Math.random() * 0.06})`; // перепыл мимо рисунка
-				ctx.beginPath();
-				ctx.arc(px, py, s, 0, Math.PI * 2);
-				ctx.fill();
+				}
 			}
-			// иногда — потёк вниз
-			if (inMask(x, y) && Math.random() < 0.025) {
-				ctx.fillStyle = 'rgba(255,62,165,0.5)';
-				ctx.fillRect(x, y, 1.6, 10 + Math.random() * 24);
-			}
+			ic.fillStyle = 'rgba(0,0,0,0.85)';
+			ic.fill();
+			dc.fillStyle = 'rgba(20,20,24,0.08)';
+			dc.fill();
+			redraw();
 			progress = probes.length ? Math.min(1, covered / probes.length) : 0;
 			if (!done && progress >= G.need) done = true;
 		}
@@ -128,7 +189,17 @@
 		};
 		const pu = () => (down = false);
 		const enter = (e: PointerEvent) => ([lx, ly] = pos(e));
-		layout();
+		// сначала картинки, потом раскладка
+		Promise.all([load(SRC.photo), load(SRC.reveal), load(SRC.stencil)])
+			.then(([photo, reveal, stencil]) => {
+				if (!alive) return;
+				imgs = { photo, reveal, stencil };
+				layout();
+				ready = true;
+			})
+			.catch(() => {
+				/* без картинок стена остаётся пустой — рисовать нечего */
+			});
 		const ro = new ResizeObserver(() => {
 			if (Math.abs(box.clientWidth - w) > 40 || Math.abs(box.clientHeight - h) > 40) layout();
 		});
@@ -139,6 +210,8 @@
 		c.addEventListener('pointercancel', pu);
 		c.addEventListener('pointerenter', enter);
 		return () => {
+			alive = false;
+			if (raf) cancelAnimationFrame(raf);
 			ro.disconnect();
 			c.removeEventListener('pointerdown', pd);
 			c.removeEventListener('pointermove', pm);
@@ -150,9 +223,10 @@
 </script>
 
 <div class="gwrap">
-	<div class="wall" bind:this={wrap} style="--photo: url({img('wires')})">
-		<canvas bind:this={cv} data-testid="graffiti" aria-label="стена: проведи мышкой или пальцем, чтобы нарисовать граффити" data-progress={progress.toFixed(2)}></canvas>
-		{#if done}<div class="dry" aria-hidden="true"></div>{/if}
+	<div class="wall" bind:this={wrap} style="--photo: url({SRC.wall})">
+		<canvas bind:this={cv} data-testid="graffiti" aria-label="стена: проведи мышкой или пальцем, чтобы нарисовать граффити" data-progress={progress.toFixed(2)} data-ready={ready}></canvas>
+		<!-- нарисовано достаточно — рисунок «досыхает»: фото проявляется целиком -->
+		{#if done}<div class="dry" aria-hidden="true" style="--full: url({SRC.photo})"></div>{/if}
 	</div>
 	<div class="bar px">
 		<span>SPRAY</span>
@@ -177,10 +251,11 @@
 		position: relative;
 		flex: 1;
 		min-height: 220px;
+		/* стена — вертикальное фото 3:4: показываем целиком, без обрезки */
+		aspect-ratio: 3 / 4;
+		align-self: center;
+		max-width: 100%;
 		background:
-			linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
-			repeating-linear-gradient(0deg, transparent 0 30px, rgb(0 0 0 / 0.5) 30px 32px),
-			repeating-linear-gradient(90deg, transparent 0 62px, rgb(0 0 0 / 0.35) 62px 64px),
 			var(--photo) center / cover,
 			linear-gradient(var(--wall-a), var(--wall-b));
 		border: 1px solid var(--line);
@@ -198,8 +273,8 @@
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
-		background: radial-gradient(ellipse at center, rgb(228 255 58 / 0.12), transparent 60%);
-		animation: dry 1.4s ease-out forwards;
+		background: var(--full) center / cover;
+		animation: dry 2.4s ease-out forwards;
 	}
 	@keyframes dry {
 		from {

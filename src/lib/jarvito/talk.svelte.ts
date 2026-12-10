@@ -16,6 +16,8 @@ import { enqueue } from './say.svelte.ts';
 
 interface Q {
 	t: string;
+	/** что подсветить на экране, пока он это объясняет (CSS-селектор) */
+	hl?: string;
 	min?: Stage;
 	max?: Stage;
 	choices?: { label: string; reply?: string; go?: 'map' | 'folders' }[];
@@ -27,21 +29,31 @@ const EXPLAIN = explainJson as unknown as Record<string, Q>;
 export function explain(key: string) {
 	const e = EXPLAIN[key];
 	if (!e || wasSaid('ex:' + key) || mem.quiet) return;
-	enqueue(e.t, 2, { once: 'ex:' + key, big: true, keep: true });
+	enqueue(e.t, 2, { once: 'ex:' + key, big: true, keep: true, hl: e.hl });
 }
 
-/** Вопрос при возвращении: сначала то, что ещё не спрашивал, потом по кругу */
-function onReturn(from: string) {
-	if (mem.quiet || !mem.intro) return;
+let lastAsk = 0;
+/** сюжет хочет что-то сказать — вопрос «как тебе» не вклиниваем (story.svelte.ts ставит) */
+export const talkGate = { storyWaiting: () => false };
+
+/** Вопрос при возвращении: только то, что ещё не спрашивал (без повторов по кругу), не чаще раза в 3 минуты */
+function onReturn(from: string, finished: boolean) {
+	if (mem.quiet || !mem.intro || talkGate.storyWaiting()) return;
+	if (Date.now() - lastAsk < 3 * 60_000) return;
+	// «досмотрела до конца?» — только если правда досмотрела (иначе было бы враньё)
+	if ((from === 'cut' || from === 'story') && !finished) return;
 	// только вопросы своего этапа знакомства: скептик в начале, потеплевший потом
 	const key = from in RETURNS ? from : 'other';
 	const all = RETURNS[key].map((q, i) => ({ q, k: `ret:${key}:${i}` })).filter((x) => fits(x.q, () => true));
 	if (!all.length) return;
-	const fresh = all.filter((x) => !wasSaid(x.k));
-	const pool = fresh.length ? fresh : all.map((x) => ({ q: x.q, k: '' }));
+	const pool = all.filter((x) => !wasSaid(x.k) && !wasSaid('rq:' + x.q.t.slice(0, 40)));
+	if (!pool.length) return;
 	const { q, k } = pool[Math.floor(Math.random() * pool.length)];
-	if (k) markSaid(k);
-	enqueue(q.t, 2, { big: true, keep: true, choices: q.choices?.map((c) => ({ label: c.label, reply: c.reply, run: c.go ? () => go(c.go!) : undefined })) ?? [{ label: 'ага' }] });
+	markSaid(k);
+	markSaid('rq:' + q.t.slice(0, 40)); // один и тот же вопрос из разных разделов — тоже один раз
+	lastAsk = Date.now();
+	// приоритет ниже реакций на события: сначала — про то, что только что случилось
+	enqueue(q.t, 4, { big: true, choices: q.choices?.map((c) => ({ label: c.label, reply: c.reply, run: c.go ? () => go(c.go!) : undefined })) ?? [{ label: 'ага' }] });
 }
 
 function go(where: 'map' | 'folders') {
@@ -53,17 +65,21 @@ function go(where: 'map' | 'folders') {
 export function talkEffects() {
 	let prev = ui.mode as string;
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	// сколько было флагов, когда ушла со стола: прибавились — значит, что-то досмотрела / прошла
+	let flagsAtLeave = ui.flags.length;
 	$effect(() => {
 		const m = ui.mode;
 		untrack(() => {
 			const from = prev;
 			prev = m;
+			if (from === 'desk' && m !== 'desk') flagsAtLeave = ui.flags.length;
 			// вернулась на стол (не из заставки и не сразу после «начала» — там говорит сюжет)
 			if (m !== 'desk' || from === 'desk' || from === 'boot' || from === 'start') return;
+			const finished = ui.flags.length > flagsAtLeave;
 			clearTimeout(timer);
 			timer = setTimeout(() => {
-				if (ui.mode === 'desk') onReturn(from);
-			}, 1400);
+				if (ui.mode === 'desk') onReturn(from, finished);
+			}, 2500);
 		});
 	});
 	// первая находка на полке, первое достижение, первая кассета под радио, первая открытая папка

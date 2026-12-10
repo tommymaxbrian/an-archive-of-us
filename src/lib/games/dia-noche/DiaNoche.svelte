@@ -186,9 +186,9 @@
 					</ul>
 					<div class="cn">{T.checklist.note}</div>
 				</div>
-				<label class="sl">{T.pause.sfx}<input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume} oninput={(e) => audio.setSfxVolume(+e.currentTarget.value)} /></label>
-				<label class="sl">{T.pause.ambience}<input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} oninput={(e) => audio.setMusicVolume(+e.currentTarget.value)} /></label>
-				<label class="sl">{T.pause.fx} · {Math.round(game.fx * 100)}%<input type="range" min="0" max="1" step="0.05" bind:value={game.fx} /></label>
+				<label class="sl">{T.pause.sfx}<input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume} style="--fill: {settings.sfxVolume * 100}%" oninput={(e) => audio.setSfxVolume(+e.currentTarget.value)} /></label>
+				<label class="sl">{T.pause.ambience}<input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} style="--fill: {settings.musicVolume * 100}%" oninput={(e) => audio.setMusicVolume(+e.currentTarget.value)} /></label>
+				<label class="sl">{T.pause.fx} · {Math.round(game.fx * 100)}%<input type="range" min="0" max="1" step="0.05" style="--fill: {game.fx * 100}%" bind:value={game.fx} /></label>
 				<button class="small" onclick={again}>{T.pause.restart}</button>
 				{#if onexit}<button class="small" onclick={exit}>{T.pause.exit}</button>{/if}
 			</div>
@@ -743,7 +743,7 @@
 	.sl input {
 		width: 100%;
 		min-height: 28px;
-		accent-color: var(--dn-acid);
+		--range-acc: var(--dn-acid);
 	}
 	.end {
 		background: rgba(0, 0, 0, 0.6);

@@ -47,10 +47,11 @@
 				rows.push(r);
 				await wait(r.kind === 'warn' ? 260 : 160);
 			}
+			// печатает не спеша (просьба автора 2026-12-10: «пусть немного медленнее печатает»)
 			if (!fast) {
-				for (let i = 1; i <= m.text.length && alive; i += 2) {
+				for (let i = 1; i <= m.text.length && alive; i++) {
 					typing = m.text.slice(0, i);
-					await wait(16);
+					await wait(m.text[i - 1] === '\n' ? 260 : 24);
 				}
 			}
 			if (!alive) return;
@@ -65,6 +66,18 @@
 		};
 	}
 
+	// подсвеченное место внизу экрана (полка) — окно сверху, иначе — снизу, чтобы не закрывать то, о чём речь
+	const hlLow = $derived.by(() => {
+		const s = cur?.hl;
+		if (!s || typeof document === 'undefined') return false;
+		try {
+			const r = document.querySelector(s)?.getBoundingClientRect();
+			return !!r && r.top + r.height / 2 > innerHeight / 2;
+		} catch {
+			return false;
+		}
+	});
+
 	function onkey(e: KeyboardEvent) {
 		if (!done) return;
 		if (e.key === 'Escape' && !ask) collapse();
@@ -75,7 +88,7 @@
 
 <svelte:window onkeydown={onkey} />
 
-<div class="veil" data-testid="jarvito-dialog-veil">
+<div class="veil" class:lite={!!cur?.hl} class:up={hlLow} data-testid="jarvito-dialog-veil">
 	<div class="term" role="dialog" aria-modal="true" aria-label="jarvito" data-testid="jarvito-dialog" bind:this={box}>
 		<div class="bar"><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span>jarvito — tty1 — {who}</span></div>
 		<ol class="code">
@@ -129,6 +142,14 @@
 		padding: 16px;
 		background: rgb(0 0 0 / 0.7);
 		animation: fade var(--dur-base, 0.3s) ease;
+	}
+	/* он что-то показывает на экране (подсветка) — фон затемняем меньше, окно уезжает вниз, чтобы не закрывать */
+	.veil.lite {
+		background: rgb(0 0 0 / 0.35);
+		place-items: end center;
+	}
+	.veil.lite.up {
+		place-items: start center;
 	}
 	.term {
 		width: min(640px, 100%);

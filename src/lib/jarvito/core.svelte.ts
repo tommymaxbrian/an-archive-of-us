@@ -5,7 +5,7 @@
  * Запуск — startJarvito() из ArchiveApp (после loadProgress), возвращает функцию остановки.
  */
 import { untrack } from 'svelte';
-import { artifactTapes, artifacts, icons, roomIcon, stories } from '#lib/archive/data.ts';
+import { achievements, artifactTapes, artifacts, drives, icons, places, roomIcon, stories } from '#lib/archive/data.ts';
 import { answer, archiveHooks, isTapeArt, openIcon, reopenPending, ui } from '#lib/archive/state.svelte.ts';
 import { deck } from '#lib/archive/tapes.svelte.ts';
 import { STAGES, intro, reactions, restReply, suggests, topics, type Line } from './data.ts';
@@ -31,12 +31,26 @@ function need(n: string): boolean {
 	return false;
 }
 
-/** Сказать одну реплику из списка (once — ключ одноразовости) */
-function say(list: Line[] | undefined, prio: number, vars?: Record<string, string | number>, once?: string, repeat = false) {
+/** Сказать одну реплику из списка (once — ключ одноразовости; about — к какому событию, подпись в чате) */
+function say(list: Line[] | undefined, prio: number, vars?: Record<string, string | number>, once?: string, repeat = false, about?: string) {
 	if (once && wasSaid(once)) return;
 	const t = pick(list, need, repeat);
-	if (t) enqueue(t, prio, { once, vars });
+	if (t) enqueue(t, prio, { once, vars, about });
 	else if (once) markSaid(once);
+}
+
+/** Подпись события для чата: «видео: indiana», «место: spook» — чтобы было видно, на что он реагирует */
+function aboutOf(e: string): string | undefined {
+	const [k, id = ''] = e.split(/:(.*)/s);
+	const placeName = (x: string) => places.find((p) => p.id === x)?.name ?? x.replace(/-/g, ' ');
+	if (k === 'cut') return id.startsWith('car_') ? 'поездка: ' + (drives.find((d) => 'car_' + d.id === id)?.title ?? id.slice(4)) : 'видео: ' + placeName(id);
+	if (k === 'place') return 'место: ' + placeName(id);
+	if (k === 'story') return 'история: ' + (stories[id]?.title ?? id);
+	if (k === 'game') return 'игра: ' + id.split(':')[0].replace(/-/g, ' ');
+	if (k === 'mode') return { map: 'карта', club: 'клуб', console: 'приставка', room: 'комната', final: 'финал' }[id] ?? id;
+	if (k === 'drive') return 'поездки';
+	if (k === 'room') return 'комната';
+	return undefined;
 }
 
 /* ---------- знакомство растёт от событий ---------- */
@@ -83,12 +97,12 @@ function onEvent(e: string) {
 	if (kind === 'place' || kind === 'story') {
 		const n = visit(e);
 		if (n === 1) {
-			say(reactions.events[e], 3, undefined, 'ev:' + e);
+			say(reactions.events[e], 3, undefined, 'ev:' + e, false, aboutOf(e));
 			bond(kind === 'story' ? 3 : 1);
 		} else revisit(e, n);
 		return;
 	}
-	if (reactions.events[e]) say(reactions.events[e], 3, undefined, 'ev:' + e);
+	if (reactions.events[e]) say(reactions.events[e], 3, undefined, 'ev:' + e, false, aboutOf(e));
 }
 
 /* ---------- находки: сравниваем с тем, что jarvito уже видел ---------- */
@@ -100,15 +114,15 @@ function diff(cur: string[], known: string[] | null, on: (id: string) => void): 
 }
 function onArt(id: string) {
 	const list = reactions.artifacts[id] ?? reactions.artifacts._default;
-	say(list, 2, { what: (artifacts[id] ?? id).toLowerCase() }, 'art:' + id, !reactions.artifacts[id]);
+	say(list, 2, { what: (artifacts[id] ?? id).toLowerCase() }, 'art:' + id, !reactions.artifacts[id], (isTapeArt(id) ? 'кассета: ' : 'находка: ') + (artifacts[id] ?? id).toLowerCase());
 	bond(3);
 }
 function onAch(id: string) {
-	say(reactions.achievements[id] ?? reactions.achievements._default, 2, undefined, 'ach:' + id, !reactions.achievements[id]);
+	say(reactions.achievements[id] ?? reactions.achievements._default, 2, undefined, 'ach:' + id, !reactions.achievements[id], 'ачивка: ' + (achievements[id]?.title ?? id).toLowerCase());
 	bond(5);
 }
 function onHeard(name: string) {
-	say(reactions.tapes[name] ?? reactions.tapes._default, 3, undefined, 'tape:' + name, !reactions.tapes[name]);
+	say(reactions.tapes[name] ?? reactions.tapes._default, 3, undefined, 'tape:' + name, !reactions.tapes[name], 'кассета: ' + name);
 	bond(1);
 }
 function onPath(id: string) {
@@ -133,7 +147,7 @@ const SUGGEST: Record<string, () => Offer | null> = {
 		const id = ui.arts.find((a) => !isTapeArt(a) && !ui.read.includes(a) && artifacts[a]);
 		return id ? { what: artifacts[id].toLowerCase(), run: () => (ui.art = id) } : null;
 	},
-	map: () => (ui.unlocked.includes('map') && !ui.pins.length && !Object.keys(mem.visits).some((k) => k.startsWith('place:')) ? { run: () => openIcon('map') } : null),
+	map: () => (ui.unlocked.includes('map') && !mem.visits['mode:map'] && !ui.flags.some((f) => f.startsWith('cut:') || f.startsWith('place:')) ? { run: () => openIcon('map') } : null),
 	// тест на айтишника — не при входе, а когда она уже нашла карту (D-036)
 	quiz: () => (mem.quiz.tries === 0 && ui.unlocked.includes('map') ? { run: () => (jv.quiz = true) } : null),
 	rest: () => (sessionMin() >= 50 && !restOffered ? ((restOffered = true), { run: () => enqueue(restReply, 0) }) : null)
@@ -183,7 +197,11 @@ function chat(): boolean {
 /* ---------- когда «свободно» говорить ---------- */
 /** Рабочий стол, без открытой сцены, видео/фото, предмета, теста, знакомства, вкладка видна */
 export function free(): boolean {
-	return ui.mode === 'desk' && !ui.lb && !ui.art && !ui.roomApp && !jv.quiz && !jv.boot && !jv.log && !(typeof document !== 'undefined' && document.hidden);
+	return ui.mode === 'desk' && !ui.lb && !ui.art && !ui.got && !ui.roomApp && !jv.quiz && !jv.boot && !jv.log && !(typeof document !== 'undefined' && document.hidden);
+}
+/** На карте можно показать то, что помечено anywhere (вопрос «чем займёмся», ответы на выбор) */
+function freeMap(): boolean {
+	return ui.mode === 'map' && !ui.lb && !ui.art && !ui.got && !jv.quiz && !jv.boot && !jv.log && !(typeof document !== 'undefined' && document.hidden);
 }
 
 let started = 0;
@@ -195,7 +213,7 @@ const sessionMin = () => (Date.now() - started) / 60_000;
 /** Раз в несколько секунд: показать очередь, и иногда — самому что-то сказать */
 function tick() {
 	const f = free();
-	pump(f);
+	pump(f, freeMap());
 	const now = Date.now();
 	if (!f || !mem.intro || jv.cur?.choices && !jv.answered) return;
 	// долго ничего не происходит
@@ -204,14 +222,14 @@ function tick() {
 		say(reactions.idle, 5, undefined, undefined, true);
 		return;
 	}
-	// инициатива (просьба автора 2026-12-09 — болтать чаще): раз в ~90 с, не раньше 40 с после начала, когда помолчал минуту
+	// инициатива: раз в ~2,5 мин, не раньше минуты после начала, когда помолчал полторы (2026-12-10: «дай потыкать самой»)
 	if (mem.quiet || hasQueued(5) || jv.open) return;
 	// один раз объяснить два режима: фоновый чат и важный диалог по центру
-	if (!wasSaid('modes') && now - started > 40_000) {
+	if (!wasSaid('modes') && now - started > 60_000) {
 		enqueue(intro.modes, 1, { once: 'modes', big: true });
 		return;
 	}
-	if (now - started < 40_000 || now - lastInit < 90_000 || now - Math.max(clock.shownAt, clock.closedAt) < 60_000) return;
+	if (now - started < 60_000 || now - lastInit < 150_000 || now - Math.max(clock.shownAt, clock.closedAt) < 90_000) return;
 	if (now - lastAct > 3 * 60_000) return; // её нет за компьютером — не болтаем в пустоту
 	lastInit = now;
 	if (Math.random() < 0.5 ? offer() || chat() : chat() || offer()) return;

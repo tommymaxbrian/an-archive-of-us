@@ -10,20 +10,27 @@ import storyJson from '#content/jarvito/story.json';
 import { finale, gamePlaces, places } from './data.ts';
 import { grant, hasFlag, openCut, setFlag, ui } from './state.svelte.ts';
 import { enqueue, hasQueued, jv } from '#lib/jarvito/say.svelte.ts';
+import { talkGate } from '#lib/jarvito/talk.svelte.ts';
 
 interface Line {
 	t: string;
 	choices?: { label: string; reply: string }[];
+	/** что подсветить на экране, пока он объясняет (CSS-селектор) */
+	hl?: string;
 }
-const T = storyJson as unknown as Record<string, Line> & { alina: string[]; glitch: string[]; error: { title: string; lines: string[]; button: string }; prank: { code: string[]; lines: string[]; mac: { title: string; text: string; button: string }; after: string } };
+const T = storyJson as unknown as Record<string, Line> & { alina: string[]; glitch: string[]; error: { title: string; lines: string[]; button: string }; prank: { code: string[]; lines: string[]; popups: [string, string][]; mac: { title: string; text: string; button: string }; after: string }; got: Record<string, { head: string; title: string; text: string; button: string }>; left: { t: string; labels: Record<string, string> } };
 export const storyTexts = T;
 
-/** Важный диалог jarvito (по центру, как терминал). handlers[i] — что сделать после ответа i */
-function ask(key: string, handlers: (() => void)[] = []) {
+/** Сюжетные реплики — важнее всего, кроме ответа на её выбор (0): так он не тянет, когда дальше по сюжету ждём его */
+const STORY = 0.5;
+/** Важный диалог jarvito (по центру, как терминал). handlers[i] — что сделать после ответа i; anywhere — можно на карте */
+function ask(key: string, handlers: (() => void)[] = [], anywhere = false) {
 	const l = T[key];
-	enqueue(l.t, 1, {
+	enqueue(l.t, STORY, {
 		big: true,
 		keep: true,
+		hl: l.hl,
+		anywhere,
 		choices: l.choices?.map((c, i) => ({ label: c.label, reply: c.reply || undefined, run: () => handlers[i]?.() }))
 	});
 }
@@ -55,35 +62,38 @@ interface Beat {
 	gap?: number;
 	/** флаг beat:<id> ставит сам шаг (например, если ответ «позже» — шаг повторится) */
 	manual?: boolean;
+	/** где можно начинать: рабочий стол (по умолчанию) или карта */
+	where?: 'desk' | 'map';
 }
 let lastBeat = 0;
 let chillLater = 0;
-/** открыть карту после выбора занятия (она ответила «открывай») */
-let openMapAfter = false;
 
 const BEATS: Beat[] = [
 	{ id: 'folders', when: () => hasFlag('start:done'), run: () => ask('folders'), gap: 1500 },
 	{
+		// радио «выдаётся»: окно по центру «получено» (Got.svelte), после него jarvito сразу объясняет, как им пользоваться
 		id: 'radio',
 		when: () => hasFlag('beat:folders'),
 		run: () => {
 			setFlag('radio');
-			ask('radio');
+			ui.got = 'radio';
 		},
-		gap: 9000
+		gap: 15000
 	},
 	{
 		id: 'map',
-		when: () => hasFlag('beat:radio'),
+		when: () => hasFlag('beat:radio') && !ui.got,
 		run: () => {
 			if (!ui.unlocked.includes('map')) ui.unlocked.push('map');
-			ask('map', [() => (openMapAfter = true)]);
+			ask('map', [() => setTimeout(() => (ui.mode = 'map'), 600)]);
 		},
-		gap: 20000
+		gap: 25000
 	},
 	{
+		// «чем займёмся» — когда она уже открыла карту (просьба автора 2026-12-10), а не на рабочем столе
 		id: 'first',
-		when: () => hasFlag('beat:map'),
+		where: 'map',
+		when: () => hasFlag('beat:map') && ui.mode === 'map',
 		run: () =>
 			ask('first', [
 				() => pickFirst('bar'),
@@ -92,8 +102,8 @@ const BEATS: Beat[] = [
 					setFlag('first:chill');
 					setTimeout(() => openCut('chill'), 2500); // сразу ветка чилла: вайб-видео → пруд → балкон → Локи → комната
 				}
-			]),
-		gap: 1200
+			], true),
+		gap: 1500
 	},
 	{
 		id: 'second',
@@ -103,7 +113,7 @@ const BEATS: Beat[] = [
 			setFlag('reveal:' + other);
 			ask('second_' + other);
 		},
-		gap: 6000
+		gap: 4000
 	},
 	{
 		id: 'trips',
@@ -112,10 +122,10 @@ const BEATS: Beat[] = [
 			setFlag('reveal:trip');
 			ask('trips');
 		},
-		gap: 8000
+		gap: 5000
 	},
-	{ id: 'volga', when: () => hasFlag('game:dia-noche'), run: () => ask('volga', [() => (ui.mode = 'map')]), gap: 2500 },
-	{ id: 'drives', when: () => hasFlag('drive:all'), run: () => ask('drives'), gap: 3000 },
+	{ id: 'volga', when: () => hasFlag('game:dia-noche'), run: () => ask('volga', [() => (ui.mode = 'map')]), gap: 1500 },
+	{ id: 'drives', when: () => hasFlag('drive:all'), run: () => ask('drives'), gap: 1500 },
 	{
 		id: 'chill',
 		manual: true,
@@ -142,9 +152,9 @@ const BEATS: Beat[] = [
 			setFlag('balcony:open');
 			ask('balcony');
 		},
-		gap: 4000
+		gap: 2500
 	},
-	{ id: 'nostalgia', when: () => hasFlag('balcony:done'), run: () => ask('nostalgia'), gap: 2500 },
+	{ id: 'nostalgia', when: () => hasFlag('balcony:done'), run: () => ask('nostalgia'), gap: 1500 },
 	// сбой начинается, когда она закрыла ностальгическую реплику
 	{ id: 'glitch', when: () => hasFlag('beat:nostalgia') && !jv.open, run: () => (ui.mode = 'glitch'), gap: 1800 },
 	{
@@ -156,9 +166,10 @@ const BEATS: Beat[] = [
 			if (hasFlag('first:chill')) ['reveal:bar', 'reveal:club'].forEach(setFlag);
 			ask('afterLoki', [() => openRoom()]);
 		},
-		gap: 3000
+		// после Локи он встречает сразу, как она вернулась в архив
+		gap: 600
 	},
-	{ id: 'tv', when: () => hasFlag('tv:all'), run: () => ask('tv'), gap: 2500 },
+	{ id: 'tv', when: () => hasFlag('tv:all'), run: () => ask('tv'), gap: 1500 },
 	{
 		id: 'gift',
 		when: allDone,
@@ -166,32 +177,52 @@ const BEATS: Beat[] = [
 			if (!ui.unlocked.includes('ring')) ui.unlocked.push('ring');
 			ask('gift', [() => (ui.mode = 'final')]);
 		},
-		gap: 5000
+		gap: 2500
 	},
 ];
 
 function pickFirst(kind: 'bar' | 'club') {
 	setFlag('first:' + kind);
 	setFlag('reveal:' + kind);
-	if (openMapAfter) setTimeout(() => (ui.mode = 'map'), 2200);
+}
+/** Радио получено (она закрыла окно «получено») — jarvito сразу объясняет, как им пользоваться */
+export function radioTaken() {
+	ui.got = null;
+	ask('radio');
 }
 export function openRoom() {
 	Object.assign(ui, { mode: 'room', roomApp: '' });
 	grant('room:open');
 }
 
-/** Можно ли сейчас начинать шаг: рабочий стол, ничего не открыто, jarvito не занят важным */
-function free(): boolean {
-	if (ui.mode !== 'desk' || ui.lb || ui.art || jv.boot || jv.quiz || jv.log) return false;
+/** Можно ли сейчас начинать шаг: нужный экран (стол или карта), ничего не открыто, jarvito не занят важным */
+function free(where: 'desk' | 'map' = 'desk'): boolean {
+	if (ui.mode !== where || ui.lb || ui.art || ui.got || jv.boot || jv.quiz || jv.log) return false;
 	if (jv.cur && jv.open && (jv.cur.big || (jv.cur.choices && !jv.answered))) return false;
-	return !hasQueued(1) && !(typeof document !== 'undefined' && document.hidden);
+	return !hasQueued(STORY) && !(typeof document !== 'undefined' && document.hidden);
+}
+/** Следующий шаг сюжета уже готов (условие выполнено) — тогда jarvito не задаёт «как тебе», а сразу ведёт дальше */
+function ready(): Beat | undefined {
+	return BEATS.find((b) => !hasFlag('beat:' + b.id) && (b.where ?? 'desk') === 'desk' && b.when());
+}
+
+/** Подсказка «что осталось до подарка»: сюжет дальше ждёт только её — jarvito не молчит (просьба автора 2026-12-10) */
+let lastLeft = 0;
+function nudge(now: number) {
+	if (!hasFlag('beat:afterLoki') || allDone() || !free()) return;
+	if (now - lastBeat < 90_000 || now - lastLeft < 5 * 60_000) return;
+	const left = finale.filter((f) => !hasFlag(f)).map((f) => '· ' + (T.left.labels[f] ?? f));
+	if (!left.length || left.length > 6) return;
+	lastLeft = now;
+	enqueue(T.left.t, 3, { big: true, vars: { list: left.join('\n') } });
 }
 
 function tick() {
-	if (!free()) return;
 	const now = Date.now();
+	nudge(now);
 	for (const b of BEATS) {
 		if (hasFlag('beat:' + b.id) || !b.when()) continue;
+		if (!free(b.where)) return;
 		if (now - lastBeat < (b.gap ?? 3000)) return;
 		lastBeat = now;
 		if (!b.manual) setFlag('beat:' + b.id);
@@ -209,6 +240,10 @@ export function startStory(): () => void {
 		/* хранилище недоступно — работаем как обычно */
 	}
 	lastBeat = Date.now() - 4000;
+	talkGate.storyWaiting = () => !!ready();
 	const t = setInterval(tick, 1000);
-	return () => clearInterval(t);
+	return () => {
+		clearInterval(t);
+		talkGate.storyWaiting = () => false;
+	};
 }
