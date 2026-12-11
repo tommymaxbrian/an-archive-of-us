@@ -371,6 +371,7 @@ export function openIcon(id: string) {
 }
 export function openFolder(id: string) {
 	Object.assign(ui, { mode: 'desk', win: 'archive', folder: id });
+	setFlag('folders:seen'); // сюжет: про карту jarvito рассказывает, когда она посмотрела папки
 }
 export function lockedIconThought() {
 	think(texts.thoughts.notYetIcon, 0);

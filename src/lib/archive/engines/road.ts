@@ -14,6 +14,7 @@
 import * as T from 'three';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type EngineHandle, disposeScene, keys, loop, r3 } from './helpers.ts';
+import { audio } from '#lib/audio/audio.svelte.ts';
 
 type Route = 'barcelona' | 'hiking' | 'lake';
 interface Look {
@@ -647,8 +648,12 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	};
 
 	/* ================= ГОРОД ================= */
-	const traffic: { g: T.Group; t: number; v: number; lane: number; dir: number }[] = [];
-	const peds: { t: number; side: number; off: number; v: number; ph: number }[] = [];
+	// hit — сколько секунд машина ещё «в аварии» (стоит, крутится, отлетает на kx/kz); ox/oz — сдвиг от полосы
+	const traffic: { g: T.Group; t: number; v: number; lane: number; dir: number; hit: number; kx: number; kz: number; ox: number; oz: number; spin: number }[] = [];
+	// прохожий: x/z — где он сейчас (для столкновений); fly — его сбили: летит, падает, лежит, потом встаёт где-то ещё
+	const peds: { t: number; side: number; off: number; v: number; ph: number; x: number; z: number; fly: null | { x: number; y: number; z: number; vx: number; vy: number; vz: number; ry: number; r: number; t: number; down: boolean } }[] = [];
+	// припаркованные машины — в них тоже можно врезаться
+	const parked: { x: number; z: number }[] = [];
 	let pedBody: T.InstancedMesh | null = null;
 	let pedRest: T.InstancedMesh | null = null;
 	if (city) {
@@ -911,7 +916,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		pedRest = new T.InstancedMesh(restG, new T.MeshLambertMaterial({ vertexColors: true }), PN);
 		const shirts = [0xe8e4da, 0x2f4a6a, 0x7a2a2a, 0x3a5a3a, 0xc8a050, 0x1c1c1c, 0x8a8ab0, 0xd87a5a];
 		for (let i = 0; i < PN; i++) {
-			peds.push({ t: Math.random(), side: Math.random() < 0.5 ? 1 : -1, off: rnd(1.2, WALK - 0.8), v: rnd(1, 1.6) * (Math.random() < 0.5 ? 1 : -1), ph: Math.random() * 6 });
+			peds.push({ t: Math.random(), side: Math.random() < 0.5 ? 1 : -1, off: rnd(1.2, WALK - 0.8), v: rnd(1, 1.6) * (Math.random() < 0.5 ? 1 : -1), ph: Math.random() * 6, x: 0, z: 0, fly: null });
 			pedBody.setColorAt(i, new T.Color(pick(shirts)));
 		}
 		scene.add(pedBody, pedRest);
@@ -922,7 +927,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			const { g } = makeCar(paintM(pick(carCols)));
 			scene.add(g);
 			const dir = i % 2 ? 1 : -1;
-			traffic.push({ g, t: Math.random(), v: rnd(9, 15), lane: dir > 0 ? rnd(2.2, 6.5) : -rnd(2.2, 6.5), dir });
+			traffic.push({ g, t: Math.random(), v: rnd(9, 15), lane: dir > 0 ? rnd(2.2, 6.5) : -rnd(2.2, 6.5), dir, hit: 0, kx: 0, kz: 0, ox: 0, oz: 0, spin: 0 });
 		}
 		for (let i = 0; i < 26; i++) {
 			const { g } = makeCar(paintM(pick(carCols)));
@@ -932,6 +937,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 			g.position.set(p.x, pts[j].y - 0.2, p.z);
 			g.rotation.y = yawAt(j) + (side > 0 ? 0 : Math.PI);
 			scene.add(g);
+			parked.push({ x: p.x, z: p.z });
 		}
 	} else {
 		/* ================= ЗА ГОРОДОМ ================= */
@@ -1005,7 +1011,7 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		for (let i = 0; i < 5; i++) {
 			const { g } = makeCar(paintM(pick([0xe8e2d4, 0x9a1f1f, 0x2f5f9a, 0xb8b8bc])));
 			scene.add(g);
-			traffic.push({ g, t: Math.random(), v: rnd(14, 20), lane: -RW * 0.5, dir: -1 });
+			traffic.push({ g, t: Math.random(), v: rnd(14, 20), lane: -RW * 0.5, dir: -1, hit: 0, kx: 0, kz: 0, ox: 0, oz: 0, spin: 0 });
 		}
 	}
 
@@ -1197,6 +1203,16 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 	cam.position.set(x - Math.sin(hd) * 10, hf(x, z) + 5, z - Math.cos(hd) * 10);
 	const o3 = new T.Object3D();
 	const want = new T.Vector3();
+	// аварии (просьба автора 2026-12-11: «как в GTA»): тряска камеры, звук, событие для интерфейса (надпись, реплика Алины)
+	let shake = 0;
+	let bumpT = 0;
+	const crash = (kind: 'car' | 'ped', speed: number) => {
+		if (bumpT > 0 && kind === 'car') return;
+		bumpT = 0.6;
+		shake = Math.min(1.2, 0.3 + speed / 30);
+		void audio.sfx(kind === 'car' ? 'crash' : 'deny');
+		fire('road:hit', { kind });
+	};
 
 	loop(h, (dt, time) => {
 		fit(cam);
@@ -1269,26 +1285,109 @@ export function run(el: HTMLCanvasElement, h: EngineHandle) {
 		sky.position.copy(cam.position);
 		clouds.position.set(cam.position.x, 0, cam.position.z);
 		(marker.material as T.MeshBasicMaterial).opacity = 0.3 + 0.2 * Math.sin(time * 4);
-		// поток машин по своим полосам
+		// поток машин по своим полосам; после аварии машина отлетает, крутится, стоит пару секунд и плавно возвращается в полосу
 		for (const c of traffic) {
-			c.t += (c.dir * c.v * dt) / total;
-			if (c.t < 0) c.t += 1;
-			if (c.t > 1) c.t -= 1;
+			if (c.hit > 0) {
+				c.hit -= dt;
+				c.ox += c.kx * dt;
+				c.oz += c.kz * dt;
+				const d = Math.exp(-dt * 2.5);
+				c.kx *= d;
+				c.kz *= d;
+				c.spin *= d;
+				c.g.rotation.y += c.spin * dt;
+			} else {
+				c.t += (c.dir * c.v * dt) / total;
+				if (c.t < 0) c.t += 1;
+				if (c.t > 1) c.t -= 1;
+				const back = Math.exp(-dt * 0.9);
+				c.ox *= back;
+				c.oz *= back;
+			}
 			const i = Math.floor(c.t * NS);
 			const p = sideAt(i, c.lane);
-			c.g.position.set(p.x, pts[i].y - 0.2, p.z);
-			c.g.rotation.y = yawAt(i) + (c.dir > 0 ? 0 : Math.PI);
+			c.g.position.set(p.x + c.ox, pts[i].y - 0.2, p.z + c.oz);
+			if (c.hit <= 0) c.g.rotation.y = yawAt(i) + (c.dir > 0 ? 0 : Math.PI);
+			// столкновение со своей машиной
+			const dx = c.g.position.x - x;
+			const dz = c.g.position.z - z;
+			const dd = Math.hypot(dx, dz);
+			if (dd < 3 && dd > 0.01) {
+				const nx = dx / dd;
+				const nz = dz / dd;
+				// раздвинуть, чтобы не застрять друг в друге
+				x -= nx * (3 - dd) * 0.6;
+				z -= nz * (3 - dd) * 0.6;
+				c.ox += nx * (3 - dd) * 0.4;
+				c.oz += nz * (3 - dd) * 0.4;
+				if (c.hit <= 0 && Math.abs(v) + c.v * 0.3 > 4) {
+					const pow = Math.min(1.6, (Math.abs(v) + 4) / 18);
+					c.hit = 2.6;
+					c.kx = nx * 9 * pow + Math.sin(hd) * Math.abs(v) * 0.4;
+					c.kz = nz * 9 * pow + Math.cos(hd) * Math.abs(v) * 0.4;
+					c.spin = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.abs(v) * 0.15);
+					crash('car', Math.abs(v));
+					v = -v * 0.25;
+				}
+			}
 		}
+		// припаркованные: упёрлась — отскок
+		for (const p of parked) {
+			const dd = Math.hypot(p.x - x, p.z - z);
+			if (dd < 2.6 && dd > 0.01) {
+				x -= ((p.x - x) / dd) * (2.6 - dd);
+				z -= ((p.z - z) / dd) * (2.6 - dd);
+				if (Math.abs(v) > 4 && bumpT <= 0) crash('car', Math.abs(v));
+				if (Math.abs(v) > 1) v = -v * 0.3;
+			}
+		}
+		bumpT = Math.max(0, bumpT - dt);
+		shake = Math.max(0, shake - dt * 2.5);
+		if (shake > 0) cam.position.add(want.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake * 0.6, (Math.random() - 0.5) * shake));
 		// прохожие
 		if (pedBody && pedRest) {
 			peds.forEach((p, i) => {
-				p.t += (p.v * dt) / total;
-				if (p.t < 0) p.t += 1;
-				if (p.t > 1) p.t -= 1;
-				const j = Math.floor(p.t * NS);
-				const q = sideAt(j, p.side * (RW + p.off));
-				o3.position.set(q.x, pts[j].y + Math.abs(Math.sin(time * 6 + p.ph)) * 0.05, q.z);
-				o3.rotation.set(0, yawAt(j) + (p.v > 0 ? 0 : Math.PI), Math.sin(time * 6 + p.ph) * 0.04);
+				const f = p.fly;
+				if (f) {
+					// сбит: летит по дуге, кувыркаясь, падает и лежит; через 6 с встаёт где-то далеко впереди
+					f.t += dt;
+					if (!f.down) {
+						f.vy -= 18 * dt;
+						f.x += f.vx * dt;
+						f.y += f.vy * dt;
+						f.z += f.vz * dt;
+						f.r += 9 * dt;
+						const gy = hf(f.x, f.z);
+						if (f.y <= gy + 0.15 && f.vy < 0) {
+							f.down = true;
+							f.y = gy + 0.15;
+						}
+					}
+					o3.position.set(f.x, f.y, f.z);
+					if (f.down) o3.rotation.set(-Math.PI / 2, f.ry, 0);
+					else o3.rotation.set(f.r, f.ry, f.r * 0.4);
+					if (f.t > 6) {
+						p.fly = null;
+						p.t = (idx / NS + 0.25 + Math.random() * 0.5) % 1;
+					}
+				} else {
+					p.t += (p.v * dt) / total;
+					if (p.t < 0) p.t += 1;
+					if (p.t > 1) p.t -= 1;
+					const j = Math.floor(p.t * NS);
+					const q = sideAt(j, p.side * (RW + p.off));
+					p.x = q.x;
+					p.z = q.z;
+					o3.position.set(q.x, pts[j].y + Math.abs(Math.sin(time * 6 + p.ph)) * 0.05, q.z);
+					o3.rotation.set(0, yawAt(j) + (p.v > 0 ? 0 : Math.PI), Math.sin(time * 6 + p.ph) * 0.04);
+					// сбила (как в GTA): отлетает по ходу машины и вверх
+					if (Math.abs(v) > 3 && Math.hypot(q.x - x, q.z - z) < 1.6) {
+						const s = Math.abs(v);
+						p.fly = { x: q.x, y: pts[j].y, z: q.z, vx: Math.sin(hd) * s * 0.7 + (q.x - x) * 2, vy: 4 + s * 0.18, vz: Math.cos(hd) * s * 0.7 + (q.z - z) * 2, ry: Math.random() * 6, r: 0, t: 0, down: false };
+						crash('ped', s);
+						v *= 0.85;
+					}
+				}
 				o3.updateMatrix();
 				pedBody!.setMatrixAt(i, o3.matrix);
 				pedRest!.setMatrixAt(i, o3.matrix);

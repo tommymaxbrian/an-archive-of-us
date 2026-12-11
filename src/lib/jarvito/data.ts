@@ -19,6 +19,8 @@ export interface Choice {
 }
 export interface Topic {
 	t: string;
+	/** к какому событию тема: флаг (cut:<место>, place:<место>, drive:all…), art:<id> или ach:<id>. Без on — не звучит */
+	on?: string;
 	min?: Stage;
 	max?: Stage;
 	need?: string;

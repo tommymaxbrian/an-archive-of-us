@@ -229,6 +229,8 @@ export const gameStart = gameJson.start as { title: string; episodes: StartEpiso
 export const gamePlaces = gameJson.places as Record<string, PlaceGame>;
 export const cuts = gameJson.cuts as Record<string, Cut>;
 export const drives = gameJson.drives as { id: string; title: string; dest: string; radio: string; lines: string[] }[];
+/** Поездка как в GTA: надписи и реплики Алины, когда сбила прохожего или врезалась (game.json → crash) */
+export const crash = gameJson.crash as { car: string[]; ped: string[]; alinaCar: string[]; alinaPed: string[]; stat: string };
 /** событие → какие папки оно открывает */
 export const gameFolders = gameJson.folders as Record<string, string[]>;
 /** что нужно пройти до файла «подарок» */

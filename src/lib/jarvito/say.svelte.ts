@@ -168,10 +168,11 @@ export function choose(i: number) {
 	if (!m || !c || jv.answered) return;
 	jv.answered = true;
 	logLine('u', c.label.toLowerCase());
-	// на ответ — всегда реакция: своя реплика или короткое «принял» (просьба автора: не молчать после ответа)
-	if (c.reply) enqueue(c.reply, 0, { anywhere: true });
+	// на ответ — всегда реакция: своя реплика или короткое «принял» (просьба автора: не молчать после ответа).
+	// Ответ на вопрос по центру — там же, по центру, с «дальше» (2026-12-11: «я ответила и всё» — реплика пряталась в чат)
+	if (c.reply) enqueue(c.reply, 0, { anywhere: true, big: !!m.big });
 	// (если выбор сам что-то открывает — карту, видео, — ответом служит само действие)
-	else if (!c.run) enqueue(ACKS[Math.floor(Math.random() * ACKS.length)], 0, { ttl: 6000 });
+	else if (!c.run) enqueue(ACKS[Math.floor(Math.random() * ACKS.length)], 0, { ttl: 6000, big: !!m.big });
 	collapse();
 	clock.closedAt = 0; // ответ можно показать сразу
 	c.run?.();

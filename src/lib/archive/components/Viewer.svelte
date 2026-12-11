@@ -3,6 +3,7 @@
 	import { folderCount, folderIds, folderMedia, folders, img, texts } from '../data.ts';
 	import { answer, progress, ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
+	import { live } from '../live.ts';
 	import TextRing from './TextRing.svelte';
 	import { site } from '#lib/config/site.ts';
 
@@ -10,8 +11,11 @@
 	const ticker = $derived('/// MEMORY 001 ░ PORT ░ ' + (ui.used.length ? 'NEW FILES FOUND ░ ' : '') + '▒▒▒▒▒▒ ░ ▒▒▒▒ ░ NAMELESS ░ NAMELESS ░ ');
 	const F = $derived(folders[ui.folder]);
 	const fOpen = $derived(ui.folders.includes(ui.folder));
-	// все файлы папки: настоящие фото/видео автора или заглушки макета; лента листается вбок
-	const photos = $derived(folderMedia(ui.folder).map((f, i) => ({ img: f.type === 'video' && f.poster ? f.poster : f.src, video: f.type === 'video', i })));
+	// все файлы папки сразу, сеткой (просьба автора 2026-12-11): фото — картинкой, настоящее видео — «живым фото»
+	// (кусочек без звука по кругу, #lib/archive/live.ts); клик — на весь экран со звуком
+	const photos = $derived(folderMedia(ui.folder).map((f, i) => ({ img: f.type === 'video' && f.poster ? f.poster : f.src, src: f.src, video: f.type === 'video', live: f.type === 'video' && !f.stub, i })));
+	// закрытые папки не показываем вовсе — ни значком, ни названием (спойлеры): появляются, когда откроются
+	const openFolders = $derived(folderIds.filter((q) => ui.folders.includes(q)));
 	const closeWin = () => (ui.win = null);
 </script>
 
@@ -58,34 +62,34 @@
 			<div class="strip" style="justify-content: flex-start"><span>ARCHIVE.exe — C:\US\{F.name}</span><div style="flex: 1"></div><button class="strip-close" aria-label="close window" onclick={closeWin}>×</button></div>
 			<div class="a-body">
 				<div class="a-list">
-					{#each folderIds as q (q)}
-						{@const open = ui.folders.includes(q)}
-						<button class="px a-item" class:cur={q === ui.folder} class:dim={!open} onclick={() => (ui.folder = q)}>
-							<svg width="16" height="13" viewBox="0 0 18 14" aria-hidden="true"><path d={open ? 'M1 2h6l2 2h8v9H1z' : 'M5 6V4a4 4 0 0 1 8 0v2M3 6h12v7H3z'} fill="none" stroke="currentColor" stroke-width="1" /></svg>{folders[q].name}
+					{#each openFolders as q (q)}
+						<button class="px a-item" class:cur={q === ui.folder} onclick={() => (ui.folder = q)}>
+							<svg width="16" height="13" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 2h6l2 2h8v9H1z" fill="none" stroke="currentColor" stroke-width="1" /></svg>{folders[q].name}
 						</button>
 					{/each}
 				</div>
 				<div class="a-main">
 					{#if fOpen}
 						<div class="a-title"><span class="dot" style="font-size: 34px; line-height: 1">{F.title.toUpperCase()}</span><span class="px" style="font-size: 17px; color: var(--dim)">{texts.archive.date} · {F.place} · {folderCount(ui.folder)}</span></div>
-						<div class="film">
-							<div class="perf"></div>
-							<div class="frames a-frames" style="height: 170px" data-testid="folder-files">
-								{#each photos as p (p.i)}
-									<button class="ht frame a-photo" aria-label={p.video ? 'open video ' + (p.i + 1) : 'open photo ' + (p.i + 1)} onclick={() => (ui.lb = { f: ui.folder, i: p.i })}>
-										<img src={p.img} alt="" class="ph"/>
+						<div class="gal" data-testid="folder-files">
+							{#each photos as p (ui.folder + p.i)}
+								<button class="ht frame a-photo" style="--r: {((p.i * 37) % 7) - 3}" aria-label={p.video ? 'open video ' + (p.i + 1) : 'open photo ' + (p.i + 1)} onclick={() => (ui.lb = { f: ui.folder, i: p.i })}>
+									{#if p.live}
+										<video use:live src={p.src} poster={p.img} muted playsinline preload="metadata" class="ph" data-testid="live" aria-hidden="true"></video>
+										<span class="px vid">LIVE</span>
+									{:else}
+										<img src={p.img} alt="" class="ph" />
 										{#if p.video}<span class="px play">▶</span><span class="px vid">VIDEO</span>{/if}
-									</button>
-								{/each}
-							</div>
-							<div class="perf"></div>
+									{/if}
+								</button>
+							{/each}
 						</div>
 						<div style="display: flex; gap: 40px; flex-wrap: wrap"><div class="hand" style="font-size: 22px; color: var(--acc)">{texts.archive.noteA}</div><div class="hand" style="font-size: 22px; opacity: 0.85">{texts.archive.noteB}</div></div>
-						<div class="px" style="font-size: 15px; color: var(--dim)">HOVER — THE FRAME DEVELOPS IN COLOUR · CLICK — FULL SCREEN · ORIGINALS UNTOUCHED</div>
+						<div class="px" style="font-size: 15px; color: var(--dim)">LIVE — MOVING PHOTO, NO SOUND · CLICK — FULL SCREEN WITH SOUND · SPACE — PAUSE · ← → — REWIND</div>
 					{:else}
 						<div class="denied">
 							<div class="dot" style="font-size: 30px">ACCESS DENIED</div>
-							<div class="px" style="font-size: 18px; color: var(--dim)">{F.name} — opens after «{F.hint}»</div>
+							<div class="px" style="font-size: 18px; color: var(--dim)">NOTHING HERE YET — IT WILL COME LATER</div>
 						</div>
 					{/if}
 				</div>
@@ -251,9 +255,6 @@
 		padding: 7px 12px;
 		font-size: 16px;
 	}
-	.a-item.dim {
-		color: var(--dim);
-	}
 	.a-item.cur {
 		background: var(--text);
 		color: var(--bg);
@@ -273,18 +274,39 @@
 		gap: 14px;
 		flex-wrap: wrap;
 	}
-	.a-frames {
-		overflow-x: auto;
-		overflow-y: hidden;
-		scrollbar-width: thin;
+	/* вся папка сразу — сеткой, как разложенные на столе снимки, чуть вкривь */
+	.gal {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 14px;
+		padding: 4px 4px 8px;
 	}
 	.a-photo {
-		flex: 0 0 auto;
-		width: 128px;
-		padding: 0;
+		aspect-ratio: 4 / 5;
+		padding: 5px 5px 16px;
 		border: 0;
-		background: #111;
+		background: #e9e4d6;
+		box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45);
+		transform: rotate(calc(var(--r) * 0.6deg));
+		cursor: pointer;
+	}
+	.a-photo img,
+	.a-photo video {
+		width: 100%;
 		height: 100%;
+		object-fit: cover;
+		display: block;
+		background: #111;
+	}
+	@media (hover: hover) {
+		.a-photo:hover {
+			transform: rotate(0deg) scale(1.04);
+			z-index: 2;
+		}
+	}
+	.a-photo:focus-visible {
+		outline: 2px solid var(--acc);
+		outline-offset: 3px;
 	}
 	.play {
 		position: absolute;

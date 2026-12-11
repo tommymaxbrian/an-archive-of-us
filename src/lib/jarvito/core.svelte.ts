@@ -6,10 +6,10 @@
  */
 import { untrack } from 'svelte';
 import { achievements, artifactTapes, artifacts, drives, icons, places, roomIcon, stories } from '#lib/archive/data.ts';
-import { answer, archiveHooks, isTapeArt, openIcon, reopenPending, ui } from '#lib/archive/state.svelte.ts';
+import { answer, archiveHooks, hasFlag, isTapeArt, openIcon, reopenPending, ui } from '#lib/archive/state.svelte.ts';
 import { deck } from '#lib/archive/tapes.svelte.ts';
 import { STAGES, intro, reactions, restReply, suggests, topics, type Line } from './data.ts';
-import { fits, loadMemory, markSaid, mem, pick, saveMemory, setStage, stage, stageIndex, wasSaid } from './memory.svelte.ts';
+import { fits, loadMemory, markSaid, mem, pick, saveMemory, setStage, stageIndex, wasSaid } from './memory.svelte.ts';
 import { talkEffects } from './talk.svelte.ts';
 import { clock, enqueue, hasQueued, jv, pump, resetQueue, type MsgChoice } from './say.svelte.ts';
 
@@ -175,13 +175,22 @@ function offer(): boolean {
 	return false;
 }
 
+/** Событие темы случилось недавно (последние шаги игры) — значит, разговор «к месту» */
+function recent(on: string): boolean {
+	const [k, id] = on.split(/:(.*)/s);
+	if (k === 'art') return ui.arts.slice(-3).includes(id);
+	if (k === 'ach') return ui.achs.slice(-3).includes(id);
+	return hasFlag(on) && ui.flags.lastIndexOf(on) >= ui.flags.length - 8;
+}
+/** Сам заводит разговор — только о том, что только что было: место, поездка, находка (просьба автора 2026-12-11:
+ *  «меньше болтать не по делу»). Темы без привязки к событию больше не звучат */
 function chat(): boolean {
-	const left = topics.map((t, i) => ({ t, i })).filter(({ t, i }) => !wasSaid('topic:' + i) && fits(t, need));
+	const left = topics.map((t, i) => ({ t, i })).filter(({ t, i }) => !!t.on && !wasSaid('topic:' + i) && recent(t.on) && fits(t, need));
 	if (!left.length) return false;
-	// темы своего этапа — чаще
-	const own = left.filter(({ t }) => t.min && STAGES.indexOf(t.min) === stage());
-	const from = own.length && Math.random() < 0.6 ? own : left;
-	const { t, i } = from[Math.floor(Math.random() * from.length)];
+	// самое свежее событие — первым
+	const at = (on: string) => ui.flags.lastIndexOf(on) + ui.arts.lastIndexOf(on.slice(4)) + ui.achs.lastIndexOf(on.slice(4));
+	left.sort((a, b) => at(b.t.on!) - at(a.t.on!));
+	const { t, i } = left[0];
 	const choices: MsgChoice[] | undefined = t.choices?.map((c) => ({
 		label: c.label,
 		reply: c.reply,
@@ -222,17 +231,18 @@ function tick() {
 		say(reactions.idle, 5, undefined, undefined, true);
 		return;
 	}
-	// инициатива: раз в ~2,5 мин, не раньше минуты после начала, когда помолчал полторы (2026-12-10: «дай потыкать самой»)
+	// инициатива: раз в ~6 мин, не раньше минуты после начала, когда помолчал три (2026-12-11: «меньше болтать не по делу»)
 	if (mem.quiet || hasQueued(5) || jv.open) return;
 	// один раз объяснить два режима: фоновый чат и важный диалог по центру
 	if (!wasSaid('modes') && now - started > 60_000) {
 		enqueue(intro.modes, 1, { once: 'modes', big: true });
 		return;
 	}
-	if (now - started < 60_000 || now - lastInit < 150_000 || now - Math.max(clock.shownAt, clock.closedAt) < 90_000) return;
+	if (now - started < 60_000 || now - lastInit < 360_000 || now - Math.max(clock.shownAt, clock.closedAt) < 180_000) return;
 	if (now - lastAct > 3 * 60_000) return; // её нет за компьютером — не болтаем в пустоту
 	lastInit = now;
-	if (Math.random() < 0.5 ? offer() || chat() : chat() || offer()) return;
+	// сначала — разговор к только что случившемуся; предложения (кассета, предмет на полке) — реже
+	if (chat() || (Math.random() < 0.5 && offer())) return;
 }
 
 /** Имя введено (терминал). Знакомство ещё идёт: если страница перезагрузится, терминал продолжит с этого места */

@@ -14,9 +14,35 @@
 	const close = () => (ui.lb = null);
 	const prev = () => (ui.lb = { ...lb, i: (i - 1 + n) % n });
 	const next = () => (ui.lb = { ...lb, i: (i + 1) % n });
+	// видео (просьба автора 2026-12-11): пробел — пауза/играть, стрелки — мотать на 5 с; клик по кадру — пауза.
+	// У фото стрелки листают файлы; у видео листать — кнопками ← → внизу или PageUp/PageDown
+	let vid = $state<HTMLVideoElement>();
+	const real = $derived(video && !f?.stub);
+	function playPause() {
+		const v = vid;
+		if (!v) return;
+		if (v.paused || v.ended) v.play().catch(() => {});
+		else v.pause();
+	}
+	const seek = (s: number) => vid && (vid.currentTime = Math.max(0, Math.min((vid.duration || 0) - 0.1, vid.currentTime + s)));
 	const onkey = (e: KeyboardEvent) => {
-		if (e.key === 'Escape') close();
-		else if (e.key === 'ArrowLeft') prev();
+		if (e.key === 'Escape') return close();
+		if (e.key === 'PageUp') return prev();
+		if (e.key === 'PageDown') return next();
+		if (real) {
+			if (e.key === ' ' || e.key === 'k' || e.key === 'K') {
+				e.preventDefault();
+				playPause();
+			} else if (e.key === 'ArrowLeft') {
+				e.preventDefault();
+				seek(-5);
+			} else if (e.key === 'ArrowRight') {
+				e.preventDefault();
+				seek(5);
+			}
+			return;
+		}
+		if (e.key === 'ArrowLeft') prev();
 		else if (e.key === 'ArrowRight') next();
 	};
 </script>
@@ -31,7 +57,8 @@
 				{#if video && !f.stub}
 					<!-- настоящее видео автора: плеер, без автозапуска со звуком; субтитров у домашнего видео нет -->
 					<!-- svelte-ignore a11y_media_has_caption -->
-					<video src={f.src} poster={f.poster} controls playsinline preload="metadata" data-testid="lb-video"></video>
+					<!-- клавиши ловим сами (окно): у самого плеера фокуса нет, чтобы пробел и стрелки не срабатывали дважды -->
+					<video bind:this={vid} src={f.src} poster={f.poster} controls playsinline preload="metadata" tabindex="-1" data-testid="lb-video" onclick={(e) => { e.preventDefault(); playPause(); }}></video>
 				{:else}
 					<img src={f.src} alt="" class={video ? 'ph kb' : 'ph real'} class:stub={f.stub || false} data-testid="lb-photo" />
 				{/if}
@@ -45,6 +72,7 @@
 		</div>
 		<div class="bar">
 			<span class="hand" style="font-size: 24px; flex: 1">{f?.stub ? (video ? texts.archive.videoCaption : fill(texts.archive.photoCaption, { n: i })) : ''}</span>
+			{#if real}<span class="px keys">SPACE — PAUSE · ← → — 5 SEC</span>{/if}
 			<button class="opt px nav" aria-label="previous" onclick={prev}>←</button>
 			<span class="px" style="font-size: 16px; color: #8a8a8a">{i + 1} / {n}</span>
 			<button class="opt px nav" aria-label="next" onclick={next}>→</button>
@@ -96,6 +124,10 @@
 		align-items: center;
 		gap: 10px;
 		padding: 8px 10px;
+	}
+	.keys {
+		font-size: 14px;
+		color: #8a8a8a;
 	}
 	.nav {
 		width: 44px;

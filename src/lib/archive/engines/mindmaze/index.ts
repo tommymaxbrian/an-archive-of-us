@@ -107,6 +107,18 @@ interface Pop {
 	t: number;
 	out: number;
 }
+/** преграда погони (просьба автора 2026-12-11): окно поперёк коридора или сгусток. Героиня упирается (hit) —
+ *  Локи говорит взять огонёк, и только тогда огонёк загорается; пробежала через него (done) — преграда пропадает.
+ *  Огонёк у всех преград один и одного цвета */
+interface Gate {
+	k: 'pop' | 'clot';
+	r: { x: number; y: number; w: number; h: number };
+	lx: number;
+	ly: number;
+	hit: boolean;
+	done: boolean;
+	fade: number;
+}
 interface Move {
 	a: Actor;
 	x: number;
@@ -143,6 +155,8 @@ const JUMP_T = 0.5;
 const JUMP_H = 11;
 /** Музыка актов (номер файла из content/loki): ACT 03 — трек 04, ACT 04 — трек 03 (ТЗ v2) */
 const TRACK = { 1: 1, 2: 2, 3: 4, 4: 3 } as const;
+/** громкость музыки игры относительно общей (0..1) */
+const MUSIC_GAIN = 0.4;
 
 export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 	canvas.width = W * S;
@@ -192,10 +206,9 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		warp: 0,
 		/** предметы ACT 01 */
 		o: freshObjects(),
-		/** погоня: навязчивые окна, метки, которые их закрывают, сгусток и огоньки, подпись ACEDIA */
+		/** погоня: навязчивые окна (на экране), преграды с огоньком (окно в коридоре, сгусток), подпись ACEDIA */
 		pops: [] as Pop[],
-		marks: [] as { x: number; y: number; on: boolean }[],
-		clot: { on: false, fade: 0, pts: [] as { x: number; y: number; on: boolean }[] },
+		gates: [] as Gate[],
 		caption: null as { text: string; t: number } | null,
 		/** бабочки на поляне */
 		flies: [] as { x: number; y: number; ph: number; c: string }[],
@@ -258,7 +271,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		if (!t) return;
 		if (cur === n && audioState.currentTrack?.id === t.id) return;
 		cur = n;
-		void audio.playMusic({ id: t.id, src: t.src, title: t.title }, { loop: true, fadeMs });
+		// музыка игры по умолчанию заметно тише (просьба автора 2026-12-11): ползунок «музыка» в паузе работает поверх
+		void audio.playMusic({ id: t.id, src: t.src, title: t.title, gain: MUSIC_GAIN }, { loop: true, fadeMs });
 	}
 	function stopTrack(ms: number) {
 		cur = 0;
@@ -581,8 +595,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.fly = null;
 		G.o = freshObjects();
 		G.pops = [];
-		G.marks = [];
-		G.clot = { on: false, fade: 0, pts: [] };
+		G.gates = [];
 		G.caption = null;
 		G.focus = null;
 		G.warp = 0;
@@ -812,14 +825,21 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		G.freeze = false;
 		G.f.chase = true;
 		G.f.chaseT = 0;
-		G.clot = { on: true, fade: 0, pts: CHASE.clotPts.map((p) => ({ ...p, on: false })) };
-		G.blockers = [{ x: CHASE.clot.x * TILE, y: CHASE.clot.y * TILE, w: CHASE.clot.w * TILE, h: CHASE.clot.h * TILE }];
+		addGate('clot', CHASE.clot, CHASE.clotLight);
 		bark(T.act3.run as Step[]);
 		mm.hint = true; // напомнить про прыжок
 		void wait(7).then(() => (mm.hint = false));
 	}
-	/** навязчивые окна: появляются волной; закрываются, если пробежать по меткам на полу (или E) */
-	function popWave(n: number, marks: { x: number; y: number }[]) {
+	/** преграда с огоньком: пока не пройдена — в коридоре стена */
+	function addGate(k: Gate['k'], r: Gate['r'], l: { x: number; y: number }) {
+		G.gates.push({ k, r, lx: l.x, ly: l.y, hit: false, done: false, fade: 1 });
+		syncBlockers();
+	}
+	function syncBlockers() {
+		G.blockers = G.gates.filter((g) => !g.done).map((g) => ({ x: g.r.x * TILE, y: g.r.y * TILE, w: g.r.w * TILE, h: g.r.h * TILE }));
+	}
+	/** навязчивые окна: волна на экране + окно поперёк коридора; уходят все разом, когда она пробежит через огонёк */
+	function popWave(n: number, gate: Gate['r'], light: { x: number; y: number }) {
 		const texts = T.act3.popupTexts;
 		const spots = [
 			{ x: 24, y: 150 },
@@ -827,18 +847,34 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			{ x: 50, y: 330 },
 			{ x: 372, y: 318 }
 		];
+		const base = G.pops.length; // до цикла: иначе два окна ложились в одно место и текст наезжал
 		for (let i = 0; i < n; i++) {
-			const sp = spots[(i + G.pops.length) % spots.length];
+			const sp = spots[(base + i) % spots.length];
 			G.pops.push({ text: texts[(Math.floor(G.t) + i * 2) % texts.length], x: sp.x, y: sp.y, t: -i * 0.5, out: 0 });
 		}
-		G.marks.push(...marks.map((m) => ({ ...m, on: true })));
+		addGate('pop', gate, light);
 		void audio.sfx('mmUnlock');
 	}
-	function closePop() {
-		const p = G.pops.find((q) => !q.out);
-		if (!p) return;
-		p.out = 0.01;
-		void audio.sfx('mmText');
+	/** преграды: упёрлась — подсказка Локи и огонёк; пробежала через огонёк — преграды нет */
+	function gates(hx: number, hy: number) {
+		for (const g of G.gates) {
+			if (g.done) continue;
+			const near = hx > g.r.x * TILE - 12 && hx < (g.r.x + g.r.w) * TILE + 12 && hy > g.r.y * TILE - 8 && hy < (g.r.y + g.r.h) * TILE + 16;
+			if (!g.hit && near) {
+				g.hit = true;
+				G.shake = 0.25;
+				void audio.sfx('mmStatic');
+				bark((g.k === 'clot' ? T.act3.clot : T.act3.popHit) as Step[]);
+			}
+			if (g.hit && Math.hypot(hx - g.lx * TILE, hy - 4 - g.ly * TILE) < 13) {
+				g.done = true;
+				syncBlockers();
+				if (g.k === 'pop') for (const p of G.pops) if (!p.out) p.out = 0.01;
+				void audio.sfx('mmSpark');
+				sparkle(g.lx * TILE, g.ly * TILE - 4, 14);
+				sparkle((g.r.x + g.r.w / 2) * TILE, (g.r.y + g.r.h / 2) * TILE, 30);
+			}
+		}
 	}
 	function chase(dt: number) {
 		const st = G.st;
@@ -853,11 +889,15 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		// скорость фронта «резинкой»: отстала — догоняет, накрыл — почти стоит, чтобы можно было вырваться.
 		// Чем дальше — тем настойчивее (нарастающая динамика); у ламп — передышка; пока висит реплика — медленнее.
 		const press = 1 + Math.min(0.35, dP / 1100);
-		let v = st.I > 0.3 ? 1.3 : gap > 12 ? 6.8 : gap > 6 ? 4.6 * press : 3.4 * press;
+		// быстрее, чем раньше (просьба автора 2026-12-11: «я бегу — он меня никогда не догонит»): вблизи почти как бег героини,
+		// любая заминка (прыжок, лужа, тупик) — и он рядом; накрыл — героиня вязнет (скорость ×0.5), туман ползёт, чтобы вырваться
+		let v = st.I > 0.45 ? 2.2 : gap > 10 ? 9 : gap > 5 ? 6.2 * press : 4.7 * press;
 		if (calmZone) v = Math.min(v, gap > 8 ? 3 : 0.6);
 		if (G.bark) v *= 0.6;
 		// пока перед героиней сгусток или открыты окна — туман не наседает (это головоломка, а не наказание)
-		if ((G.clot.on && inRect(CHASE.clotZone, tx, ty)) || G.pops.some((p) => !p.out)) v = Math.min(v, 1.6);
+		if (G.gates.some((g) => g.hit && !g.done)) v = Math.min(v, 1.6);
+		if (G.f.cut) v = Math.min(v, 0.4); // развилка: Локи останавливает её — туман ждёт
+		gates(hh.x, hh.y);
 		st.v = v;
 		G.f.calm = calmZone;
 		if (gap < 2.2 && (G.f.chaseT as number) > 8 && !G.f.close) {
@@ -872,49 +912,21 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		// 3) и 5) навязчивые окна
 		if (!G.f.pop1 && inRect(CHASE.pop1, tx, ty)) {
 			G.f.pop1 = true;
-			popWave(3, CHASE.marks1);
+			popWave(3, CHASE.popGate1, CHASE.popLight1);
 			bark(T.act3.popups as Step[]);
 		}
-		if (!G.f.pop2 && !G.clot.on && inRect(CHASE.pop2, tx, ty)) {
+		if (!G.f.pop2 && G.gates.every((g) => g.done) && inRect(CHASE.pop2, tx, ty)) {
 			G.f.pop2 = true;
-			popWave(3, CHASE.marks2);
-		}
-		for (const mk of G.marks)
-			if (mk.on && Math.abs(hh.x - mk.x * TILE) < 12 && Math.abs(hh.y - 4 - mk.y * TILE) < 12) {
-				mk.on = false;
-				closePop();
-				sparkle(hh.x, hh.y - 8, 10);
-			}
-		// 4) сгусток мыслей: три огонька — и он рассеивается
-		if (G.clot.on) {
-			if (!G.f.clotHint && (inRect(CHASE.clotZone, tx, ty) || Math.abs(tx - CHASE.clot.x) < 5)) {
-				G.f.clotHint = true;
-				bark(T.act3.clot as Step[]);
-			}
-			for (const p of G.clot.pts)
-				if (!p.on && Math.hypot(hh.x - p.x * TILE, hh.y - 4 - p.y * TILE) < 13) {
-					p.on = true;
-					void audio.sfx('mmShine');
-					sparkle(p.x * TILE, p.y * TILE - 4, 12);
-				}
-			if (G.clot.pts.every((p) => p.on)) {
-				G.clot.on = false;
-				G.clot.fade = 1;
-				G.blockers = [];
-				void audio.sfx('mmSpark');
-				sparkle((CHASE.clot.x + 1) * TILE, (CHASE.clot.y + 1) * TILE, 30);
-			}
+			popWave(3, CHASE.popGate2, CHASE.popLight2);
 		}
 		if (!G.f.close && inRect(CHASE.zoneClose, tx, ty)) {
 			G.f.close = true;
 			bark(T.act3.close as Step[]);
 		}
-		// 6) развилка: таблички меняются местами, Локи подсказывает идти к теплу
+		// 6) развилка: героиня верит табличке и бежит направо, Локи её останавливает — таблички поменялись местами
 		if (!G.f.fork && inRect(CHASE.zoneFork, tx, ty)) {
 			G.f.fork = true;
-			G.loki = actor(CHASE.lokiFork.x, CHASE.lokiFork.y, 'down', 0);
-			void appear(G.loki).then(() => (G.loki.gesture = 3.5));
-			bark(T.act3.signs as Step[]);
+			void fork();
 		}
 		// Локи у развилки исчезает, когда героиня ушла дальше (в любую сторону)
 		if (G.f.fork && !G.f.forkGone && G.loki.vis > 0.9 && (ty < CHASE.rooms.fork.y - 2 || tx > CHASE.rooms.fork.x + CHASE.rooms.fork.w + 1)) {
@@ -936,6 +948,39 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			G.f.out = true;
 			void toMeadow();
 		}
+	}
+	/** развилка (просьба автора 2026-12-11): таблички видно (камера чуть выше, реплики сверху их не закрывают);
+	 *  «ВЫХОД →» врёт — героиня бежит туда, Локи: «стой», таблички меняются местами, дальше — туда, где теплее */
+	async function fork() {
+		const ep = G.epoch;
+		const hh = G.hero;
+		G.freeze = true;
+		G.f.cut = true;
+		hh.moving = false;
+		G.focus = { x: 68.5 * TILE, y: 31.5 * TILE };
+		bark(T.act3.forkGo as Step[]);
+		await walkTo(hh, 71.5, hh.y / TILE, RUN);
+		if (G.epoch !== ep) return;
+		G.loki = actor(CHASE.lokiFork.x, CHASE.lokiFork.y, 'down', 0);
+		void appear(G.loki).then(() => (G.loki.gesture = 3.5));
+		await barksDone();
+		bark(T.act3.signs as Step[]);
+		await wait(0.6);
+		face(hh, 'left');
+		await barksDone();
+		if (G.epoch !== ep) return;
+		// таблички меняются местами — у неё на глазах
+		G.f.swapped = true;
+		void audio.sfx('mmShine');
+		sparkle(CHASE.postUp.x * TILE, CHASE.postUp.y * TILE - 18, 14);
+		sparkle(CHASE.postRight.x * TILE, CHASE.postRight.y * TILE - 18, 14);
+		bark(T.act3.signs2 as Step[]);
+		await wait(1.2);
+		if (G.epoch !== ep) return;
+		face(hh, 'up');
+		G.focus = null;
+		G.f.cut = false;
+		G.freeze = false;
 	}
 	async function toMeadow() {
 		const ep = G.epoch;
@@ -1176,7 +1221,6 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			}
 			return;
 		}
-		if (G.act === 3 && G.pops.some((p) => !p.out)) return closePop();
 		if (G.freeze || G.scene !== 'play') return;
 		const what = facing();
 		if (what) void interact(what);
@@ -1411,11 +1455,10 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		// навязчивые окна: выезжают, сами уходят через 25 с, закрытые — гаснут
 		for (const p of G.pops) {
 			p.t += dt;
-			if (!p.out && p.t > 25) p.out = 0.01;
 			if (p.out) p.out += dt;
 		}
 		G.pops = G.pops.filter((p) => p.out < 0.35);
-		if (G.clot.fade > 0) G.clot.fade = Math.max(0, G.clot.fade - dt / 1.2);
+		for (const g of G.gates) if (g.done && g.fade > 0) g.fade = Math.max(0, g.fade - dt / 1.2);
 		if (G.caption) {
 			G.caption.t += dt;
 			if (G.caption.t > 3.4) G.caption = null;
@@ -1928,33 +1971,38 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 			wg.fillStyle = '#fff3c4';
 			wg.fillRect(x + 7, y + 7, 2, 2);
 		}
-		// метки, которые закрывают навязчивые окна
-		for (const mk of G.marks) {
-			if (!mk.on) continue;
-			const x = Math.round(mk.x * TILE - cx);
-			const y = Math.round(mk.y * TILE - cy);
-			const p = 1 + Math.round(Math.sin(G.t * 6 + mk.x));
-			px(x - 1, y - 4 - p, 2, 8 + p * 2, '#3ef0ff');
-			px(x - 4 - p, y - 1, 8 + p * 2, 2, '#3ef0ff');
-			px(x - 1, y - 1, 2, 2, '#ffffff');
-		}
-		// сгусток мыслей и огоньки, которые его рассеивают
-		const C = CHASE.clot;
-		if (G.clot.on || G.clot.fade > 0) {
-			const a = G.clot.on ? 1 : G.clot.fade;
-			const fr = Math.floor(G.t * 8);
-			for (let by = 0; by < C.h * 4 + 2; by++)
-				for (let bx = 0; bx < C.w * 4; bx++) {
-					if (hash(bx, by, fr) > 0.85 * a) continue;
-					px(C.x * TILE - cx + bx * 4, C.y * TILE - cy - 8 + by * 4, 4, 4, hash(bx, by + 3, fr) < 0.2 ? '#7b5cff' : '#0a0716');
-				}
-		}
-		for (const p of G.clot.pts) {
-			const x = p.x * TILE - cx;
-			const y = p.y * TILE - cy;
-			const r = p.on ? 1 : 2 + Math.round(Math.sin(G.t * 5 + p.x) + 1);
-			px(x - r, y - 6 - r, r * 2, r * 2, p.on ? '#5b4a20' : '#ffd84a');
-			if (!p.on) px(x - 1, y - 7, 2, 2, '#ffffff');
+		// преграды погони: сгусток мыслей или окно ACEDIA поперёк коридора; огонёк загорается, когда она упёрлась
+		for (const g of G.gates) {
+			const a = g.done ? g.fade : 1;
+			const C = g.r;
+			if (a > 0 && g.k === 'clot') {
+				const fr = Math.floor(G.t * 8);
+				for (let by = 0; by < C.h * 4 + 2; by++)
+					for (let bx = 0; bx < C.w * 4; bx++) {
+						if (hash(bx, by, fr) > 0.85 * a) continue;
+						px(C.x * TILE - cx + bx * 4, C.y * TILE - cy - 8 + by * 4, 4, 4, hash(bx, by + 3, fr) < 0.2 ? '#7b5cff' : '#0a0716');
+					}
+			} else if (a > 0) {
+				const x = Math.round(C.x * TILE - cx);
+				const y = Math.round(C.y * TILE - cy) - 10;
+				const w = C.w * TILE;
+				const h = C.h * TILE + 10;
+				const j = g.hit ? 0 : Math.round(Math.sin(G.t * 9) * 1);
+				wg.globalAlpha = a;
+				px(x - 1 + j, y - 1, w + 2, h + 2, '#c9c2ff');
+				px(x + j, y, w, h, '#0d0b18');
+				px(x + j, y, w, 5, '#7b5cff');
+				px(x + w - 5 + j, y + 1, 3, 3, '#ffffff');
+				for (let i = 0; i < 4; i++) px(x + 4 + j, y + 10 + i * 6, w - 8 - (i % 2) * 6, 2, '#e8e4ff');
+				wg.globalAlpha = 1;
+			}
+			if (g.hit && !g.done) {
+				const x = g.lx * TILE - cx;
+				const y = g.ly * TILE - cy;
+				const r = 2 + Math.round(Math.sin(G.t * 5 + g.lx) + 1);
+				px(x - r, y - 6 - r, r * 2, r * 2, '#ffd84a');
+				px(x - 1, y - 7, 2, 2, '#ffffff');
+			}
 		}
 		// развилка: таблички на столбиках
 		for (const q of [CHASE.postUp, CHASE.postRight]) {
@@ -2000,8 +2048,7 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 		glow(CHASE.light.x * TILE - cx, CHASE.light.y * TILE - cy, 340, 0.55);
 		for (let x = CHASE.light.x - 4; x > CHASE.light.x - 34; x -= 4) glow(x * TILE - cx, CHASE.light.y * TILE - cy + 8, 40, 0.16 * (1 - (CHASE.light.x - x) / 36));
 		glow(CHASE.warm.x * TILE - cx, CHASE.warm.y * TILE - cy, 46, 0.32 + 0.05 * Math.sin(G.t * 3));
-		for (const p of G.clot.pts) if (!p.on) glow(p.x * TILE - cx, p.y * TILE - cy - 6, 22, 0.3);
-		for (const mk of G.marks) if (mk.on) glow(mk.x * TILE - cx, mk.y * TILE - cy, 18, 0.18);
+		for (const g of G.gates) if (g.hit && !g.done) glow(g.lx * TILE - cx, g.ly * TILE - cy - 6, 30, 0.4 + 0.08 * Math.sin(G.t * 5));
 		glow(CHASE.origin.x * TILE - cx + 8, CHASE.origin.y * TILE - cy + 12, 40, 0.3);
 		wg.restore();
 	}
@@ -2310,7 +2357,8 @@ export function run(canvas: HTMLCanvasElement, h: EngineHandle) {
 				ctx.drawImage(im, Math.round(x - im.width / 2), Math.round(y - 52));
 			});
 			ctx.globalAlpha = 1;
-			const swap = Math.floor(G.t / 1.4) % 2;
+			// сначала таблички врут: «ВЫХОД →» направо; после слов Локи меняются местами (развилка, fork())
+			const swap = G.f.swapped ? 0 : 1;
 			[CHASE.postUp, CHASE.postRight].forEach((q, i) => {
 				const label = T.act3.posts[(i + swap) % 2] + (i === 0 ? ' ↑' : ' →');
 				const im = textImg(label, 10, '#2b2117');

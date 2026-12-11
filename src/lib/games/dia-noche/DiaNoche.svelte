@@ -25,7 +25,9 @@
 			reset();
 			game.fx = prefersReducedMotion() ? 0.35 : 1;
 		});
+		audio.hush('dia-noche', true); // своя музыка бара — радио архива на это время затихает
 		return () => {
+			audio.hush('dia-noche', false);
 			audio.ambience(false);
 			reset();
 		};
@@ -190,7 +192,8 @@
 				<label class="sl">{T.pause.ambience}<input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} style="--fill: {settings.musicVolume * 100}%" oninput={(e) => audio.setMusicVolume(+e.currentTarget.value)} /></label>
 				<label class="sl">{T.pause.fx} · {Math.round(game.fx * 100)}%<input type="range" min="0" max="1" step="0.05" style="--fill: {game.fx * 100}%" bind:value={game.fx} /></label>
 				<button class="small" onclick={again}>{T.pause.restart}</button>
-				{#if onexit}<button class="small" onclick={exit}>{T.pause.exit}</button>{/if}
+				<!-- «выйти» в паузе убрано (просьба автора 2026-12-11): путала с «закрыть меню» и вылетала в архив.
+				     Выйти из игры — с титульного экрана или после концовки -->
 			</div>
 		</div>
 	{/if}

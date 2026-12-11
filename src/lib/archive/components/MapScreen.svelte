@@ -332,7 +332,7 @@
 	{/if}
 	<!-- после встречи с Алиной: плашка поездок на машине (каждая — 3D-дорога + видео, потом рабочий стол) -->
 	{#if hasFlag('alina')}
-		<div class="car">
+		<div class="car" class:up={!!cur}>
 			<button class="gbtn" data-testid="car-trips" aria-expanded={drivesOpen} onclick={() => (drivesOpen = !drivesOpen)}>🚗 ПОЕЗДКА НА МАШИНЕ</button>
 			{#if drivesOpen}
 				<div class="picker">
@@ -699,19 +699,23 @@
 		font-size: 22px;
 		padding: 0;
 	}
+	/* поездки — справа внизу, рядом с зумом: не под карточкой места «отправиться» (она слева внизу), просьба автора 2026-12-11 */
 	.car {
 		position: absolute;
-		left: 16px;
-		bottom: 56px;
-		z-index: 6;
+		right: 76px;
+		bottom: 34px;
+		z-index: 96;
 		display: flex;
-		flex-direction: column;
+		flex-direction: column-reverse;
+		align-items: flex-end;
 		gap: 6px;
+		max-width: calc(100% - 100px);
 	}
 	.picker {
 		display: flex;
 		gap: 6px;
 		flex-wrap: wrap;
+		justify-content: flex-end;
 	}
 	.done {
 		color: #7fdc6a;
@@ -761,6 +765,13 @@
 		.card {
 			left: 10px;
 			bottom: 22px;
+		}
+		.car {
+			right: 64px;
+		}
+		/* на телефоне карточка места во всю ширину — поездки поднимаются над ней */
+		.car.up {
+			bottom: 170px;
 		}
 	}
 </style>

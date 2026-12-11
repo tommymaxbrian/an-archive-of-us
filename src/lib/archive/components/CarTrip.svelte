@@ -5,7 +5,7 @@
 	(«рулит Алина»). Приехала → видеоряд поездки (нарезка car_<маршрут>) → рабочий стол. Данные — game.json → drives.
 -->
 <script lang="ts">
-	import { drives } from '../data.ts';
+	import { crash, drives, fill } from '../data.ts';
 	import { openCut, ui } from '../state.svelte.ts';
 	import type { EngineHandle } from '../engines/helpers.ts';
 	import Engine from './Engine.svelte';
@@ -41,6 +41,8 @@
 			drawMini();
 		};
 		const onArr = () => (arrived = true);
+		const onHit = (e: Event) => hit((e as CustomEvent).detail.kind);
+		el.addEventListener('road:hit', onHit);
 		el.addEventListener('road:map', onMap);
 		el.addEventListener('road:hud', onHud);
 		el.addEventListener('road:arrived', onArr);
@@ -48,7 +50,30 @@
 			el.removeEventListener('road:map', onMap);
 			el.removeEventListener('road:hud', onHud);
 			el.removeEventListener('road:arrived', onArr);
+			el.removeEventListener('road:hit', onHit);
 		};
+	});
+
+	// аварии, как в GTA: большая надпись на секунду, счётчик, Алина комментирует вместо своей реплики
+	let hits = $state({ ped: 0, car: 0 });
+	let boom = $state<{ t: string; n: number } | null>(null);
+	let quip = $state('');
+	let boomT: ReturnType<typeof setTimeout> | undefined;
+	let quipT: ReturnType<typeof setTimeout> | undefined;
+	const any = (l: string[]) => l[Math.floor(Math.random() * l.length)];
+	function hit(kind: 'car' | 'ped') {
+		hits[kind]++;
+		boom = { t: any(kind === 'car' ? crash.car : crash.ped), n: Date.now() };
+		clearTimeout(boomT);
+		boomT = setTimeout(() => (boom = null), 1100);
+		if (!quip) {
+			quip = any(kind === 'car' ? crash.alinaCar : crash.alinaPed);
+			quipT = setTimeout(() => (quip = ''), 3200);
+		}
+	}
+	$effect(() => () => {
+		clearTimeout(boomT);
+		clearTimeout(quipT);
 	});
 	// реплики Алины по ходу пути: по доле пройденного; станция радио — первые секунды
 	$effect(() => {
@@ -144,13 +169,15 @@
 		<div class="spd">{hud.speed}<small>KM/H</small></div>
 		<div class="left">{D.dest} · {km(hud.left)}</div>
 		{#if !hud.road}<div class="off">OFF ROAD</div>{/if}
+		{#if hits.ped || hits.car}<div class="off stat" data-testid="trip-hits">{fill(crash.stat, { p: hits.ped, c: hits.car })}</div>{/if}
 	</div>
+	{#key boom?.n}{#if boom}<div class="boom" aria-hidden="true">{boom.t}</div>{/if}{/key}
 
 	<canvas class="mini" bind:this={mini} width="150" height="150" aria-hidden="true"></canvas>
 
-	{#if line}
+	{#if quip || line}
 		<!-- реплика с портретом, как звонок в старых играх -->
-		<div class="sub" aria-live="polite"><span class="face"><AlinaArt crop="head" /></span><span>{line}</span></div>
+		<div class="sub" aria-live="polite"><span class="face"><AlinaArt crop="head" /></span><span>{quip || line}</span></div>
 	{/if}
 
 	<div class="top">
@@ -247,6 +274,33 @@
 		color: var(--g-pink);
 		font-size: 16px;
 		margin-top: 2px;
+	}
+	.stat {
+		color: var(--g-yel);
+	}
+	/* «БАМ!» по центру, как в старых криминальных играх: вылетает и гаснет */
+	.boom {
+		position: absolute;
+		left: 50%;
+		top: 32%;
+		translate: -50% 0;
+		z-index: 6;
+		pointer-events: none;
+		font-size: clamp(36px, 7vw, 84px);
+		color: var(--g-yel);
+		-webkit-text-stroke: 3px #000;
+		paint-order: stroke fill;
+		white-space: nowrap;
+		animation: boom 1.1s ease-out forwards;
+	}
+	@keyframes boom {
+		0% { scale: 0.4; opacity: 0; rotate: -8deg; }
+		15% { scale: 1.15; opacity: 1; rotate: 3deg; }
+		70% { scale: 1; opacity: 1; rotate: 0deg; }
+		100% { scale: 1; opacity: 0; }
+	}
+	:global(:root[data-motion='reduced']) .boom {
+		animation: none;
 	}
 	.mini {
 		position: absolute;

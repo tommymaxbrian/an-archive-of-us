@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { balconyIcon } from '../data.ts';
+	import { audio } from '#lib/audio/audio.svelte.ts';
 
 	// onall — она пролистала все кадры балкона (сюжет: после балкона — ностальгия и сбой, D-036)
 	let { onclose, onall }: { onclose: () => void; onall?: () => void } = $props();
@@ -18,6 +19,12 @@
 		leaving = true;
 		setTimeout(onclose, 220);
 	}
+
+	// у кадров балкона свой звук — радио архива пока молчит
+	$effect(() => {
+		audio.hush('balcony', true);
+		return () => audio.hush('balcony', false);
+	});
 
 	$effect(() => {
 		const f = frame;

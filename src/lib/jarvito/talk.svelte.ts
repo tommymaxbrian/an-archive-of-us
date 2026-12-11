@@ -39,9 +39,10 @@ export const talkGate = { storyWaiting: () => false };
 /** Вопрос при возвращении: только то, что ещё не спрашивал (без повторов по кругу), не чаще раза в 3 минуты */
 function onReturn(from: string, finished: boolean) {
 	if (mem.quiet || !mem.intro || talkGate.storyWaiting()) return;
-	if (Date.now() - lastAsk < 3 * 60_000) return;
-	// «досмотрела до конца?» — только если правда досмотрела (иначе было бы враньё)
-	if ((from === 'cut' || from === 'story') && !finished) return;
+	if (Date.now() - lastAsk < 6 * 60_000) return;
+	// спрашивает, только когда что-то правда случилось (досмотрела, прошла, нашла) — не на каждое возвращение
+	// (2026-12-11: «меньше болтать не по делу»); «досмотрела до конца?» — только если правда досмотрела
+	if (!finished) return;
 	// только вопросы своего этапа знакомства: скептик в начале, потеплевший потом
 	const key = from in RETURNS ? from : 'other';
 	const all = RETURNS[key].map((q, i) => ({ q, k: `ret:${key}:${i}` })).filter((x) => fits(x.q, () => true));

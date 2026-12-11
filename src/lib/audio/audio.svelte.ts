@@ -34,6 +34,8 @@ export const audioState = $state({
 	musicPlaying: false,
 	currentTrack: null as MusicTrack | null,
 	voicePlaying: false,
+	/** кто сейчас звучит сам (видео со звуком, мини-игра): фоновое радио на это время затихает */
+	hush: [] as string[],
 	/** позиция и длина текущего трека, сек — обновляется, пока открыт плеер */
 	position: 0,
 	duration: 0
@@ -316,30 +318,38 @@ export const audio = {
 	},
 
 	/** Пауза: плавно тише и стоп на месте (позиция сохраняется — продолжение с того же момента) */
-	pauseMusic() {
+	pauseMusic(ms = FADE_MS / 2) {
 		const h = music;
 		const id = musicId;
 		if (!h || id === null || musicPaused) return;
 		musicPaused = true;
 		audioState.musicPlaying = false;
 		const token = ++pauseToken;
-		h.fade(Number(h.volume(id)), 0, FADE_MS / 2, id);
+		h.fade(Number(h.volume(id)), 0, ms, id);
 		// по таймеру, а не по событию «fade»: смена громкости или приглушение посреди затухания не должны отменять паузу
 		setTimeout(() => {
 			if (token === pauseToken && music === h && musicPaused) h.pause(); // все экземпляры трека (и склейку)
-		}, FADE_MS / 2 + 30);
+		}, ms + 30);
 	},
 
-	/** Продолжить с места паузы: тот же звук, без нового экземпляра и без перемотки в начало */
-	resumeMusic() {
+	/** Продолжить с места паузы: тот же звук, без нового экземпляра и без перемотки в начало; ms — плавный вход */
+	resumeMusic(ms = FADE_MS / 2) {
 		const h = music;
 		const id = musicId;
 		if (!h || id === null) return;
 		pauseToken++; // отменяет ещё не сработавшую паузу
 		musicPaused = false;
 		if (!h.playing(id)) h.play(id); // play(id) у стоящего на паузе звука продолжает его с той же позиции
-		h.fade(Number(h.volume(id)), musicVolume(), FADE_MS / 2, id);
+		h.fade(Number(h.volume(id)), musicVolume(), ms, id);
 		audioState.musicPlaying = true;
+	},
+
+	/** Отметить, что звучит что-то своё (key — кто: видео со звуком, мини-игра) или что перестало.
+	 *  Фоновое радио на это время плавно уходит в тишину и потом возвращается (#lib/archive/tapes.svelte.ts) */
+	hush(key: string, on: boolean) {
+		const i = audioState.hush.indexOf(key);
+		if (on && i < 0) audioState.hush.push(key);
+		else if (!on && i >= 0) audioState.hush.splice(i, 1);
 	},
 
 	toggleMusic() {
@@ -382,9 +392,13 @@ export const audio = {
 	/** Текущая позиция трека (для полосы прогресса в плеере) */
 	tick() {
 		if (!music || musicId === null) return;
-		const pos = music.seek(musicId);
-		audioState.position = typeof pos === 'number' ? pos : 0;
-		audioState.duration = music.duration(musicId);
+		try {
+			const pos = music.seek(musicId);
+			audioState.position = typeof pos === 'number' ? pos : 0;
+			audioState.duration = music.duration(musicId);
+		} catch {
+			/* звук ещё грузится или уже выгружен (смена трека, пауза фонового радио) — обновим в следующий раз */
+		}
 	},
 
 	/** Голосовое сообщение. Музыка на это время приглушается. */

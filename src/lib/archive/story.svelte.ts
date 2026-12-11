@@ -81,13 +81,15 @@ const BEATS: Beat[] = [
 		gap: 15000
 	},
 	{
+		// про карту — когда она посмотрела папки и закрыла окно (просьба автора 2026-12-11);
+		// не открывала их совсем — через 4 минуты всё равно расскажет
 		id: 'map',
-		when: () => hasFlag('beat:radio') && !ui.got,
+		when: () => hasFlag('beat:radio') && !ui.got && (hasFlag('folders:seen') ? ui.win !== 'archive' : Date.now() - lastBeat > 240_000),
 		run: () => {
 			if (!ui.unlocked.includes('map')) ui.unlocked.push('map');
 			ask('map', [() => setTimeout(() => (ui.mode = 'map'), 600)]);
 		},
-		gap: 25000
+		gap: 3000
 	},
 	{
 		// «чем займёмся» — когда она уже открыла карту (просьба автора 2026-12-10), а не на рабочем столе

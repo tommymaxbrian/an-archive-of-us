@@ -5,14 +5,24 @@
 -->
 <script lang="ts">
 	import { achievementImg, achievements, artifactImg, artifactTapes, artifacts, folders, glyphs, texts } from '../data.ts';
-	import { isTapeArt, ui } from '../state.svelte.ts';
+	import { isTapeArt, openArt, openFolder, ui } from '../state.svelte.ts';
+
+	// ткнула в уведомление — открывается то же окно, что с полки, и предмет считается прочитанным (просьба автора 2026-12-11).
+	// Папка — открывается папка (только на рабочем столе, чтобы не выдёргивать из игры); кассета — просто убрать плашку
+	function open(a: string) {
+		const i = ui.found.indexOf(a);
+		if (i >= 0) ui.found.splice(i, 1);
+		if (a.startsWith('folder:')) {
+			if (ui.mode === 'desk') openFolder(a.slice(7));
+		} else if (!isTapeArt(a)) openArt(a);
+	}
 	import { media } from '#lib/utils/media.ts';
 	import Glyph from './Glyph.svelte';
 </script>
 
 <div class="found" aria-live="polite">
 	{#each ui.found as a (a)}
-		<div class="plate pop" role="status" data-found={a}>
+		<button class="plate pop" data-found={a} onclick={() => open(a)}>
 			<span class="corner tl"></span><span class="corner br"></span>
 			<div class="ic">
 				<!-- кассета — та же картинка, что на полочке под радио -->
@@ -33,7 +43,7 @@
 					<div class="n px">{artifacts[a]}</div>
 				{/if}
 			</div>
-		</div>
+		</button>
 	{/each}
 </div>
 
@@ -59,6 +69,14 @@
 		background: rgba(8, 9, 9, 0.92);
 		border: 1px solid var(--acc);
 		color: #e5e5e2;
+		pointer-events: auto;
+		cursor: pointer;
+		text-align: left;
+		font: inherit;
+	}
+	.plate:focus-visible {
+		outline: 2px solid var(--acc);
+		outline-offset: 3px;
 	}
 	.corner {
 		position: absolute;

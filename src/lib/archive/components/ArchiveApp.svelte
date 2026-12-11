@@ -18,6 +18,7 @@
 	import explainTalk from '#content/jarvito/explain.json';
 	import { markSaid, wasSaid } from '#lib/jarvito/memory.svelte.ts';
 	import { startStory } from '../story.svelte.ts';
+	import { radioDirector } from '../tapes.svelte.ts';
 	import Club from './Club.svelte';
 	import Console from './Console.svelte';
 	import DeskLeft from './DeskLeft.svelte';
@@ -82,9 +83,12 @@
 		const stopJv = startJarvito();
 		// режиссёр сюжета: следующий шаг игры, когда архив свободен (D-036)
 		const stopStory = startStory();
+		// фоновое радио: молчит на видео и в мини-играх, потом возвращается (просьба автора 2026-12-11)
+		const stopRadio = radioDirector(() => ['cut', 'console', 'trip', 'prank', 'glitch'].includes(ui.mode) || !!ui.roomApp);
 		return () => {
 			stopJv();
 			stopStory();
+			stopRadio();
 			clearTimers();
 		};
 	});

@@ -10,7 +10,8 @@ export const test = base.extend<{ guard: { errors: string[]; external: string[] 
 		async ({ page }, use) => {
 			const errors: string[] = [];
 			const external: string[] = [];
-			page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+			// PW_STACK=1 — с местом ошибки в коде (для отладки)
+			page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}` + (process.env.PW_STACK ? '\n' + e.stack : '')));
 			page.on('console', (m) => {
 				// ошибки загрузки файлов фиксируем ниже вместе с адресом — так понятнее, что именно не нашлось
 				if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`console: ${m.text()}`);

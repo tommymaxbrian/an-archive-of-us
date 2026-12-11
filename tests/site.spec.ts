@@ -88,7 +88,14 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.getByTestId('jarvito-hl').first()).toBeVisible();
 		await next();
 		await expect(page.locator('.deck').first()).toBeVisible();
+		// про карту — когда она заглянула в папки и закрыла окно
 		await page.clock.runFor(30_000);
+		await expect(dlg).toBeHidden();
+		await page.locator('[data-folder="yacht"]').click();
+		await page.clock.runFor(10_000);
+		await expect(dlg).toBeHidden();
+		await page.getByRole('dialog', { name: 'ARCHIVE.exe' }).getByRole('button', { name: 'close window' }).click();
+		await page.clock.runFor(10_000);
 		await expect(dlg).toContainText('карта');
 		await page.clock.runFor(30_000);
 		await dlg.getByRole('button', { name: /открывай/ }).click();
@@ -125,6 +132,7 @@ test.describe('Заставка и первая история', () => {
 	});
 
 	test('поездка с алиной: 3D-дорога по маршруту, приборы, автопилот, назад на карту', async ({ page }) => {
+		test.setTimeout(120_000); // 3D рисуется без видеокарты — под нагрузкой медленно
 		await seedMid(page, { flags: [...MID.flags, 'alina'] });
 		await page.goto('./');
 		await page.getByTestId('enter').click();
@@ -138,6 +146,9 @@ test.describe('Заставка и первая история', () => {
 		await expect(trip.locator('.left')).toContainText(/SENDERO · [0-9]/, { timeout: 30_000 });
 		await trip.getByTestId('trip-auto').click();
 		await expect(trip.getByTestId('trip-auto')).toHaveAttribute('aria-pressed', 'true');
+		// как в GTA: движок сообщил «сбила» / «врезалась» — надпись, счётчик, Алина комментирует
+		await trip.locator('canvas[data-scene="road"]').evaluate((c) => ['ped', 'car'].forEach((kind) => c.dispatchEvent(new CustomEvent('road:hit', { detail: { kind }, bubbles: true }))));
+		await expect(trip.getByTestId('trip-hits')).toContainText('ПЕШЕХОДЫ 1 · АВАРИИ 1');
 		await trip.getByRole('button', { name: '← КАРТА' }).click();
 		await expect(trip).toHaveCount(0);
 		await expect(page.locator('canvas[data-scene="road"]')).toHaveCount(0);
@@ -190,6 +201,12 @@ test.describe('Экраны', () => {
 		await page.locator('.legend').getByRole('button', { name: 'del mundo' }).click();
 		await card.getByRole('button', { name: /ОТПРАВИТЬСЯ/ }).click();
 		await expect(page.locator('[data-found="ach:tostada"]')).toBeVisible();
+		// ткнула в уведомление — то же окно, что с полки, и достижение уже прочитано
+		await page.locator('[data-found="ach:tostada"]').click();
+		await expect(page.getByTestId('artifact-view')).toContainText(/тостад/i);
+		await page.getByTestId('artifact-view').getByRole('button', { name: 'close' }).click();
+		await expect(page.locator('[data-found="ach:tostada"]')).toHaveCount(0);
+		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aaou:archive:v2') ?? '{}').read)).toContain('ach:tostada');
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(page.locator('[data-icon="map"]')).toBeVisible();
 		// кассеты на полку не попадают; вейп — на полке с меткой NEW, иконка загрузилась
@@ -207,7 +224,7 @@ test.describe('Экраны', () => {
 		await expect(vape).not.toContainText('NEW');
 	});
 
-	test('папка архива: настоящие фото и видео автора (яхта), листание, заглушки у пустых папок', async ({ page }) => {
+	test('папка архива: вся галерея сразу, живые видео без звука, пробел/стрелки в видео, закрытых папок не видно', async ({ page }) => {
 		await seedMid(page, { folders: ['yacht', 'exhibition'] });
 		await passIntro(page);
 		await page.locator('[data-folder="yacht"]').click();
@@ -216,6 +233,11 @@ test.describe('Экраны', () => {
 		// лента файлов из content/media/yacht → static/media/folders/yacht
 		const files = win.getByTestId('folder-files');
 		expect(await files.getByRole('button').count()).toBeGreaterThan(10);
+		// видео в галерее — «живые фото»: сами крутятся, без звука
+		const liveV = files.getByTestId('live').first();
+		await expect(liveV).toHaveJSProperty('muted', true);
+		await liveV.scrollIntoViewIfNeeded(); // играет, только пока видно на экране
+		await expect.poll(() => liveV.evaluate((v: HTMLVideoElement) => !v.paused), { timeout: 15_000 }).toBe(true);
 		await files.getByRole('button', { name: /open photo 1$/ }).click();
 		await expect(page.getByText('IMG_1460.JPG')).toBeVisible();
 		await expect(page.getByTestId('lb-photo')).toHaveAttribute('src', /folders\/yacht\/IMG_1460\.jpg/);
@@ -224,15 +246,24 @@ test.describe('Экраны', () => {
 		const v = page.getByTestId('lb-video');
 		await expect(v).toHaveAttribute('src', /IMG_1461\.mp4/);
 		await expect(v).toHaveAttribute('controls', '');
+		// пробел — играть/пауза, стрелка — перемотка (а не следующий файл)
+		await v.evaluate((el: HTMLVideoElement) => new Promise((r) => (el.readyState >= 1 ? r(0) : el.addEventListener('loadedmetadata', r, { once: true }))));
+		await page.keyboard.press('Space');
+		await expect.poll(() => v.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(4);
+		await expect(page.getByText('IMG_1461.MOV')).toBeVisible();
+		await page.keyboard.press('Space');
+		await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
 		await page.getByRole('button', { name: 'close', exact: true }).click();
 		// папка без своих медиа — по-прежнему заглушки макета
 		await win.getByRole('button', { name: /02_EXHIBITION/ }).click();
 		await win.getByTestId('folder-files').getByRole('button').first().click();
 		await expect(page.getByText('VIDEO_0001.MOV')).toBeVisible();
 		await page.getByRole('button', { name: 'close', exact: true }).click();
-		// закрытая папка
-		await win.getByRole('button', { name: /05_INDIANA/ }).click();
-		await expect(win).toContainText('ACCESS DENIED');
+		// закрытых папок не видно вовсе (спойлеры): ни в окне, ни на столе
+		await expect(win.getByRole('button', { name: /05_INDIANA/ })).toHaveCount(0);
+		await expect(page.locator('[data-folder="indiana"]')).toHaveCount(0);
 	});
 
 	test('приставка: две игры на canvas и файтинг', async ({ page }) => {
@@ -480,6 +511,19 @@ test.describe('Радио', () => {
 		await expect(strip).toContainText('ON AIR');
 		await page.getByRole('button', { name: '← ARCHIVE' }).click();
 		await expect(strip).toContainText('ON AIR');
+
+		// фоном: в архиве заиграло видео со звуком — радио плавно затихает, видео кончилось — возвращается само
+		await page.evaluate(() => {
+			const v = document.createElement('video');
+			v.id = 'loud';
+			v.src = 'media/folders/yacht/IMG_1461.mp4';
+			document.body.append(v);
+			v.play().catch(() => {});
+		});
+		await expect(strip).toContainText('OFF', { timeout: 10_000 });
+		await page.evaluate(() => (document.getElementById('loud') as HTMLVideoElement).pause());
+		await expect(strip).toContainText('ON AIR', { timeout: 10_000 });
+		await page.evaluate(() => document.getElementById('loud')?.remove());
 
 		// пауза и выброс
 		await page.getByRole('button', { name: 'play or pause' }).click();
@@ -1134,11 +1178,24 @@ test.describe('Игра THE MIND MAZE', () => {
 		// стоим — туман догоняет: экран темнеет
 		await expect.poll(async () => Number(await canvas.getAttribute('data-static')), { timeout: 20_000 }).toBeGreaterThan(0.5);
 		expect(await canvas.getAttribute('data-act')).toBe('3');
-		// сгусток перекрывает коридор, навязчивые окна появляются в своей комнате
-		type M3 = MM & { G: { clot: { on: boolean }; pops: unknown[] } };
-		expect(await page.evaluate(() => (window as unknown as { __mindmaze: M3 }).__mindmaze.G.clot.on)).toBe(true);
-		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.tp(86, 72.8));
-		await expect.poll(() => page.evaluate(() => (window as unknown as { __mindmaze: M3 }).__mindmaze.G.pops.length)).toBeGreaterThan(0);
+		// сгусток перекрывает коридор; навязчивые окна появляются в своей комнате, а одно встаёт поперёк выхода.
+		// Огонёк загорается, только когда она упёрлась в окно; пробежала через него — окна пропадают
+		type Gate = { k: string; hit: boolean; done: boolean };
+		type M3 = MM & { G: { gates: Gate[]; pops: { out: number }[]; f: Record<string, unknown> } };
+		const G3 = () => page.evaluate(() => { const g = (window as unknown as { __mindmaze: M3 }).__mindmaze.G; return { gates: g.gates.map((x) => ({ ...x })), open: g.pops.filter((p) => !p.out).length, swapped: !!g.f.swapped }; });
+		expect((await G3()).gates).toEqual([expect.objectContaining({ k: 'clot', hit: false, done: false })]);
+		const tp = (x: number, y: number) => page.evaluate(([a, b]) => (window as unknown as { __mindmaze: MM }).__mindmaze.tp(a, b), [x, y]);
+		await tp(86, 72.8);
+		await expect.poll(async () => (await G3()).open).toBeGreaterThan(0);
+		expect((await G3()).gates[1]).toMatchObject({ k: 'pop', hit: false });
+		await tp(98.4, 72.8); // упёрлась в окно
+		await expect.poll(async () => (await G3()).gates[1].hit).toBe(true);
+		await tp(91, 72.8); // огонёк
+		await expect.poll(async () => (await G3()).gates[1].done).toBe(true);
+		await expect.poll(async () => (await G3()).open).toBe(0);
+		// развилка: таблички сначала врут, Локи останавливает — меняются местами
+		await tp(59, 36.8);
+		await expect.poll(async () => (await G3()).swapped, { timeout: 30_000 }).toBe(true);
 		// выход к свету → поляна (ACT 04)
 		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.tp(118, 12.6));
 		await page.evaluate(() => (window as unknown as { __mindmaze: MM }).__mindmaze.fast(true));
