@@ -113,8 +113,9 @@ export const ui = $state(fresh());
 const KEY = 'aaou:archive:v2';
 const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard', 'flags', 'tvSeen'] as const;
 
-/** Ссылка «вся игра пройдена» (просьба автора 2026-12-11): адрес с ?all — открывает всё и перезагружает страницу
- *  уже без ?all. Прогресс на этом устройстве заменяется пройденным (настройки и имя для jarvito остаются). */
+/** Ссылка «вся игра пройдена» (просьба автора 2026-12-11): адрес с ?all — открывает всё (без перезагрузки: иначе
+ *  сохранение при уходе со страницы записало бы пустой прогресс поверх). Прогресс на этом устройстве заменяется
+ *  пройденным (настройки и имя для jarvito остаются). Вызывается до запуска jarvito — он прочитает intro: true. */
 function unlockAllFromLink(): boolean {
 	if (new URLSearchParams(location.search).get('all') === null) return false;
 	const beats = ['folders', 'radio', 'map', 'first', 'second', 'trips', 'drives', 'chill', 'balcony', 'nostalgia', 'glitch', 'tv', 'gift'];
@@ -123,6 +124,7 @@ function unlockAllFromLink(): boolean {
 	const arts = Object.keys(artifacts);
 	const achs = Object.keys(achievements);
 	const done = { unlocked: ['start', 'map', 'ring'], seenIcons: ['start', 'map', 'ring', 'radio', 'balcony', 'room'], arts, achs, folders: open, read: [...arts, ...achs.map((a) => 'ach:' + a)], flags, tvSeen: [] };
+	Object.assign(ui, done);
 	localStorage.setItem(KEY, JSON.stringify(done));
 	try {
 		const jv = JSON.parse(localStorage.getItem('aaou:jarvito:v2') ?? '{}');
@@ -130,14 +132,14 @@ function unlockAllFromLink(): boolean {
 	} catch {
 		localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ intro: true }));
 	}
-	location.replace(location.pathname);
+	history.replaceState(history.state, '', location.pathname);
 	return true;
 }
 
 export function loadProgress() {
 	if (!browser) return;
-	if (unlockAllFromLink()) return;
 	wipeIfPending(); // после RESTART — с чистого листа (и память jarvito, и мини-игры)
+	if (unlockAllFromLink()) return;
 	try {
 		const raw = localStorage.getItem(KEY);
 		if (raw) Object.assign(ui, pick(JSON.parse(raw)));
