@@ -117,18 +117,49 @@ test.describe('Заставка и первая история', () => {
 		await page.goto('./');
 		await page.getByTestId('enter').click();
 		await page.locator('[data-icon="map"]').click();
-		await page.locator('[data-place="fatalist"]').click();
+		// у места без видео заглушки нет: «отправиться» — и место пройдено, остаёмся на карте
+		await page.locator('[data-place="st-patrick"]').click();
+		await expect(page.getByTestId('place-go')).toContainText('ОТПРАВИТЬСЯ');
+		await page.getByTestId('place-go').click();
+		await expect(page.locator('[data-place="st-patrick"]')).toHaveAttribute('data-done', 'true');
+		await expect(page.getByTestId('cut')).toHaveCount(0);
+		await page.locator('[data-place="fatalist"]').dispatchEvent('click'); // на телефоне точку может прикрыть реплика jarvito
 		await page.getByTestId('place-go').click();
 		await expect(page.getByTestId('cut')).toBeVisible();
 		await expect(page.getByTestId('cut-done')).toBeDisabled();
-		// у фаталиста настоящий видеоряд (static/media/videos/cuts): досматривать полторы минуты в тесте не будем — «конец» видео событием
+		// у фаталиста ролик автора (content/media/clips → static/media/videos/clips): досматривать не будем — «конец» видео событием
 		const vid = page.getByTestId('cut').locator('video');
-		await expect(vid).toHaveAttribute('src', /fatalist.mp4/);
+		await expect(vid).toHaveAttribute('src', /videos\/clips\/fatalist\.mp4/);
 		await vid.dispatchEvent('ended');
 		await expect(page.getByTestId('cut-done')).toBeEnabled();
 		await page.getByTestId('cut-done').click();
 		await expect(page.locator('[data-folder="fatalist"]')).toBeVisible();
 		await expect(page.locator('[data-art="flag"]')).toBeAttached();
+	});
+
+	test('чилл: два видео подряд в горизонтальном кадре (вертикальное — узкое), потом пруд', async ({ page }) => {
+		test.setTimeout(90_000);
+		const beats = ['folders', 'radio', 'map', 'first', 'second', 'trips', 'volga', 'drives'].map((b) => 'beat:' + b);
+		const ev = 'cut:indiana cut:marina place:hannya place:spook cut:fatalist place:del-mundo game:dia-noche cut:volga cut:st-patrick cut:ibiza cut:barcelona'.split(' ');
+		await seedMid(page, { flags: [...MID.flags, 'drive:all', 'first:bar', 'first:club', ...beats, ...ev] });
+		await page.clock.install();
+		await page.goto('./?story-on');
+		await page.getByTestId('enter').click();
+		await page.clock.runFor(8000);
+		await page.getByRole('button', { name: 'давай' }).click();
+		await page.clock.runFor(3000);
+		const cut = page.locator('[data-cut="chill"]');
+		const vid = cut.locator('video');
+		await expect(vid).toHaveAttribute('src', /chill-1\.mp4/);
+		// кадр горизонтальный, вертикальное видео в нём целиком (не обрезано)
+		const box = await cut.locator('.screen').boundingBox();
+		expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
+		await vid.dispatchEvent('ended');
+		await expect(vid).toHaveAttribute('src', /chill-2\.mp4/);
+		await expect(page.getByTestId('cut-done')).toBeDisabled();
+		await vid.dispatchEvent('ended');
+		await page.getByTestId('cut-done').click();
+		await expect(cut).toHaveCount(0);
 	});
 
 	test('поездка с алиной: 3D-дорога по маршруту, приборы, автопилот, назад на карту', async ({ page }) => {

@@ -153,7 +153,8 @@
 			"title": "CHILL",
 			"src": "",
 			"sec": 8,
-			"note": "вайб-видео — позже",
+			"note": "видео из content/media/chill подряд, в горизонтальном кадре (scripts/clips.mjs), потом пруд",
+			"wide": true,
 			"next": "story:pond"
 		},
 		"car_barcelona": {

@@ -42,6 +42,20 @@
 			"how": "scripts/drives.mjs (перед dev/build/check) → static/media/drives/<поездка>.m4a + src/lib/archive/drives.generated.json; файл, начинающийся с начала названия поездки, идёт в неё, остальные — по порядку",
 			"public": "copy",
 			"note": "Подключено 2026-12-11 по просьбе автора. Публикуется только звук (static/media/drives), сами видео — только на компьютере."
+		},
+		{
+			"path": "content/media/clips",
+			"what": "Готовые видеонарезки мест на карте: имя подпапки = место (barcelona, fatalist, indiana, marina); в подпапке — один ролик",
+			"how": "scripts/clips.mjs (перед dev/build/check) → static/media/videos/clips/<место>.mp4 (720p) + обложка + src/lib/archive/clips.generated.json; ролик заменяет видео из game.json → cuts. У мест без ролика заглушки нет — награда сразу",
+			"public": "copy",
+			"note": "Подключено 2026-12-11 по просьбе автора. Публикуется сжатая копия, исходники — только на компьютере."
+		},
+		{
+			"path": "content/media/chill",
+			"what": "Чилл: видео подряд перед прудом (горизонтальный кадр, вертикальное видео — узкое)",
+			"how": "scripts/clips.mjs → static/media/videos/clips/chill-<n>.mp4 + clips.generated.json (cuts.chill.parts)",
+			"public": "copy",
+			"note": "Подключено 2026-12-11 по просьбе автора. Публикуется сжатая копия."
 		}
 	]
 }

@@ -24,6 +24,14 @@
 	const def = $derived(cuts[id]);
 	let t = $state(0);
 	let ended = $state(false);
+	// несколько роликов — подряд; «дальше» откроется после последнего
+	const parts = $derived(def.parts?.length ? def.parts : [{ src: def.src, poster: def.poster ?? '' }]);
+	let part = $state(0);
+	const cur = $derived(parts[Math.min(part, parts.length - 1)]);
+	function onEnded() {
+		if (part < parts.length - 1) part++;
+		else ended = true;
+	}
 
 	// заглушка: «плёнка» идёт sec секунд
 	$effect(() => {
@@ -48,11 +56,14 @@
 
 <svelte:window onkeydown={onkey} />
 
-<div class="cut" role="dialog" aria-modal="true" aria-label="видеонарезка {def.title}" data-testid="cut" data-cut={id}>
-	<div class="screen">
+<div class="cut" role="dialog" aria-modal="true" aria-label="видеонарезка {def.title}" data-testid="cut" data-cut={id} class:wide={def.wide}>
+	<div class="screen" class:wide={def.wide}>
 		{#if def.src}
 			<!-- svelte-ignore a11y_media_has_caption -->
-			<video src={media(def.src)} controls playsinline autoplay preload="auto" onended={() => (ended = true)}></video>
+			{#key part}
+				<video src={media(cur.src)} poster={cur.poster ? media(cur.poster) : undefined} controls playsinline autoplay preload="auto" onended={onEnded} data-part={part + 1}></video>
+			{/key}
+			{#if parts.length > 1}<div class="px partn">{part + 1}/{parts.length}</div>{/if}
 		{:else}
 			<div class="stub">
 				<div class="noise" aria-hidden="true"></div>
@@ -100,6 +111,32 @@
 		height: 100%;
 		object-fit: contain;
 		background: #000;
+	}
+	/* горизонтальный кадр 16:9 по центру: вертикальное видео в нём — узкое, с чёрными полями */
+	.screen.wide {
+		flex: 0 1 auto;
+		width: min(100%, calc((100dvh - 140px) * 16 / 9));
+		aspect-ratio: 16 / 9;
+		align-self: center;
+		background: #000;
+	}
+	/* видео точно по кадру (иначе вертикальное растягивает его по высоте и обрезается) */
+	.screen.wide video {
+		position: absolute;
+		inset: 0;
+	}
+	/* горизонтальный кадр — по центру экрана (на телефоне не прилипает к верху) */
+	.cut.wide {
+		justify-content: center;
+	}
+	.partn {
+		position: absolute;
+		right: 10px;
+		top: 8px;
+		padding: 2px 8px;
+		background: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		pointer-events: none;
 	}
 	.stub {
 		position: relative;

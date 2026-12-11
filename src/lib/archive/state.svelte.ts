@@ -10,6 +10,7 @@ import {
 	achievements,
 	achievementTriggers,
 	cuts,
+	hasCut,
 	drives,
 	gameFolders,
 	panoramas,
@@ -293,6 +294,8 @@ export function toArchive() {
 /* ---------- видеонарезки (точки карты, чилл, поездки) ---------- */
 export function openCut(id: string, from: 'desk' | 'map' = 'desk') {
 	Object.assign(ui, { mode: 'cut', cut: { id, from }, win: null });
+	// видео нет — заглушку не показываем: сразу то, что было бы после просмотра (награда, следующая сцена)
+	if (!hasCut(id)) endCut();
 }
 /** Нарезка досмотрена до конца: на рабочий стол (центр игры) и там — награды. next — сразу следующая сцена */
 export function endCut() {

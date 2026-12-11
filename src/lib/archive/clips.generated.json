@@ -1,0 +1,67 @@
+{
+	"barcelona": {
+		"src": "media/videos/clips/barcelona.mp4",
+		"poster": "media/videos/clips/barcelona.poster.jpg",
+		"from": "1796963151919430.mp4",
+		"parts": [
+			{
+				"src": "media/videos/clips/barcelona.mp4",
+				"poster": "media/videos/clips/barcelona.poster.jpg",
+				"from": "1796963151919430.mp4"
+			}
+		]
+	},
+	"chill": {
+		"src": "media/videos/clips/chill-1.mp4",
+		"poster": "media/videos/clips/chill-1.poster.jpg",
+		"from": "IMG_4124.MOV",
+		"parts": [
+			{
+				"src": "media/videos/clips/chill-1.mp4",
+				"poster": "media/videos/clips/chill-1.poster.jpg",
+				"from": "IMG_4124.MOV"
+			},
+			{
+				"src": "media/videos/clips/chill-2.mp4",
+				"poster": "media/videos/clips/chill-2.poster.jpg",
+				"from": "IMG_4127.MOV"
+			}
+		]
+	},
+	"fatalist": {
+		"src": "media/videos/clips/fatalist.mp4",
+		"poster": "media/videos/clips/fatalist.poster.jpg",
+		"from": "1796995629674057.mp4",
+		"parts": [
+			{
+				"src": "media/videos/clips/fatalist.mp4",
+				"poster": "media/videos/clips/fatalist.poster.jpg",
+				"from": "1796995629674057.mp4"
+			}
+		]
+	},
+	"indiana": {
+		"src": "media/videos/clips/indiana.mp4",
+		"poster": "media/videos/clips/indiana.poster.jpg",
+		"from": "1796919446222735.mp4",
+		"parts": [
+			{
+				"src": "media/videos/clips/indiana.mp4",
+				"poster": "media/videos/clips/indiana.poster.jpg",
+				"from": "1796919446222735.mp4"
+			}
+		]
+	},
+	"marina": {
+		"src": "media/videos/clips/marina.mp4",
+		"poster": "media/videos/clips/marina.poster.jpg",
+		"from": "1796959928872995.mp4",
+		"parts": [
+			{
+				"src": "media/videos/clips/marina.mp4",
+				"poster": "media/videos/clips/marina.poster.jpg",
+				"from": "1796959928872995.mp4"
+			}
+		]
+	}
+}

@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { drives, gamePlaces, gtaMap, mapAspect, places as allPlaces, texts } from '../data.ts';
+	import { drives, gamePlaces, hasCut, gtaMap, mapAspect, places as allPlaces, texts } from '../data.ts';
 	import { grant, hasFlag, openCut, openTrip, setFlag, toArchive, ui } from '../state.svelte.ts';
 	import { placeDone, placeVisible } from '../story.svelte.ts';
 	import DiaNoche from '#lib/games/dia-noche/DiaNoche.svelte';
@@ -132,7 +132,11 @@
 		if (!g) return;
 		// место с мгновенной наградой (spook, del mundo): награда только после кнопки «отправиться», не при выборе точки
 		if (g.kind === 'instant') grant(g.event);
-		else if (g.kind === 'cut') openCut(id, 'map');
+		else if (g.kind === 'cut') {
+			// видео ещё нет — без заглушки: награда сразу, остаёмся на карте (как у spook / del mundo)
+			if (hasCut(id)) openCut(id, 'map');
+			else grant(g.event);
+		}
 		else if (g.kind === 'game') play = true;
 		else if (g.kind === 'alina') alina = true;
 	}
@@ -314,7 +318,7 @@
 			<div class="cn">{cur.name}</div>
 			<div class="cb">
 				{#if gamePlaces[cur.id]?.kind === 'instant' && placeDone(cur.id)}<span class="done">✓ награда получена</span>
-				{:else if gamePlaces[cur.id]}<button class="gbtn go" data-testid={cur.id === 'dia-noche' ? 'play-dianoche' : 'place-go'} onclick={() => act(cur.id)}>{actLabel[gamePlaces[cur.id].kind]}{placeDone(cur.id) ? ' ✓' : ''}</button>{/if}
+				{:else if gamePlaces[cur.id]}<button class="gbtn go" data-testid={cur.id === 'dia-noche' ? 'play-dianoche' : 'place-go'} onclick={() => act(cur.id)}>{actLabel[gamePlaces[cur.id].kind === 'cut' && !hasCut(cur.id) ? 'instant' : gamePlaces[cur.id].kind]}{placeDone(cur.id) ? ' ✓' : ''}</button>{/if}
 				<button class="gbtn" aria-label="закрыть" onclick={() => (sel = null)}>✕</button>
 			</div>
 		</div>

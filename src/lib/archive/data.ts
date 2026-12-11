@@ -21,6 +21,7 @@ import { media } from '#lib/utils/media.ts';
 import embeds from './embeds.generated.json';
 import folderFiles from './folders.generated.json';
 import driveSounds from './drives.generated.json';
+import clipFiles from './clips.generated.json';
 
 export interface Theme {
 	bg: string;
@@ -225,10 +226,21 @@ export interface Cut {
 	sec: number;
 	note: string;
 	next?: string;
+	poster?: string;
+	/** несколько роликов подряд (папка с роликами, scripts/clips.mjs) */
+	parts?: { src: string; poster: string }[];
+	/** горизонтальный кадр 16:9: вертикальное видео — узкое посередине (чилл) */
+	wide?: boolean;
 }
 export const gameStart = gameJson.start as { title: string; episodes: StartEpisode[]; graffiti: { text: string; sub: string; need: number } };
 export const gamePlaces = gameJson.places as Record<string, PlaceGame>;
-export const cuts = gameJson.cuts as Record<string, Cut>;
+// готовые ролики автора (scripts/clips.mjs ← content/media/clips/<место>/) заменяют src из game.json
+const clips = clipFiles as Record<string, { src: string; poster: string; parts: { src: string; poster: string }[] }>;
+export const cuts: Record<string, Cut> = Object.fromEntries(
+	Object.entries(gameJson.cuts as Record<string, Cut>).map(([k, c]) => [k, clips[k] ? { ...c, src: clips[k].src, poster: clips[k].poster, parts: clips[k].parts } : c])
+);
+/** есть ли у нарезки настоящее видео (без видео заглушку не показываем — награда сразу, 2026-12-11) */
+export const hasCut = (id: string) => !!cuts[id]?.src;
 export const drives = gameJson.drives as { id: string; title: string; dest: string; radio: string; lines: string[] }[];
 /** звук из машины для поездки (scripts/drives.mjs ← content/media/alina/), если есть */
 export const driveSound = (id: string): string | undefined => (driveSounds as Record<string, { src: string }>)[id]?.src;
