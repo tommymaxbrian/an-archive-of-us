@@ -138,7 +138,10 @@ test.describe('Заставка и первая история', () => {
 		await page.getByTestId('enter').click();
 		await page.locator('[data-icon="map"]').click();
 		await page.getByTestId('car-trips').click();
+		// фоном — настоящий звук из машины (звуковая дорожка видео Алины)
+		const sound = page.waitForResponse((r) => r.url().includes('media/drives/hiking.m4a') && r.ok());
 		await page.locator('[data-drive="hiking"]').click();
+		await sound;
 		const trip = page.getByTestId('car-trip');
 		await expect(trip).toHaveAttribute('data-route', 'hiking');
 		await expect(trip.locator('canvas[data-scene="road"]')).toBeVisible();

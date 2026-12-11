@@ -1,0 +1,14 @@
+{
+	"barcelona": {
+		"src": "media/drives/barcelona.m4a",
+		"from": "barc.MOV"
+	},
+	"hiking": {
+		"src": "media/drives/hiking.m4a",
+		"from": "IMG_2358.MOV"
+	},
+	"lake": {
+		"src": "media/drives/lake.m4a",
+		"from": "IMG_2360.MOV"
+	}
+}

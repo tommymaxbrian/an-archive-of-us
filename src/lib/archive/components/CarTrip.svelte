@@ -5,7 +5,8 @@
 	(«рулит Алина»). Приехала → видеоряд поездки (нарезка car_<маршрут>) → рабочий стол. Данные — game.json → drives.
 -->
 <script lang="ts">
-	import { crash, drives, fill } from '../data.ts';
+	import { crash, driveSound, drives, fill } from '../data.ts';
+	import { audio } from '#lib/audio/audio.svelte.ts';
 	import { openCut, ui } from '../state.svelte.ts';
 	import type { EngineHandle } from '../engines/helpers.ts';
 	import Engine from './Engine.svelte';
@@ -13,6 +14,14 @@
 
 	let { id }: { id: string } = $props();
 	const D = $derived(drives.find((d) => d.id === id) ?? drives[0]);
+
+	// звук из машины (настоящий, с видео Алины) — фоном по кругу, пока едем; кассета радио на это время затихает
+	$effect(() => {
+		const src = driveSound(D.id);
+		if (!src) return;
+		void audio.playMusic({ id: 'drive:' + D.id, src, title: D.radio }, { loop: true, fadeMs: 2000 });
+		return () => audio.stopMusic();
+	});
 
 	let h: EngineHandle | null = null;
 	let wrap = $state<HTMLDivElement>();

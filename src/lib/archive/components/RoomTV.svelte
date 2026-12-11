@@ -1,5 +1,6 @@
 <!--
-	ТЕЛЕК в панораме комнаты: пиксельный телевизор, на экране по кругу идут мультсцены (src/lib/cartoon).
+	ТЕЛЕК в панораме комнаты: современный плоский телевизор (просьба автора 2026-12-11 — в пиксельном мультик
+	было не разглядеть), мультсцены (src/lib/cartoon) показываются чётко, без фильтров и полос развёртки.
 	NEXT — следующая «серия», OFF — обратно в комнату. Список серий — content/archive/room.json.
 -->
 <script lang="ts">
@@ -32,34 +33,19 @@
 </script>
 
 <div class="room-app" role="dialog" aria-modal="true" aria-label={room.tv.title} data-testid="room-tv">
-	<!-- фильтр «крупные пиксели» для живой картинки на экране -->
-	<svg width="0" height="0" style="position: absolute" aria-hidden="true">
-		<filter id="tv-px" x="0" y="0" width="1" height="1">
-			<feFlood x="1" y="1" height="1" width="1" />
-			<feComposite width="3" height="3" />
-			<feTile result="grid" />
-			<feComposite in="SourceGraphic" in2="grid" operator="in" />
-			<feMorphology operator="dilate" radius="1" />
-		</filter>
-	</svg>
-
 	<div class="tv">
-		<div class="ant" aria-hidden="true"><i></i><i></i></div>
 		<div class="body">
 			<div class="screen-box">
 				<div class="pic">
 					{#key ep.scene}<CartoonScene id={ep.scene} />{/key}
 				</div>
-				<div class="scan" aria-hidden="true"></div>
+				<div class="glare" aria-hidden="true"></div>
 				{#if noise}<div class="noise" aria-hidden="true"></div>{/if}
 				<div class="osd" aria-live="polite">{ep.title}</div>
 			</div>
-			<div class="panel">
-				<span class="brand">{room.tv.title}</span>
-				<span class="knob" aria-hidden="true"></span><span class="knob" aria-hidden="true"></span>
-			</div>
+			<div class="chin"><span class="brand">{room.tv.title}</span><span class="led" aria-hidden="true"></span></div>
 		</div>
-		<div class="legs" aria-hidden="true"><i></i><i></i></div>
+		<div class="stand" aria-hidden="true"><i></i><b></b></div>
 	</div>
 
 	<div class="ctrl">
@@ -71,11 +57,10 @@
 
 <style>
 	.room-app {
-		--tv-shell: #b9a27a;
-		--tv-shell-d: #7c6849;
-		--tv-ink: #1b140c;
+		--tv-frame: #0d0d10;
 		--tv-acc: #e4ff3a;
-		position: absolute;
+		/* fixed, а не absolute: на телефоне стол — длинная прокручиваемая страница, окно должно быть по центру экрана */
+		position: fixed;
 		inset: 0;
 		z-index: 120;
 		display: flex;
@@ -89,68 +74,40 @@
 		font-family: var(--font-px);
 		color: #f2ead8;
 	}
+	/* плоский телевизор: тонкая тёмная рамка, экран — почти во всю ширину окна */
 	.tv {
 		position: relative;
-		width: min(860px, 94vw, calc((100dvh - 150px) * 1.42));
+		width: min(1180px, 96vw, calc((100dvh - 150px) * 1.7));
 	}
-	/* антенна-рожки */
-	.ant {
-		position: absolute;
-		left: 50%;
-		bottom: 100%;
-		width: 0;
-		height: 0;
-	}
-	.ant i {
-		position: absolute;
-		bottom: 0;
-		width: 6px;
-		height: min(70px, 9vh);
-		background: var(--tv-ink);
-		transform-origin: bottom center;
-	}
-	.ant i:first-child {
-		transform: rotate(-32deg);
-	}
-	.ant i:last-child {
-		transform: rotate(28deg);
-	}
-	/* корпус со «ступенчатыми» пиксельными углами */
 	.body {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 3%;
-		padding: 3.2%;
-		background: var(--tv-shell);
+		padding: 1.1% 1.1% 0;
+		background: linear-gradient(180deg, #232328, var(--tv-frame));
+		border-radius: 10px;
 		box-shadow:
-			inset -8px -8px 0 var(--tv-shell-d),
-			inset 8px 8px 0 #d9c69f,
-			0 0 0 6px var(--tv-ink);
-		clip-path: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px));
+			0 0 0 1px #3a3a42,
+			0 24px 60px rgba(0, 0, 0, 0.6);
 	}
 	.screen-box {
 		position: relative;
 		aspect-ratio: 16 / 9;
 		background: #000;
-		box-shadow: 0 0 0 6px var(--tv-ink);
+		border-radius: 3px;
 		overflow: hidden;
 	}
 	.pic {
 		position: absolute;
 		inset: 0;
-		filter: url(#tv-px) saturate(1.25) contrast(1.08);
 	}
 	.pic :global(.cartoon) {
 		width: 100%;
 		height: 100%;
 	}
-	.scan {
+	/* лёгкий блик стекла — не мешает картинке */
+	.glare {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
-		background:
-			repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 4px),
-			radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+		background: linear-gradient(120deg, rgba(255, 255, 255, 0.06) 0 18%, transparent 34%);
 	}
 	.noise {
 		position: absolute;
@@ -165,43 +122,65 @@
 	}
 	.osd {
 		position: absolute;
-		left: 3%;
-		top: 4%;
-		color: var(--tv-acc);
-		font-size: clamp(14px, 2.4vw, 24px);
-		text-shadow: 2px 2px 0 #000;
+		left: 2.5%;
+		top: 3.5%;
+		padding: 2px 10px;
+		background: rgba(0, 0, 0, 0.45);
+		border-radius: 4px;
+		color: #fff;
+		font-family: var(--font-mono, monospace);
+		font-size: clamp(12px, 1.5vw, 16px);
 		pointer-events: none;
+		animation: osd 4s forwards;
 	}
-	.panel {
+	@keyframes osd {
+		0%,
+		80% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+	.chin {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: clamp(16px, 2.4vw, 26px);
+	}
+	.brand {
+		color: #8b8b95;
+		font-family: var(--font-mono, monospace);
+		font-size: clamp(9px, 1vw, 12px);
+		letter-spacing: 3px;
+	}
+	.led {
+		position: absolute;
+		right: 2%;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--tv-acc);
+		box-shadow: 0 0 6px var(--tv-acc);
+	}
+	/* ножка-подставка */
+	.stand {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: flex-end;
-		gap: 14px;
-		width: clamp(54px, 11vw, 96px);
 	}
-	.brand {
-		writing-mode: vertical-rl;
-		color: var(--tv-ink);
-		font-size: clamp(12px, 1.6vw, 17px);
-		letter-spacing: 2px;
-		margin-bottom: auto;
+	.stand i {
+		width: 8%;
+		height: clamp(10px, 2vh, 22px);
+		background: linear-gradient(90deg, #1a1a1e, #2c2c33, #1a1a1e);
 	}
-	.knob {
-		width: 60%;
-		aspect-ratio: 1;
-		background: var(--tv-ink);
-		box-shadow: inset 4px 4px 0 #4a3b28;
-	}
-	.legs {
-		display: flex;
-		justify-content: space-between;
-		padding: 0 14%;
-	}
-	.legs i {
-		width: 16px;
-		height: 18px;
-		background: var(--tv-ink);
+	.stand b {
+		width: 34%;
+		height: 6px;
+		border-radius: 3px;
+		background: #26262c;
+		box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 	}
 	.ctrl {
 		display: flex;
@@ -240,13 +219,7 @@
 	:global(:root[data-motion='reduced']) .noise {
 		animation: none;
 	}
-	/* телефон в портрете: ручки сбоку прячем — экрану нужна вся ширина */
-	@media (max-width: 560px) {
-		.body {
-			grid-template-columns: 1fr;
-		}
-		.panel {
-			display: none;
-		}
+	:global(:root[data-motion='reduced']) .osd {
+		animation: none;
 	}
 </style>

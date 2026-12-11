@@ -35,6 +35,13 @@
 			"how": "scripts/folders.mjs (перед dev/build/check) → static/media/folders/<ключ>/ (фото JPG до 1600px, видео MP4 540p + обложка) + src/lib/archive/folders.generated.json; копии «(2)» и битые файлы пропускаются",
 			"public": "copy",
 			"note": "Подключено 2026-12-10 по просьбе автора. Публикуется веб-копия из static/media/folders (D-031), исходники — только на компьютере."
+		},
+		{
+			"path": "content/media/alina",
+			"what": "Видео из машины с Алиной: их звук играет фоном в поездках (barc → барселона, остальные по порядку — хайкинг, озеро)",
+			"how": "scripts/drives.mjs (перед dev/build/check) → static/media/drives/<поездка>.m4a + src/lib/archive/drives.generated.json; файл, начинающийся с начала названия поездки, идёт в неё, остальные — по порядку",
+			"public": "copy",
+			"note": "Подключено 2026-12-11 по просьбе автора. Публикуется только звук (static/media/drives), сами видео — только на компьютере."
 		}
 	]
 }

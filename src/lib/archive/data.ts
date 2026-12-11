@@ -20,6 +20,7 @@ import gameJson from '#content/archive/game.json';
 import { media } from '#lib/utils/media.ts';
 import embeds from './embeds.generated.json';
 import folderFiles from './folders.generated.json';
+import driveSounds from './drives.generated.json';
 
 export interface Theme {
 	bg: string;
@@ -229,6 +230,8 @@ export const gameStart = gameJson.start as { title: string; episodes: StartEpiso
 export const gamePlaces = gameJson.places as Record<string, PlaceGame>;
 export const cuts = gameJson.cuts as Record<string, Cut>;
 export const drives = gameJson.drives as { id: string; title: string; dest: string; radio: string; lines: string[] }[];
+/** звук из машины для поездки (scripts/drives.mjs ← content/media/alina/), если есть */
+export const driveSound = (id: string): string | undefined => (driveSounds as Record<string, { src: string }>)[id]?.src;
 /** Поездка как в GTA: надписи и реплики Алины, когда сбила прохожего или врезалась (game.json → crash) */
 export const crash = gameJson.crash as { car: string[]; ped: string[]; alinaCar: string[]; alinaPed: string[]; stat: string };
 /** событие → какие папки оно открывает */

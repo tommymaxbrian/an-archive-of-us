@@ -80,10 +80,15 @@ export function loadDeck() {
 	}
 }
 
+/** когда последний раз запускали трек: пока он грузится, фоновое радио не запускает его второй раз */
+let startedAt = 0;
+const recheck = $state({ n: 0 });
+
 /** Сыграть трек номер i текущей кассеты (по кругу) */
 export function playTrack(i: number, fadeMs = SWITCH_FADE) {
 	const t = currentTape();
 	if (!t) return;
+	startedAt = Date.now();
 	const n = t.tracks.length;
 	deck.index = ((i % n) + n) % n;
 	deck.on = true;
@@ -154,6 +159,7 @@ export function radioDirector(loud: () => boolean): () => void {
 	evs.forEach((e) => document.addEventListener(e, media, true));
 	const stop = $effect.root(() => {
 		$effect(() => {
+			void recheck.n;
 			const quiet = loud() || audioState.hush.length > 0;
 			const tr = audioState.currentTrack;
 			const playing = audioState.musicPlaying;
@@ -165,6 +171,12 @@ export function radioDirector(loud: () => boolean): () => void {
 					return;
 				}
 				if (!want || document.hidden) return;
+				// трек только что запущен и ещё грузится — не трогаем (иначе он начнётся заново); проверим чуть позже
+				const wait = 3000 - (Date.now() - startedAt);
+				if (wait > 0) {
+					setTimeout(() => recheck.n++, wait + 50);
+					return;
+				}
 				if (tape && !playing) audio.resumeMusic(2500);
 				else if (!tr) playTrack(deck.index, 2500);
 			});

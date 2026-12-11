@@ -69,7 +69,8 @@
 
 <style>
 	.room-app {
-		position: absolute;
+		/* fixed, а не absolute: на телефоне стол — длинная прокручиваемая страница, окно должно быть по центру экрана */
+		position: fixed;
 		inset: 0;
 		z-index: 120;
 		display: flex;
