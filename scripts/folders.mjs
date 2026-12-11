@@ -25,15 +25,17 @@ const old = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, 'utf8')) : {}
 const list = {};
 const skipped = [];
 for (const id of ids) {
-	const dir = path.join(SRC, id);
-	if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
-	if (!hasFF) {
+	// dir — имя папки на компьютере, если оно не совпадает с ключом ("la ruta", "gang bang", "lesbian")
+	const dir = path.join(SRC, all[id].dir ?? id);
+	// исходников нет (сборка на GitHub — content/media не в git) — оставляем то, что уже собрано на этом компьютере
+	if (!hasFF || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
 		if (old[id]) list[id] = old[id];
 		continue;
 	}
 	const files = fs
 		.readdirSync(dir)
-		.filter((f) => !/\(\d+\)/.test(f) && (PHOTO.test(f) || VIDEO.test(f)))
+		// clip.* — ролик-видеоряд (играет в начале / на карте), в галерею папки не идёт
+		.filter((f) => !/\(\d+\)/.test(f) && !/^clip\./i.test(f) && (PHOTO.test(f) || VIDEO.test(f)))
 		.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 	fs.mkdirSync(path.join(OUT, id), { recursive: true });
 	const items = [];

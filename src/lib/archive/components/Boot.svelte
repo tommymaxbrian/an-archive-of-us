@@ -1,6 +1,7 @@
 <!-- Заставка «кассета вставлена»: PRESS PLAY запускает первую историю (порт) -->
 <script lang="ts">
-	import { img, texts } from '../data.ts';
+	import { texts } from '../data.ts';
+	import { media } from '#lib/utils/media.ts';
 	import { ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import TextRing from './TextRing.svelte';
@@ -8,7 +9,7 @@
 </script>
 
 <div class="screen boot">
-	<div class="ht" style="position: absolute; inset: 0"><img src={img('sunset')} alt="" class="kb ph bg" /></div>
+	<div class="ht" style="position: absolute; inset: 0"><img src={media('media/videos/clips/start-yacht.poster.jpg')} alt="" class="kb ph bg" /></div>
 	<div style="position: absolute; inset: 0; color: #e4ff3a; opacity: 0.45; overflow: hidden"><div class="terrain"></div></div>
 	<div class="px corner" style="left: 28px; letter-spacing: 2px">PLAY ▶ <span class="blink" style="color: #ff3ea5">●</span> TAPE_00</div>
 	<div class="px corner" style="right: 28px">{texts.boot.date}</div>
@@ -18,7 +19,7 @@
 			<Globe size={90} left={40} color="#E4FF3A" rx={[22, 36]} />
 		</div>
 		<h1 class="dot glitch title">{site.name}<span class="px sub">{site.subtitle}</span></h1>
-		<p class="intro">{texts.boot.intro}</p>
+		{#if texts.boot.intro}<p class="intro">{texts.boot.intro}</p>{/if}
 		<button class="opt px enter" data-testid="enter" onclick={() => (ui.mode = 'desk')}>▶ PRESS PLAY</button>
 		<div class="hand" style="font-size: 20px; color: #e4ff3a">{texts.boot.note}</div>
 	</div>

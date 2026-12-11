@@ -1,6 +1,6 @@
 <!-- Центральное окно MEMORY_VIEWER: заголовок, плёнка, бегущая строка; внутри открываются ARCHIVE.exe и THOUGHTS.txt -->
 <script lang="ts">
-	import { folderCount, folderIds, folderMedia, folders, img, texts } from '../data.ts';
+	import { folderCount, folderCover, folderIds, folderMedia, folders, texts } from '../data.ts';
 	import { answer, progress, ui } from '../state.svelte.ts';
 	import Globe from './Globe.svelte';
 	import { live } from '../live.ts';
@@ -16,6 +16,8 @@
 	const photos = $derived(folderMedia(ui.folder).map((f, i) => ({ img: f.type === 'video' && f.poster ? f.poster : f.src, src: f.src, video: f.type === 'video', live: f.type === 'video' && !f.stub, i })));
 	// закрытые папки не показываем вовсе — ни значком, ни названием (спойлеры): появляются, когда откроются
 	const openFolders = $derived(folderIds.filter((q) => ui.folders.includes(q)));
+	// плёнка вверху — обложки открытых папок (картинок-заглушек макета больше нет)
+	const strip = $derived(openFolders.map(folderCover).filter(Boolean).slice(0, 3));
 	const closeWin = () => (ui.win = null);
 </script>
 
@@ -37,9 +39,9 @@
 		<div class="film">
 			<div class="perf"></div>
 			<div class="frames">
-				{#each texts.viewer.filmstrip as key, i (i)}
+				{#each strip as key, i (i)}
 					<div class="ht frame" class:glitch={i === 0} style="flex: {flexes[i] ?? 1}; min-width: 0">
-						<img src={img(key)} alt="" class="ph" />
+						<img src={key} alt="" class="ph" />
 						{#if i !== 1}<div class="sweep" style:animation-delay={i === 2 ? '1.8s' : null}></div>{/if}
 					</div>
 				{/each}
@@ -49,7 +51,7 @@
 		</div>
 		<div class="caption">
 			<svg width="70" height="44" viewBox="0 0 70 44" aria-hidden="true"><path d="M60 40 C 40 42, 14 30, 10 4 M10 4 l-5 9 M10 4 l8 7" fill="none" stroke="var(--acc)" stroke-width="1.4" stroke-linecap="round" /></svg>
-			<div class="hand">{texts.viewer.caption} · <span style="color: var(--acc)">{texts.viewer.captionAccent}</span></div>
+			<div class="hand">{#if texts.viewer.caption}{texts.viewer.caption} · {/if}<span style="color: var(--acc)">{texts.viewer.captionAccent}</span></div>
 		</div>
 	</div>
 	<div class="ticker">
@@ -70,7 +72,7 @@
 				</div>
 				<div class="a-main">
 					{#if fOpen}
-						<div class="a-title"><span class="dot" style="font-size: 34px; line-height: 1">{F.title.toUpperCase()}</span><span class="px" style="font-size: 17px; color: var(--dim)">{texts.archive.date} · {F.place} · {folderCount(ui.folder)}</span></div>
+						<div class="a-title"><span class="dot" style="font-size: 34px; line-height: 1">{F.title.toUpperCase()}</span><span class="px" style="font-size: 17px; color: var(--dim)">{[texts.archive.date, F.place, folderCount(ui.folder)].filter(Boolean).join(' · ')}</span></div>
 						<div class="gal" data-testid="folder-files">
 							{#each photos as p (ui.folder + p.i)}
 								<button class="ht frame a-photo" style="--r: {((p.i * 37) % 7) - 3}" aria-label={p.video ? 'open video ' + (p.i + 1) : 'open photo ' + (p.i + 1)} onclick={() => (ui.lb = { f: ui.folder, i: p.i })}>
@@ -84,7 +86,7 @@
 								</button>
 							{/each}
 						</div>
-						<div style="display: flex; gap: 40px; flex-wrap: wrap"><div class="hand" style="font-size: 22px; color: var(--acc)">{texts.archive.noteA}</div><div class="hand" style="font-size: 22px; opacity: 0.85">{texts.archive.noteB}</div></div>
+						{#if texts.archive.noteA || texts.archive.noteB}<div style="display: flex; gap: 40px; flex-wrap: wrap"><div class="hand" style="font-size: 22px; color: var(--acc)">{texts.archive.noteA}</div><div class="hand" style="font-size: 22px; opacity: 0.85">{texts.archive.noteB}</div></div>{/if}
 						<div class="px" style="font-size: 15px; color: var(--dim)">LIVE — MOVING PHOTO, NO SOUND · CLICK — FULL SCREEN WITH SOUND · SPACE — PAUSE · ← → — REWIND</div>
 					{:else}
 						<div class="denied">

@@ -1,10 +1,9 @@
 <!--
 	ФАЙЛ «НАЧАЛО» (этап B, D-036): интерактивная последовательность первых воспоминаний —
-	яхта → выставка → день рождения → граффити (рисование баллончиком). Не галерея и не карточки:
+	клип яхты (видео) → выставка (видео) → граффити (рисование баллончиком), без дня рождения (2026-12-11). Не галерея и не карточки:
 	кадры по одному «проявляются» поверх чёрного экрана со вспышкой цифровой камеры, накладываются,
 	чуть наклонены; таймкод REC; jarvito коротко комментирует строкой терминала.
-	Фото — пока ЗАГЛУШКИ макета (content/archive/game.json → start.episodes.photos).
-	Конец: событие start:done → первые папки (game.json → folders); после дня рождения — start:birthday (портрет на полку).
+	Конец: событие start:done → первые папки (game.json → folders) (и портрет на полку).
 -->
 <script lang="ts">
 	import { gameStart, img } from '../data.ts';
@@ -57,7 +56,6 @@
 	});
 
 	function next() {
-		if (ep.id === 'birthday') grant('start:birthday');
 		if (last) {
 			ui.mode = 'desk';
 			grant('start:done');
@@ -86,7 +84,7 @@
 			<!-- видеоряд эпизода 4:3 (смонтирован из видео автора) -->
 			<!-- svelte-ignore a11y_media_has_caption -->
 			<video class="vid" src={media(ep.video as string)} poster={ep.photos[0] ? img(ep.photos[0]) : undefined} controls playsinline preload="metadata" data-testid="start-video"></video>
-			<p class="caption px">{ep.caption}</p>
+			{#if ep.caption}<p class="caption px">{ep.caption}</p>{/if}
 		{:else}
 			<div class="prints">
 				{#each ep.photos.slice(0, shown) as p, i (ep.id + p + i)}
@@ -97,7 +95,7 @@
 					</figure>
 				{/each}
 			</div>
-			<p class="caption px">{ep.caption}</p>
+			{#if ep.caption}<p class="caption px">{ep.caption}</p>{/if}
 		{/if}
 		{#if flash}<div class="flash" aria-hidden="true"></div>{/if}
 	</div>

@@ -86,9 +86,6 @@
 		"cut:st-patrick": [
 			"towel"
 		],
-		"start:birthday": [
-			"portrait"
-		],
 		"drive:all": [
 			"panties",
 			"tape_retro"
@@ -99,6 +96,9 @@
 		"game:mind-maze:gifts": [
 			"tape_trickster",
 			"sticker"
+		],
+		"start:done": [
+			"portrait"
 		]
 	}
 }

@@ -34,7 +34,8 @@ for (const id of drives) if (!pick[id] && rest.length) pick[id] = rest.shift();
 
 const list = {};
 const skipped = [];
-if (!hasFF) Object.assign(list, old);
+// без ffmpeg или без исходников (сборка на GitHub — content/media не в git) — прежний список
+if (!hasFF || !fs.existsSync(SRC)) Object.assign(list, old);
 else {
 	fs.mkdirSync(OUT, { recursive: true });
 	for (const [id, f] of Object.entries(pick)) {

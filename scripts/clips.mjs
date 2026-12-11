@@ -23,14 +23,21 @@ const skipped = [];
 // место → папка с роликами: content/media/clips/<место>/ и отдельные папки-источники
 const where = {};
 if (fs.existsSync(SRC)) for (const d of fs.readdirSync(SRC)) if (fs.statSync(path.join(SRC, d)).isDirectory()) where[d] = path.join(SRC, d);
-const EXTRA = { chill: 'content/media/chill' };
-for (const [id, d] of Object.entries(EXTRA)) if (fs.existsSync(path.join(ROOT, d))) where[id] = path.join(ROOT, d);
-if (!hasFF) Object.assign(list, old);
+// [папка, какие файлы] — чилл: все видео подряд; начало: только clip.* из папки яхты (видео первого эпизода «начала»)
+const EXTRA = { chill: ['content/media/chill', VIDEO], 'start-yacht': ['content/media/yacht', /^clip\.(mov|mp4|m4v)$/i] };
+const only = {};
+for (const [id, [d, re]] of Object.entries(EXTRA))
+	if (fs.existsSync(path.join(ROOT, d))) {
+		where[id] = path.join(ROOT, d);
+		only[id] = re;
+	}
+// без ffmpeg или без исходников (сборка на GitHub — content/media не в git) — прежний список, собранный на этом компьютере
+if (!hasFF || !fs.existsSync(path.join(ROOT, 'content/media'))) Object.assign(list, old);
 else
 	for (const id of Object.keys(where).sort()) {
 		const files = fs
 			.readdirSync(where[id])
-			.filter((x) => VIDEO.test(x) && !/\(\d+\)/.test(x))
+			.filter((x) => VIDEO.test(x) && (only[id] ?? VIDEO).test(x) && !/\(\d+\)/.test(x))
 			.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 		const key = id.replace(/[^\w-]+/g, '_');
 		const parts = [];

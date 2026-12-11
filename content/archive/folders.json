@@ -4,7 +4,7 @@
 		"yacht": {
 			"name": "01_YACHT",
 			"title": "the yacht",
-			"place": "[YACHT]",
+			"place": "YACHT",
 			"hint": "начало",
 			"photos": [
 				"sunset",
@@ -14,117 +14,64 @@
 			],
 			"media": true
 		},
-		"exhibition": {
-			"name": "02_EXHIBITION",
-			"title": "the exhibition",
-			"place": "[EXHIBITION]",
+		"laruta": {
+			"name": "02_LA_RUTA",
+			"title": "la ruta",
+			"place": "LA RUTA",
 			"hint": "начало",
-			"photos": [
-				"chime",
-				"street",
-				"blur"
-			]
-		},
-		"birthday": {
-			"name": "03_BIRTHDAY",
-			"title": "the birthday",
-			"place": "[BIRTHDAY]",
-			"hint": "начало",
-			"photos": [
-				"trees",
-				"bed",
-				"rain"
-			]
-		},
-		"graffiti": {
-			"name": "04_GRAFFITI",
-			"title": "graffiti",
-			"place": "[WALL]",
-			"hint": "начало",
-			"photos": [
-				"wires",
-				"street",
-				"train"
-			]
+			"photos": [],
+			"media": true,
+			"dir": "la ruta"
 		},
 		"indiana": {
-			"name": "05_INDIANA",
+			"name": "03_INDIANA",
 			"title": "indiana",
 			"place": "INDIANA",
 			"hint": "map → indiana",
-			"photos": [
-				"blur",
-				"sneakers",
-				"street"
-			],
-			"media": true
+			"photos": [],
+			"clip": true
 		},
 		"marina": {
-			"name": "06_MARINA",
+			"name": "04_MARINA",
 			"title": "marina",
 			"place": "MARINA",
 			"hint": "map → marina",
-			"photos": [
-				"beach",
-				"sunset",
-				"seaperson"
-			]
+			"photos": [],
+			"clip": true
 		},
 		"fatalist": {
-			"name": "07_FATALIST",
+			"name": "05_FATALIST",
 			"title": "fatalist",
 			"place": "FATALIST",
 			"hint": "map → fatalist",
-			"photos": [
-				"blur",
-				"chime",
-				"street"
-			],
-			"media": true
+			"photos": [],
+			"clip": true
 		},
-		"stpatrick": {
-			"name": "08_ST_PATRICK",
-			"title": "st. patrick",
-			"place": "ST. PATRICK",
-			"hint": "map → st. patrick",
-			"photos": [
-				"street",
-				"blur",
-				"rain"
-			]
-		},
-		"volga": {
-			"name": "09_VOLGA",
-			"title": "volga",
-			"place": "VOLGA",
-			"hint": "map → volga",
-			"photos": [
-				"rain",
-				"street"
-			]
+		"barcelona": {
+			"name": "06_BARCELONA",
+			"title": "barcelona",
+			"place": "BARCELONA",
+			"hint": "map → barcelona",
+			"photos": [],
+			"clip": true
 		},
 		"lesbishche": {
-			"name": "10_ЛЕСБИЩЕ",
+			"name": "07_LESBIAN",
 			"title": "лесбище",
-			"place": "[ROADS]",
+			"place": "ROADS",
 			"hint": "car trips × 3",
-			"photos": [
-				"wires",
-				"train",
-				"street",
-				"trees"
-			]
+			"photos": [],
+			"media": true,
+			"dir": "lesbian"
 		},
 		"gangbang": {
-			"name": "11_GANG_BANG",
+			"name": "08_GANG_BANG",
 			"title": "gang bang",
-			"place": "[ROOM]",
+			"place": "ROOM",
 			"hint": "room → tv: all episodes",
-			"photos": [
-				"bed",
-				"sneakers",
-				"blur"
-			]
+			"photos": [],
+			"media": true,
+			"dir": "gang bang"
 		},
 		"port": {
 			"name": "00_PORT",
@@ -207,6 +154,65 @@
 			"photos": [
 				"blur",
 				"sneakers",
+				"street"
+			],
+			"legacy": true
+		},
+		"exhibition": {
+			"name": "02_EXHIBITION",
+			"title": "the exhibition",
+			"place": "[EXHIBITION]",
+			"hint": "начало",
+			"photos": [
+				"chime",
+				"street",
+				"blur"
+			],
+			"legacy": true
+		},
+		"birthday": {
+			"name": "03_BIRTHDAY",
+			"title": "the birthday",
+			"place": "[BIRTHDAY]",
+			"hint": "начало",
+			"photos": [
+				"trees",
+				"bed",
+				"rain"
+			],
+			"legacy": true
+		},
+		"graffiti": {
+			"name": "04_GRAFFITI",
+			"title": "graffiti",
+			"place": "[WALL]",
+			"hint": "начало",
+			"photos": [
+				"wires",
+				"street",
+				"train"
+			],
+			"legacy": true
+		},
+		"stpatrick": {
+			"name": "08_ST_PATRICK",
+			"title": "st. patrick",
+			"place": "ST. PATRICK",
+			"hint": "map → st. patrick",
+			"photos": [
+				"street",
+				"blur",
+				"rain"
+			],
+			"legacy": true
+		},
+		"volga": {
+			"name": "09_VOLGA",
+			"title": "volga",
+			"place": "VOLGA",
+			"hint": "map → volga",
+			"photos": [
+				"rain",
 				"street"
 			],
 			"legacy": true

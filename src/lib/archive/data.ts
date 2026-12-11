@@ -44,8 +44,12 @@ export interface Folder {
 	photos: string[];
 	/** папка старого макета (тропинки) — в новом сценарии не показывается */
 	legacy?: boolean;
-	/** показывать настоящие медиа из content/media/<ключ>/ */
+	/** показывать настоящие медиа из content/media/<ключ или dir>/ */
 	media?: boolean;
+	/** имя папки на компьютере, если не совпадает с ключом */
+	dir?: string;
+	/** в папке — только ролик-видеоряд места (cuts.<ключ>, content/media/clips/<ключ>/) */
+	clip?: boolean;
 }
 
 export interface StoryChoice {
@@ -159,7 +163,11 @@ export function folderMedia(id: string): FolderFile[] {
 	if (real?.length) return real.map((f) => ({ ...f, src: media(f.src), poster: f.poster ? media(f.poster) : undefined }));
 	const F = folders[id];
 	if (!F) return [];
-	return [{ type: 'video', src: img(F.photos[0]), stub: true }, ...F.photos.map((p) => ({ type: 'photo' as const, src: img(p) }))];
+	// папка места на карте — один ролик (тот же, что в нарезке)
+	const c = F.clip ? cuts[id] : undefined;
+	if (c?.src) return [{ type: 'video', src: media(c.src), poster: c.poster ? media(c.poster) : undefined }];
+	// заглушек больше нет (2026-12-11): нет материалов — папка пустая
+	return [];
 }
 /** Обложка папки: первое фото (или кадр первого видео) */
 export function folderCover(id: string): string {
@@ -212,7 +220,8 @@ export interface StartEpisode {
 	title: string;
 	tc: string;
 	photos: string[];
-	caption: string;
+	caption?: string;
+	video?: string;
 	jv: string;
 }
 export interface PlaceGame {

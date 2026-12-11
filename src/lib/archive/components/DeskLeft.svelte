@@ -11,13 +11,6 @@
 
 	let balconyOpen = $state(false);
 	let balconyBtn = $state<HTMLButtonElement>();
-	import { link } from '#lib/utils/links.ts';
-
-	// ВРЕМЕННО (просьба автора 2026-12-08): ярлыки игр для быстрой проверки. Убрать перед финалом.
-	const devGames = [
-		{ id: 'dev-dianoche', href: '/dia-noche/', label: 'DIA NOCHE', mark: '🍺' },
-		{ id: 'dev-mindmaze', href: '/mind-maze/', label: 'MIND MAZE', mark: '🌀' }
-	];
 
 	const desk = $derived.by(() => {
 		const list = ui.unlocked.filter((id) => id !== 'map').map((id, i) => {
@@ -88,13 +81,6 @@
 				</div>
 				<span class="px name">{balconyIcon.label}</span>
 			</button>{/if}
-			<!-- ВРЕМЕННО: быстрый вход в игры для автора, без прохождения карты. Убрать перед финалом. -->
-			{#each devGames as g (g.id)}
-				<a class="ico pop icon dev" data-icon={g.id} href={link(g.href)} data-sveltekit-reload>
-					<div class="ht thumb"><span class="px devmark">{g.mark}</span><span class="px tag">TEMP</span></div>
-					<span class="px name">{g.label}</span>
-				</a>
-			{/each}
 		</div>
 	</div>
 	<div class="px foot"><span>{ui.unlocked.length} OBJECTS</span><span>{desk.lockedCount} HIDDEN</span></div>
@@ -170,13 +156,6 @@
 		border: 1px solid var(--line);
 		color: var(--text);
 		text-align: left;
-	}
-	.icon.dev {
-		text-decoration: none;
-		border-style: dashed;
-	}
-	.devmark {
-		font-size: 18px;
 	}
 	.thumb {
 		height: 36px;

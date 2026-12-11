@@ -17,8 +17,8 @@ async function passIntro(page: Page) {
 /** Прогресс «середины игры»: карта, радио, балкон, комната открыты; на карте все точки (для тестов экранов) */
 const MID = {
 	unlocked: ['start', 'map'],
-	folders: ['yacht', 'exhibition', 'birthday', 'graffiti'],
-	flags: ['start:done', 'radio', 'reveal:bar', 'reveal:club', 'reveal:trip', 'beat:volga', 'balcony:open', 'room:found']
+	folders: ['yacht', 'laruta'],
+	flags: ['start:done', 'radio', 'reveal:bar', 'reveal:club', 'reveal:trip', 'balcony:open', 'room:found']
 };
 async function seedMid(page: Page, extra: Record<string, unknown> = {}) {
 	await page.addInitScript((o) => {
@@ -35,7 +35,7 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.getByTestId('enter')).toBeVisible();
 	});
 
-	test('файл «начало»: 4 эпизода, граффити баллончиком → первые папки и портрет на полке', async ({ page }) => {
+	test('файл «начало»: клип яхты, выставка, граффити баллончиком → папки yacht и la ruta, портрет на полке', async ({ page }) => {
 		// знакомство + 4 эпизода + граффити мышкой — дольше стандартных 30 с
 		test.setTimeout(200_000);
 		await passIntro(page);
@@ -44,10 +44,10 @@ test.describe('Заставка и первая история', () => {
 		await expect(page.locator('[data-icon="map"]')).toHaveCount(0);
 		await page.locator('[data-icon="start"]').click();
 		const sf = page.getByTestId('start-file');
-		for (const ep of ['yacht', 'exhibition', 'birthday']) {
+		for (const ep of ['yacht', 'exhibition']) {
 			await expect(sf).toHaveAttribute('data-ep', ep);
-			// выставка la ruta — видеоряд вместо фото
-			if (ep === 'exhibition') await expect(page.getByTestId('start-video')).toHaveAttribute('src', /la-ruta.mp4/);
+			// яхта — клип автора, выставка la ruta — видеоряд
+			await expect(page.getByTestId('start-video')).toHaveAttribute('src', ep === 'yacht' ? /start-yacht.mp4/ : /la-ruta.mp4/);
 			await page.getByTestId('start-next').click({ timeout: 10_000 });
 		}
 		await expect(sf).toHaveAttribute('data-ep', 'graffiti');
@@ -62,8 +62,11 @@ test.describe('Заставка и первая история', () => {
 		}
 		await page.getByTestId('graffiti-done').click();
 		await expect(sf).toHaveCount(0);
-		await expect(page.locator('[data-folder]')).toHaveCount(4);
+		await expect(page.locator('[data-folder]')).toHaveCount(2);
+		await expect(page.locator('[data-folder="laruta"]')).toBeVisible();
 		await expect(page.locator('[data-art="portrait"]')).toBeAttached();
+		// временных ярлыков игр больше нет
+		await expect(page.locator('[data-icon^="dev-"]')).toHaveCount(0);
 	});
 
 	test('сюжет: после «начала» — папки, радио «получено» с объяснением и подсветкой, карта; «чем займёмся» — уже на карте', async ({ page }) => {
@@ -109,7 +112,6 @@ test.describe('Заставка и первая история', () => {
 		await page.clock.runFor(10_000);
 		await expect(page.locator('[data-place="fatalist"]')).toBeVisible();
 		await expect(page.locator('[data-place="indiana"]')).toHaveCount(0);
-		await expect(page.locator('[data-place="volga"]')).toHaveCount(0);
 	});
 
 	test('точка карты: нарезку надо досмотреть, потом рабочий стол и награды', async ({ page }) => {
@@ -118,10 +120,10 @@ test.describe('Заставка и первая история', () => {
 		await page.getByTestId('enter').click();
 		await page.locator('[data-icon="map"]').click();
 		// у места без видео заглушки нет: «отправиться» — и место пройдено, остаёмся на карте
-		await page.locator('[data-place="st-patrick"]').click();
+		await page.locator('[data-place="ibiza"]').dispatchEvent('click'); // точку может прикрыть реплика jarvito
 		await expect(page.getByTestId('place-go')).toContainText('ОТПРАВИТЬСЯ');
 		await page.getByTestId('place-go').click();
-		await expect(page.locator('[data-place="st-patrick"]')).toHaveAttribute('data-done', 'true');
+		await expect(page.locator('[data-place="ibiza"]')).toHaveAttribute('data-done', 'true');
 		await expect(page.getByTestId('cut')).toHaveCount(0);
 		await page.locator('[data-place="fatalist"]').dispatchEvent('click'); // на телефоне точку может прикрыть реплика jarvito
 		await page.getByTestId('place-go').click();
@@ -139,8 +141,8 @@ test.describe('Заставка и первая история', () => {
 
 	test('чилл: два видео подряд в горизонтальном кадре (вертикальное — узкое), потом пруд', async ({ page }) => {
 		test.setTimeout(90_000);
-		const beats = ['folders', 'radio', 'map', 'first', 'second', 'trips', 'volga', 'drives'].map((b) => 'beat:' + b);
-		const ev = 'cut:indiana cut:marina place:hannya place:spook cut:fatalist place:del-mundo game:dia-noche cut:volga cut:st-patrick cut:ibiza cut:barcelona'.split(' ');
+		const beats = ['folders', 'radio', 'map', 'first', 'second', 'trips', 'drives'].map((b) => 'beat:' + b);
+		const ev = 'cut:indiana cut:marina place:hannya place:spook cut:fatalist place:del-mundo game:dia-noche cut:ibiza cut:barcelona'.split(' ');
 		await seedMid(page, { flags: [...MID.flags, 'drive:all', 'first:bar', 'first:club', ...beats, ...ev] });
 		await page.clock.install();
 		await page.goto('./?story-on');
@@ -216,7 +218,7 @@ test.describe('Экраны', () => {
 		await page.locator('[data-icon="map"]').click();
 		// картинка карты загрузилась
 		await expect.poll(() => page.locator('.world img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-		await expect(page.locator('[data-place]')).toHaveCount(11);
+		await expect(page.locator('[data-place]')).toHaveCount(9);
 		await expect(page.locator('[data-pin]')).toHaveCount(0); // прежних точек-историй на карте нет
 		// место из легенды: карта наезжает, открывается карточка
 		const legend = page.getByRole('button', { name: 'LEGEND' });
@@ -259,7 +261,7 @@ test.describe('Экраны', () => {
 	});
 
 	test('папка архива: вся галерея сразу, живые видео без звука, пробел/стрелки в видео, закрытых папок не видно', async ({ page }) => {
-		await seedMid(page, { folders: ['yacht', 'exhibition'] });
+		await seedMid(page, { folders: ['yacht', 'laruta', 'fatalist'] });
 		await passIntro(page);
 		await page.locator('[data-folder="yacht"]').click();
 		const win = page.getByRole('dialog', { name: 'ARCHIVE.exe' });
@@ -272,13 +274,14 @@ test.describe('Экраны', () => {
 		await expect(liveV).toHaveJSProperty('muted', true);
 		await liveV.scrollIntoViewIfNeeded(); // играет, только пока видно на экране
 		await expect.poll(() => liveV.evaluate((v: HTMLVideoElement) => !v.paused), { timeout: 15_000 }).toBe(true);
-		await files.getByRole('button', { name: /open photo 1$/ }).click();
-		await expect(page.getByText('IMG_1460.JPG')).toBeVisible();
-		await expect(page.getByTestId('lb-photo')).toHaveAttribute('src', /folders\/yacht\/IMG_1460\.jpg/);
-		await page.getByRole('button', { name: 'next' }).last().click();
-		await expect(page.getByText('IMG_1461.MOV')).toBeVisible();
+		// фото — на весь экран (имена файлов не важны: автор пополняет папку)
+		await files.getByRole('button', { name: /open photo \d+$/ }).first().click();
+		await expect(page.getByTestId('lb-photo')).toHaveAttribute('src', /folders\/yacht\/.+\.jpg/);
+		await page.getByRole('button', { name: 'close', exact: true }).click();
+		await files.getByRole('button', { name: /open video \d+$/ }).first().click();
 		const v = page.getByTestId('lb-video');
-		await expect(v).toHaveAttribute('src', /IMG_1461\.mp4/);
+		await expect(v).toHaveAttribute('src', /folders\/yacht\/.+\.mp4/);
+		const vsrc = await v.getAttribute('src');
 		await expect(v).toHaveAttribute('controls', '');
 		// пробел — играть/пауза, стрелка — перемотка (а не следующий файл)
 		await v.evaluate((el: HTMLVideoElement) => new Promise((r) => (el.readyState >= 1 ? r(0) : el.addEventListener('loadedmetadata', r, { once: true }))));
@@ -286,17 +289,19 @@ test.describe('Экраны', () => {
 		await expect.poll(() => v.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
 		await page.keyboard.press('ArrowRight');
 		await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(4);
-		await expect(page.getByText('IMG_1461.MOV')).toBeVisible();
+		await expect(v).toHaveAttribute('src', vsrc!); // стрелка не переключила файл
 		await page.keyboard.press('Space');
 		await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
 		await page.getByRole('button', { name: 'close', exact: true }).click();
-		// папка без своих медиа — по-прежнему заглушки макета
-		await win.getByRole('button', { name: /02_EXHIBITION/ }).click();
-		await win.getByTestId('folder-files').getByRole('button').first().click();
-		await expect(page.getByText('VIDEO_0001.MOV')).toBeVisible();
-		await page.getByRole('button', { name: 'close', exact: true }).click();
+		// папка места на карте — только её ролик-видеоряд
+		await win.getByRole('button', { name: /05_FATALIST/ }).click();
+		await expect(win.getByTestId('folder-files').getByRole('button')).toHaveCount(1);
+		await expect(win.getByTestId('folder-files').locator('video')).toHaveAttribute('src', /videos\/clips\/fatalist\.mp4/);
+		// папка la ruta — фото и видео из content/media/la ruta
+		await win.getByRole('button', { name: /02_LA_RUTA/ }).click();
+		expect(await win.getByTestId('folder-files').getByRole('button').count()).toBeGreaterThan(5);
 		// закрытых папок не видно вовсе (спойлеры): ни в окне, ни на столе
-		await expect(win.getByRole('button', { name: /05_INDIANA/ })).toHaveCount(0);
+		await expect(win.getByRole('button', { name: /03_INDIANA/ })).toHaveCount(0);
 		await expect(page.locator('[data-folder="indiana"]')).toHaveCount(0);
 	});
 
@@ -550,7 +555,7 @@ test.describe('Радио', () => {
 		await page.evaluate(() => {
 			const v = document.createElement('video');
 			v.id = 'loud';
-			v.src = 'media/folders/yacht/IMG_1461.mp4';
+			v.src = 'media/folders/yacht/IMG_1462.mp4';
 			document.body.append(v);
 			v.play().catch(() => {});
 		});

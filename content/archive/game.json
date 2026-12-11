@@ -7,47 +7,24 @@
 				"id": "yacht",
 				"title": "ЯХТА",
 				"tc": "REC 00:00:04",
-				"photos": [
-					"sunset",
-					"seaperson",
-					"beach"
-				],
-				"caption": "[яхта — подпись автора]",
+				"photos": [],
+				"video": "media/videos/clips/start-yacht.mp4",
 				"jv": "так. вода, солнце, люди, которые ещё не знают, во что ввязываются. классика."
 			},
 			{
 				"id": "exhibition",
 				"title": "ВЫСТАВКА",
 				"tc": "REC 00:01:12",
-				"photos": [
-					"chime",
-					"street",
-					"blur"
-				],
-				"caption": "[выставка — подпись автора]",
-				"jv": "искусство. все делают умные лица. я тоже умею, смотри: …вот.",
-				"video": "media/videos/cuts/la-ruta.mp4"
-			},
-			{
-				"id": "birthday",
-				"title": "ДЕНЬ РОЖДЕНИЯ",
-				"tc": "REC 00:02:40",
-				"photos": [
-					"trees",
-					"bed",
-					"rain"
-				],
-				"caption": "[день рождения — подпись автора]",
-				"jv": "торт, свечи, подарки. один подарок, кстати, я уже утащил на полку. не благодари."
+				"photos": [],
+				"video": "media/videos/cuts/la-ruta.mp4",
+				"jv": "искусство. все делают умные лица. я тоже умею, смотри: …вот."
 			},
 			{
 				"id": "graffiti",
 				"kind": "graffiti",
 				"title": "ГРАФФИТИ",
 				"tc": "REC 00:03:58",
-				"photos": [
-					"wires"
-				],
+				"photos": [],
 				"caption": "проведи по стене — баллончик в руке",
 				"jv": "давай, вандалка. стена сама себя не распишет."
 			}
@@ -88,15 +65,6 @@
 			"kind": "game",
 			"event": "game:dia-noche"
 		},
-		"volga": {
-			"kind": "cut",
-			"event": "cut:volga",
-			"needs": "beat:volga"
-		},
-		"st-patrick": {
-			"kind": "cut",
-			"event": "cut:st-patrick"
-		},
 		"ibiza": {
 			"kind": "cut",
 			"event": "cut:ibiza"
@@ -124,18 +92,6 @@
 			"src": "media/videos/cuts/fatalist.mp4",
 			"sec": 8,
 			"note": "вайб-нарезка 4:3 из кружочков content/media/fatalist"
-		},
-		"volga": {
-			"title": "VOLGA",
-			"src": "",
-			"sec": 6,
-			"note": "подборка из content/media/volga — монтаж позже"
-		},
-		"st-patrick": {
-			"title": "ST. PATRICK",
-			"src": "",
-			"sec": 8,
-			"note": "материалов пока нет"
 		},
 		"ibiza": {
 			"title": "IBIZA",
@@ -178,10 +134,28 @@
 	},
 	"crash": {
 		"$comment": "Поездка с Алиной, как в GTA (2026-12-11): можно сбивать прохожих и врезаться в машины. car/ped — большая надпись на экране; alinaCar/alinaPed — что скажет Алина (вместо её реплики, на пару секунд); stat — счётчик в углу.",
-		"car": ["БАМ!", "ХРЯСЬ!", "СТРАХОВКА НЕ ПОКРОЕТ"],
-		"ped": ["ОЙ.", "СТРАЙК!", "+1 ПЕШЕХОД"],
-		"alinaCar": ["алина: это была не я. это машина.", "алина: он сам встал.", "алина: ну и кто тут водит?", "алина: фара была старая. не жалко."],
-		"alinaPed": ["алина: он встанет. наверное.", "алина: не смотри назад.", "алина: тротуар — это тоже дорога, если очень надо.", "алина: окей, на тест-драйв тебя больше не зовут."],
+		"car": [
+			"БАМ!",
+			"ХРЯСЬ!",
+			"СТРАХОВКА НЕ ПОКРОЕТ"
+		],
+		"ped": [
+			"ОЙ.",
+			"СТРАЙК!",
+			"+1 ПЕШЕХОД"
+		],
+		"alinaCar": [
+			"алина: это была не я. это машина.",
+			"алина: он сам встал.",
+			"алина: ну и кто тут водит?",
+			"алина: фара была старая. не жалко."
+		],
+		"alinaPed": [
+			"алина: он встанет. наверное.",
+			"алина: не смотри назад.",
+			"алина: тротуар — это тоже дорога, если очень надо.",
+			"алина: окей, на тест-драйв тебя больше не зовут."
+		],
 		"stat": "ПЕШЕХОДЫ {p} · АВАРИИ {c}"
 	},
 	"drives": [
@@ -226,9 +200,7 @@
 	"folders": {
 		"start:done": [
 			"yacht",
-			"exhibition",
-			"birthday",
-			"graffiti"
+			"laruta"
 		],
 		"cut:indiana": [
 			"indiana"
@@ -239,11 +211,8 @@
 		"cut:fatalist": [
 			"fatalist"
 		],
-		"cut:volga": [
-			"volga"
-		],
-		"cut:st-patrick": [
-			"stpatrick"
+		"cut:barcelona": [
+			"barcelona"
 		],
 		"drive:all": [
 			"lesbishche"
@@ -262,8 +231,6 @@
 		"cut:fatalist",
 		"place:del-mundo",
 		"game:dia-noche",
-		"cut:volga",
-		"cut:st-patrick",
 		"cut:ibiza",
 		"cut:barcelona",
 		"drive:all",

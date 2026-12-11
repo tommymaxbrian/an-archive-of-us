@@ -126,7 +126,6 @@ const BEATS: Beat[] = [
 		},
 		gap: 5000
 	},
-	{ id: 'volga', when: () => hasFlag('game:dia-noche'), run: () => ask('volga', [() => (ui.mode = 'map')]), gap: 1500 },
 	{ id: 'drives', when: () => hasFlag('drive:all'), run: () => ask('drives'), gap: 1500 },
 	{
 		id: 'chill',

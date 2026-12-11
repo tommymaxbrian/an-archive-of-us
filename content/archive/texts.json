@@ -1,14 +1,14 @@
 {
 	"$comment": "Тексты экранов, которые автор может менять. Всё в [квадратных скобках] — место для вашего текста. Системные подписи интерфейса (C:\\US\\DESKTOP, REC и т. п.) — часть дизайна, они в коде.",
 	"boot": {
-		"date": "[DATE] 00:00:00",
-		"intro": "[a short intro: an invitation back into a year of memories — your text]",
+		"date": "",
+		"intro": "",
 		"note": "sound: harbour, water, ropes"
 	},
 	"viewer": {
-		"subtitle": "01 / ONE YEAR · 02 / MANY SIDES · 03 / [DATES]",
+		"subtitle": "01 / ONE YEAR · 02 / MANY SIDES",
 		"filmstrip": ["trees", "wires", "bed"],
-		"caption": "[caption for the frames — your text]",
+		"caption": "",
 		"captionAccent": "tapes are stories, folders are photos & videos",
 		"pendingButton": "> a choice is waiting: where next?"
 	},
@@ -25,9 +25,9 @@
 		"keepHint": "close it — the question stays up top and in THOUGHTS.txt"
 	},
 	"archive": {
-		"date": "[DATE]",
-		"noteA": "↑ [a note for the frames]",
-		"noteB": "[another note, circles, arrows]",
+		"date": "",
+		"noteA": "",
+		"noteB": "",
 		"videoCaption": "[video caption]",
 		"photoCaption": "[caption for frame {n}]",
 		"videoPlaceholder": "[VIDEO PLAYS HERE — PLACEHOLDER]",

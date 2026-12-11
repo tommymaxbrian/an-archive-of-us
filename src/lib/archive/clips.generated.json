@@ -63,5 +63,17 @@
 				"from": "1796959928872995.mp4"
 			}
 		]
+	},
+	"start-yacht": {
+		"src": "media/videos/clips/start-yacht.mp4",
+		"poster": "media/videos/clips/start-yacht.poster.jpg",
+		"from": "clip.MOV",
+		"parts": [
+			{
+				"src": "media/videos/clips/start-yacht.mp4",
+				"poster": "media/videos/clips/start-yacht.poster.jpg",
+				"from": "clip.MOV"
+			}
+		]
 	}
 }
