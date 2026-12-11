@@ -106,7 +106,11 @@
 		border: 1px solid #222;
 		overflow: hidden;
 	}
+	/* видео точно по рамке экрана, целиком, в своём формате (вертикальное — с полями по бокам, без обрезки):
+	   без absolute высокое видео растягивало рамку по высоте, и overflow:hidden срезал верх и низ */
 	video {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
@@ -119,11 +123,6 @@
 		aspect-ratio: 16 / 9;
 		align-self: center;
 		background: #000;
-	}
-	/* видео точно по кадру (иначе вертикальное растягивает его по высоте и обрезается) */
-	.screen.wide video {
-		position: absolute;
-		inset: 0;
 	}
 	/* горизонтальный кадр — по центру экрана (на телефоне не прилипает к верху) */
 	.cut.wide {

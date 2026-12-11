@@ -19,6 +19,7 @@ import {
 	artifactTapes,
 	artifactTriggers,
 	fill,
+	finale,
 	folders,
 	icons,
 	npcs,
@@ -112,8 +113,30 @@ export const ui = $state(fresh());
 const KEY = 'aaou:archive:v2';
 const SAVED = ['unlocked', 'seenIcons', 'arts', 'achs', 'folders', 'used', 'pending', 'history', 'pins', 'talked', 'clubDone', 'theme', 'fx', 'station', 'asked', 'giftSent', 'read', 'heard', 'flags', 'tvSeen'] as const;
 
+/** Ссылка «вся игра пройдена» (просьба автора 2026-12-11): адрес с ?all — открывает всё и перезагружает страницу
+ *  уже без ?all. Прогресс на этом устройстве заменяется пройденным (настройки и имя для jarvito остаются). */
+function unlockAllFromLink(): boolean {
+	if (new URLSearchParams(location.search).get('all') === null) return false;
+	const beats = ['folders', 'radio', 'map', 'first', 'second', 'trips', 'drives', 'chill', 'balcony', 'nostalgia', 'glitch', 'tv', 'gift'];
+	const flags = [...new Set([...finale, ...beats.map((b) => 'beat:' + b), 'prank:done', 'radio', 'reveal:bar', 'reveal:club', 'reveal:trip', 'balcony:open', 'room:found', 'first:chill', 'first:bar', 'first:club', 'alina', 'folders:seen', ...drives.map((d) => 'cut:car_' + d.id)])];
+	const open = Object.keys(folders).filter((k) => !folders[k].legacy);
+	const arts = Object.keys(artifacts);
+	const achs = Object.keys(achievements);
+	const done = { unlocked: ['start', 'map', 'ring'], seenIcons: ['start', 'map', 'ring', 'radio', 'balcony', 'room'], arts, achs, folders: open, read: [...arts, ...achs.map((a) => 'ach:' + a)], flags, tvSeen: [] };
+	localStorage.setItem(KEY, JSON.stringify(done));
+	try {
+		const jv = JSON.parse(localStorage.getItem('aaou:jarvito:v2') ?? '{}');
+		localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ ...jv, intro: true }));
+	} catch {
+		localStorage.setItem('aaou:jarvito:v2', JSON.stringify({ intro: true }));
+	}
+	location.replace(location.pathname);
+	return true;
+}
+
 export function loadProgress() {
 	if (!browser) return;
+	if (unlockAllFromLink()) return;
 	wipeIfPending(); // после RESTART — с чистого листа (и память jarvito, и мини-игры)
 	try {
 		const raw = localStorage.getItem(KEY);

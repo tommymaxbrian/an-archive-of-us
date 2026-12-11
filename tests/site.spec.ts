@@ -132,6 +132,11 @@ test.describe('Заставка и первая история', () => {
 		// у фаталиста ролик автора (content/media/clips → static/media/videos/clips): досматривать не будем — «конец» видео событием
 		const vid = page.getByTestId('cut').locator('video');
 		await expect(vid).toHaveAttribute('src', /videos\/clips\/fatalist\.mp4/);
+		// ролик целиком, в своём формате: видео не выходит за рамку экрана (не обрезано)
+		const scr = (await page.getByTestId('cut').locator('.screen').boundingBox())!;
+		const vb = (await vid.boundingBox())!;
+		expect(vb.height).toBeLessThanOrEqual(scr.height + 1);
+		expect(vb.width).toBeLessThanOrEqual(scr.width + 1);
 		await vid.dispatchEvent('ended');
 		await expect(page.getByTestId('cut-done')).toBeEnabled();
 		await page.getByTestId('cut-done').click();
